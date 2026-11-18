@@ -3,7 +3,9 @@ import {
   ArrowRight,
   AlertCircle,
   Eye,
-  EyeOff
+  EyeOff,
+  Lock,
+  User
 } from 'lucide-react';
 import { api } from '../api';
 
@@ -29,459 +31,124 @@ export default function Login({ onLogin }) {
   };
 
   return (
-    <div className="mda-auth">
-      <style dangerouslySetInnerHTML={{ __html: `
-        @keyframes mdaReveal {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        .mda-auth {
-          display: grid;
-          grid-template-columns: 1.22fr 1fr;
-          width: 100%;
-          height: 100%;
-          min-height: 100%;
-          background: #f7f6f3;
-          color: #171716;
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-          overflow: hidden;
-        }
-
-        /* Left Editorial Brand Surface — Solid Matte Graphite */
-        .mda-auth-left {
-          background: #141413;
-          color: #f4f3ef;
-          padding: 48px 56px;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          border-right: 1px solid #262523;
-          position: relative;
-        }
-
-        .mda-auth-left::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 3px;
-          background: #c81e1e;
-        }
-
-        .mda-masthead {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-        }
-
-        .mda-brand-lockup {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .mda-monogram {
-          width: 34px;
-          height: 34px;
-          border-radius: 6px;
-          background: #c81e1e;
-          color: #ffffff;
-          font-family: 'Outfit', 'Inter', sans-serif;
-          font-weight: 700;
-          font-size: 0.85rem;
-          letter-spacing: 0.04em;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .mda-brand-name {
-          font-family: 'Outfit', 'Inter', sans-serif;
-          font-size: 1rem;
-          font-weight: 600;
-          letter-spacing: 0.06em;
-          text-transform: uppercase;
-          color: #ffffff;
-        }
-
-        .mda-region-tag {
-          font-size: 0.72rem;
-          font-weight: 500;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-          color: #8f8d87;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .mda-editorial-body {
-          max-width: 520px;
-          animation: mdaReveal 0.4s ease-out both;
-        }
-
-        .mda-kicker {
-          font-size: 0.74rem;
-          font-weight: 600;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-          color: #d9463e;
-          margin-bottom: 18px;
-        }
-
-        .mda-headline {
-          font-family: 'Outfit', 'Inter', sans-serif;
-          font-size: 2.65rem;
-          font-weight: 600;
-          line-height: 1.12;
-          letter-spacing: -0.03em;
-          color: #faf9f6;
-          margin: 0 0 18px 0;
-        }
-
-        .mda-lead {
-          font-size: 0.98rem;
-          line-height: 1.65;
-          color: #a3a19a;
-          margin: 0 0 40px 0;
-          max-width: 460px;
-        }
-
-        /* Hairline Spec Ledger (Replaces generic boxed cards) */
-        .mda-ledger {
-          border-top: 1px solid #2a2926;
-        }
-
-        .mda-ledger-row {
-          display: grid;
-          grid-template-columns: 36px 1fr;
-          gap: 14px;
-          padding: 15px 0;
-          border-bottom: 1px solid #2a2926;
-          align-items: baseline;
-        }
-
-        .mda-ledger-idx {
-          font-size: 0.72rem;
-          font-weight: 600;
-          letter-spacing: 0.08em;
-          color: #706e68;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .mda-ledger-title {
-          font-size: 0.9rem;
-          font-weight: 600;
-          color: #f0efe9;
-          margin-bottom: 2px;
-        }
-
-        .mda-ledger-desc {
-          font-size: 0.81rem;
-          color: #8e8c85;
-          line-height: 1.45;
-        }
-
-        .mda-colophon {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          font-size: 0.76rem;
-          color: #706e68;
-          padding-top: 20px;
-        }
-
-        /* Right Surface — Clean Warm Alabaster, Direct Layout without Box-in-Box */
-        .mda-auth-right {
-          background: #f7f6f3;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          padding: 48px 56px;
-        }
-
-        .mda-right-top {
-          display: flex;
-          justify-content: flex-end;
-          align-items: center;
-          font-size: 0.75rem;
-          font-weight: 500;
-          color: #7a7872;
-          letter-spacing: 0.04em;
-        }
-
-        .mda-form-wrap {
-          width: 100%;
-          max-width: 368px;
-          margin: 0 auto;
-          animation: mdaReveal 0.45s ease-out both;
-        }
-
-        .mda-mobile-brand {
-          display: none;
-          align-items: center;
-          gap: 10px;
-          margin-bottom: 32px;
-        }
-
-        .mda-form-eyebrow {
-          font-size: 0.72rem;
-          font-weight: 600;
-          letter-spacing: 0.11em;
-          text-transform: uppercase;
-          color: #c81e1e;
-          margin-bottom: 10px;
-        }
-
-        .mda-form-title {
-          font-family: 'Outfit', 'Inter', sans-serif;
-          font-size: 1.85rem;
-          font-weight: 600;
-          letter-spacing: -0.025em;
-          color: #171716;
-          margin: 0 0 8px 0;
-        }
-
-        .mda-form-sub {
-          font-size: 0.9rem;
-          color: #63625d;
-          margin: 0 0 32px 0;
-          line-height: 1.5;
-        }
-
-        .mda-field {
-          display: flex;
-          flex-direction: column;
-          gap: 7px;
-        }
-
-        .mda-label {
-          font-size: 0.8rem;
-          font-weight: 600;
-          color: #2c2c29;
-          letter-spacing: 0.01em;
-        }
-
-        .mda-input-wrap {
-          position: relative;
-        }
-
-        .mda-input {
-          width: 100%;
-          height: 46px;
-          padding: 0 14px;
-          border-radius: 8px;
-          border: 1px solid #d9d7d0;
-          background: #ffffff;
-          color: #171716;
-          font-size: 0.94rem;
-          font-weight: 400;
-          outline: none;
-          transition: border-color 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .mda-input.has-toggle {
-          padding-right: 42px;
-        }
-
-        .mda-input::placeholder {
-          color: #a19f98;
-        }
-
-        .mda-input:hover {
-          border-color: #bab7ae;
-        }
-
-        .mda-input:focus {
-          border-color: #171716;
-          box-shadow: 0 0 0 3px rgba(23, 23, 22, 0.08);
-        }
-
-        .mda-eye-btn {
-          position: absolute;
-          top: 50%;
-          right: 10px;
-          transform: translateY(-50%);
-          background: transparent;
-          border: none;
-          color: #7a7872;
-          cursor: pointer;
-          padding: 6px;
-          display: flex;
-          align-items: center;
-          border-radius: 6px;
-          transition: color 0.15s ease;
-        }
-
-        .mda-eye-btn:hover {
-          color: #171716;
-        }
-
-        .mda-submit {
-          width: 100%;
-          height: 46px;
-          margin-top: 6px;
-          border: none;
-          border-radius: 8px;
-          background: #171716;
-          color: #ffffff;
-          font-size: 0.92rem;
-          font-weight: 600;
-          letter-spacing: 0.01em;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          transition: background-color 0.16s ease, transform 0.12s ease;
-        }
-
-        .mda-submit:hover:not(:disabled) {
-          background: #c81e1e;
-        }
-
-        .mda-submit:active:not(:disabled) {
-          transform: translateY(1px);
-        }
-
-        .mda-submit:disabled {
-          opacity: 0.65;
-          cursor: not-allowed;
-        }
-
-        .mda-error {
-          display: flex;
-          align-items: center;
-          gap: 9px;
-          padding: 11px 13px;
-          border-radius: 8px;
-          background: #fef2f2;
-          border: 1px solid #f5c2c2;
-          color: #991b1b;
-          font-size: 0.84rem;
-          font-weight: 500;
-        }
-
-        .mda-right-footer {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-size: 0.75rem;
-          color: #8a8882;
-          border-top: 1px solid #e6e4de;
-          padding-top: 18px;
-        }
-
-        @media (max-width: 959px) {
-          .mda-auth {
-            grid-template-columns: 1fr;
-            height: auto;
-            min-height: 100vh;
-            overflow-y: auto;
-          }
-          .mda-auth-left {
-            display: none;
-          }
-          .mda-auth-right {
-            min-height: 100vh;
-            padding: 28px 22px;
-          }
-          .mda-right-top {
-            display: none;
-          }
-          .mda-mobile-brand {
-            display: flex;
-          }
-        }
-      ` }} />
-
-      {/* Left Editorial Column */}
-      <section className="mda-auth-left">
-        <div className="mda-masthead">
-          <div className="mda-brand-lockup">
-            <div className="mda-monogram">MD</div>
-            <span className="mda-brand-name">Maa Durga Auto</span>
+    <div style={{
+      minHeight: '100%',
+      height: '100%',
+      width: '100%',
+      background: '#f8fafc',
+      color: '#0f172a',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: '32px 20px',
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      overflowY: 'auto'
+    }}>
+      {/* Top Bar */}
+      <div style={{
+        width: '100%',
+        maxWidth: '1080px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        fontSize: '0.82rem',
+        color: '#64748b'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{
+            width: '32px',
+            height: '32px',
+            borderRadius: '7px',
+            background: '#dc2626',
+            color: '#ffffff',
+            fontFamily: "'Outfit', 'Inter', sans-serif",
+            fontWeight: 700,
+            fontSize: '0.8rem',
+            letterSpacing: '0.03em',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}>
+            MD
           </div>
-          <span className="mda-region-tag">Raipur · CG-22</span>
+          <span style={{ fontFamily: "'Outfit', 'Inter', sans-serif", fontWeight: 700, fontSize: '0.96rem', color: '#0f172a' }}>
+            Maa Durga Auto
+          </span>
         </div>
+        <span style={{ fontWeight: 500 }}>Raipur, Chhattisgarh · CG-22</span>
+      </div>
 
-        <div className="mda-editorial-body">
-          <div className="mda-kicker">Dealership Management</div>
-          <h1 className="mda-headline">
-            Showroom &amp; workshop operations, built for clarity.
-          </h1>
-          <p className="mda-lead">
-            Internal administration portal for Maa Durga Auto, Bilaspur Road, Fafadih, Raipur.
-            Manage stock, GST invoicing, customer finance, and service bays in one place.
-          </p>
-
-          <div className="mda-ledger">
-            <div className="mda-ledger-row">
-              <span className="mda-ledger-idx">01</span>
-              <div>
-                <div className="mda-ledger-title">Vehicle Inventory &amp; Sales</div>
-                <div className="mda-ledger-desc">Stock intake, chassis registry, quotations, and delivery tracking.</div>
-              </div>
+      {/* Centered Clean Light-Mode Login Card */}
+      <div style={{
+        width: '100%',
+        maxWidth: '420px',
+        margin: '32px auto'
+      }}>
+        <div style={{
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '14px',
+          padding: '36px 32px',
+          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)'
+        }}>
+          {/* Header */}
+          <div style={{ marginBottom: '26px' }}>
+            <div style={{
+              display: 'inline-block',
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              color: '#dc2626',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              padding: '3px 10px',
+              borderRadius: '999px',
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              marginBottom: '12px'
+            }}>
+              Admin Panel
             </div>
-            <div className="mda-ledger-row">
-              <span className="mda-ledger-idx">02</span>
-              <div>
-                <div className="mda-ledger-title">GST Billing &amp; Paper Finance</div>
-                <div className="mda-ledger-desc">Chhattisgarh tax invoices, payment receipts, EMI accounts, and ledgers.</div>
-              </div>
-            </div>
-            <div className="mda-ledger-row">
-              <span className="mda-ledger-idx">03</span>
-              <div>
-                <div className="mda-ledger-title">Workshop &amp; Spare Parts</div>
-                <div className="mda-ledger-desc">Service job cards, bay scheduling, OEM spares inventory, and payroll.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mda-colophon">
-          <span>Bilaspur Road, Fafadih, Raipur, Chhattisgarh 492009</span>
-          <span>Single Admin Portal</span>
-        </div>
-      </section>
-
-      {/* Right Sign-In Column */}
-      <section className="mda-auth-right">
-        <div className="mda-right-top">
-          <span>Administrator Console</span>
-        </div>
-
-        <div className="mda-form-wrap">
-          <div className="mda-mobile-brand">
-            <div className="mda-monogram">MD</div>
-            <div>
-              <div style={{ fontFamily: 'Outfit, Inter, sans-serif', fontWeight: 700, fontSize: '1rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: '#171716' }}>
-                Maa Durga Auto
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#7a7872' }}>Raipur, Chhattisgarh</div>
-            </div>
+            <h1 style={{
+              fontFamily: "'Outfit', 'Inter', sans-serif",
+              fontSize: '1.6rem',
+              fontWeight: 700,
+              color: '#0f172a',
+              letterSpacing: '-0.02em',
+              margin: '0 0 6px 0'
+            }}>
+              Sign in to Maa Durga Auto
+            </h1>
+            <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
+              Dealership, billing &amp; workshop management — Raipur (C.G.)
+            </p>
           </div>
 
-          <div className="mda-form-eyebrow">Admin Panel</div>
-          <h2 className="mda-form-title">Sign in to continue</h2>
-          <p className="mda-form-sub">
-            Enter your administrator credentials for Maa Durga Auto, Raipur.
-          </p>
-
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {error && (
-              <div className="mda-error" role="alert">
+              <div role="alert" style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                fontSize: '0.84rem',
+                fontWeight: 500
+              }}>
                 <AlertCircle size={16} style={{ flexShrink: 0 }} />
                 <span>{error}</span>
               </div>
             )}
 
-            <div className="mda-field">
-              <label htmlFor="mda-username" className="mda-label">Username</label>
-              <div className="mda-input-wrap">
+            <div>
+              <label htmlFor="mda-username" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                Admin Username
+              </label>
+              <div style={{ position: 'relative' }}>
+                <User size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                 <input
                   id="mda-username"
                   type="text"
@@ -490,15 +157,30 @@ export default function Login({ onLogin }) {
                   required
                   autoComplete="username"
                   autoFocus
-                  className="mda-input"
-                  placeholder="admin"
+                  placeholder="Enter username"
+                  style={{
+                    width: '100%',
+                    height: '44px',
+                    padding: '0 14px 0 38px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontSize: '0.92rem',
+                    outline: 'none'
+                  }}
+                  onFocus={(e) => { e.target.style.borderColor = '#dc2626'; e.target.style.boxShadow = '0 0 0 3px rgba(220,38,38,0.1)'; }}
+                  onBlur={(e) => { e.target.style.borderColor = '#cbd5e1'; e.target.style.boxShadow = 'none'; }}
                 />
               </div>
             </div>
 
-            <div className="mda-field">
-              <label htmlFor="mda-password" className="mda-label">Password</label>
-              <div className="mda-input-wrap">
+            <div>
+              <label htmlFor="mda-password" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                Password
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                 <input
                   id="mda-password"
                   type={showPassword ? 'text' : 'password'}
@@ -506,16 +188,40 @@ export default function Login({ onLogin }) {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   autoComplete="current-password"
-                  className="mda-input has-toggle"
                   placeholder="Enter password"
+                  style={{
+                    width: '100%',
+                    height: '44px',
+                    padding: '0 40px 0 38px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontSize: '0.92rem',
+                    outline: 'none'
+                  }}
+                  onFocus={(e) => { e.target.style.borderColor = '#dc2626'; e.target.style.boxShadow = '0 0 0 3px rgba(220,38,38,0.1)'; }}
+                  onBlur={(e) => { e.target.style.borderColor = '#cbd5e1'; e.target.style.boxShadow = 'none'; }}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="mda-eye-btn"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  style={{
+                    position: 'absolute',
+                    right: '8px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#64748b',
+                    cursor: 'pointer',
+                    padding: '6px',
+                    display: 'flex',
+                    alignItems: 'center'
+                  }}
                 >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
@@ -523,19 +229,51 @@ export default function Login({ onLogin }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mda-submit"
+              style={{
+                width: '100%',
+                height: '44px',
+                marginTop: '6px',
+                border: 'none',
+                borderRadius: '8px',
+                background: '#dc2626',
+                color: '#ffffff',
+                fontSize: '0.92rem',
+                fontWeight: 600,
+                cursor: isSubmitting ? 'not-allowed' : 'pointer',
+                opacity: isSubmitting ? 0.7 : 1,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                transition: 'background-color 0.15s ease'
+              }}
+              onMouseEnter={(e) => { if (!isSubmitting) e.currentTarget.style.background = '#b91c1c'; }}
+              onMouseLeave={(e) => { if (!isSubmitting) e.currentTarget.style.background = '#dc2626'; }}
             >
-              <span>{isSubmitting ? 'Signing in...' : 'Sign in'}</span>
+              <span>{isSubmitting ? 'Signing in...' : 'Sign In'}</span>
               {!isSubmitting && <ArrowRight size={16} />}
             </button>
           </form>
         </div>
+      </div>
 
-        <div className="mda-right-footer">
-          <span>&copy; {new Date().getFullYear()} Maa Durga Auto</span>
-          <span>Raipur, Chhattisgarh</span>
-        </div>
-      </section>
+      {/* Simple Footer */}
+      <div style={{
+        width: '100%',
+        maxWidth: '1080px',
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: '8px',
+        fontSize: '0.78rem',
+        color: '#94a3b8',
+        borderTop: '1px solid #e2e8f0',
+        paddingTop: '16px'
+      }}>
+        <span>Bilaspur Road, Fafadih, Raipur, Chhattisgarh - 492009</span>
+        <span>&copy; {new Date().getFullYear()} Maa Durga Auto</span>
+      </div>
     </div>
   );
 }

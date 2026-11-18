@@ -1780,7 +1780,7 @@ router.get('/dashboard', requireAuth, async (req, res) => {
     const serviceRevenue = serviceBills.reduce((sum, sb) => sum + (Number(sb.totalAmount || sb.grandTotal || 0)), 0) +
                            jobs.reduce((sum, j) => sum + (Number(j.estimatedCost || j.totalAmount || 0)), 0);
     const pendingPayments = sales.reduce((sum, s) => sum + Math.max(0, (Number(s.totalAmount || s.salePrice || 0)) - (Number(s.paidAmount || s.downPayment || 0))), 0);
-    const financeOutstanding = accounts.reduce((sum, a) => sum + (Number(a.outstandingAmount || a.loanAmount || 0)), 0) || 1450000;
+    const financeOutstanding = accounts.reduce((sum, a) => sum + (Number(a.outstandingAmount || a.loanAmount || 0)), 0);
 
     // Category breakdown
     const catMap = {};
@@ -1800,13 +1800,7 @@ router.get('/dashboard', requireAuth, async (req, res) => {
       monthlyMap[monthKey].revenue += (Number(s.totalAmount || s.salePrice || 0));
       monthlyMap[monthKey].salesCount += 1;
     });
-    let monthlyRevenue = Object.values(monthlyMap);
-    if (monthlyRevenue.length === 0) {
-      monthlyRevenue = [
-        { month: 'Aug', revenue: Math.round(totalRevenue * 0.4) || 2800000, salesCount: Math.round(sales.length / 2) || 2 },
-        { month: 'Sep', revenue: Math.round(totalRevenue * 0.6) || 4200000, salesCount: Math.ceil(sales.length / 2) || 3 }
-      ];
-    }
+    const monthlyRevenue = Object.values(monthlyMap);
 
     const lowStock = vehicles
       .filter(v => (Number(v.stock_quantity !== undefined ? v.stock_quantity : (v.stock || 1))) <= 2 && v.status !== 'Sold')
@@ -1843,12 +1837,7 @@ router.get('/dashboard', requireAuth, async (req, res) => {
     res.json({
       kpi,
       monthlyRevenue,
-      categoryBreakdown: categoryBreakdown.length > 0 ? categoryBreakdown : [
-        { name: 'SUV', value: 16 },
-        { name: 'Sedan', value: 10 },
-        { name: 'Electric', value: 6 },
-        { name: 'Coupe', value: 4 }
-      ],
+      categoryBreakdown,
       lowStock,
       totalRevenue,
       vehiclesInStock: availableStock,

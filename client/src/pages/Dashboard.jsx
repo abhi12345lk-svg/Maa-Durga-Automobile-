@@ -249,12 +249,12 @@ export default function Dashboard({
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '6px',
                   padding: '8px 14px', borderRadius: '7px', border: 'none',
-                  background: '#171716', color: '#ffffff',
+                  background: '#dc2626', color: '#ffffff',
                   fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer',
                   transition: 'background-color 0.15s ease'
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = '#c81e1e'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = '#171716'; }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#b91c1c'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = '#dc2626'; }}
               >
                 <Plus size={15} />
                 <span>New Sale Order</span>
@@ -264,7 +264,7 @@ export default function Dashboard({
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '6px',
                   padding: '8px 13px', borderRadius: '7px',
-                  border: '1px solid #d9d7d0', background: '#ffffff', color: '#171716',
+                  border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a',
                   fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer'
                 }}
               >
@@ -276,7 +276,7 @@ export default function Dashboard({
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '6px',
                   padding: '8px 13px', borderRadius: '7px',
-                  border: '1px solid #d9d7d0', background: '#ffffff', color: '#171716',
+                  border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a',
                   fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer'
                 }}
               >
@@ -286,17 +286,19 @@ export default function Dashboard({
             </div>
           </div>
 
-          {/* Asymmetric Tier 1: Executive Revenue Panel (5 cols) + 2x2 Key Metrics (7 cols) */}
+          {/* Asymmetric Tier 1: Clean Light Revenue Summary (5 cols) + 2x2 Key Metrics (7 cols) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            {/* Matte Graphite Primary Revenue Summary */}
+            {/* Clean Light Mode Primary Revenue Summary */}
             <div
               className="lg:col-span-5"
               style={{
-                background: '#141413',
-                color: '#f4f3ef',
+                background: '#ffffff',
+                color: '#0f172a',
                 borderRadius: '10px',
                 padding: '24px',
-                border: '1px solid #262523',
+                border: '1px solid #e2e8f0',
+                borderLeft: '4px solid #dc2626',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -305,15 +307,15 @@ export default function Dashboard({
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
                 <div>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#9c9a93', textTransform: 'uppercase', letterSpacing: '0.09em' }}>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                     Gross Vehicle Sales
                   </div>
                   <div style={{
                     fontFamily: 'Outfit, Inter, sans-serif',
                     fontSize: '2.15rem',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     letterSpacing: '-0.03em',
-                    color: '#ffffff',
+                    color: '#0f172a',
                     marginTop: '6px',
                     fontVariantNumeric: 'tabular-nums',
                     lineHeight: 1.1
@@ -324,38 +326,38 @@ export default function Dashboard({
                 <button
                   onClick={() => onNavigate('sales')}
                   style={{
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    color: '#e5e4df',
-                    fontSize: '0.74rem',
-                    fontWeight: 500,
-                    padding: '6px 10px',
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    color: '#334155',
+                    fontSize: '0.76rem',
+                    fontWeight: 600,
+                    padding: '6px 11px',
                     borderRadius: '6px',
                     cursor: 'pointer'
                   }}
                 >
-                  Ledger →
+                  View Ledger →
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', paddingTop: '14px', borderTop: '1px solid #262523' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#8a8882' }}>Realized Margin</div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 600, color: '#ffffff', marginTop: '3px', fontVariantNumeric: 'tabular-nums' }}>
+                  <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Realized Margin</div>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#16a34a', marginTop: '3px', fontVariantNumeric: 'tabular-nums' }}>
                     ₹{dealershipProfit.toLocaleString('en-IN')}
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#8a8882' }}>Monthly Target</div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 600, color: '#ffffff', marginTop: '3px', fontVariantNumeric: 'tabular-nums' }}>
-                    {targetPct}% <span style={{ fontSize: '0.74rem', fontWeight: 400, color: '#8a8882' }}>of ₹{(monthlyTarget / 100000).toFixed(0)}L</span>
+                  <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Monthly Target</div>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', marginTop: '3px', fontVariantNumeric: 'tabular-nums' }}>
+                    {targetPct}% <span style={{ fontSize: '0.74rem', fontWeight: 500, color: '#64748b' }}>of ₹{(monthlyTarget / 100000).toFixed(0)}L</span>
                   </div>
                 </div>
               </div>
 
               <div>
-                <div style={{ width: '100%', height: '5px', background: '#262523', borderRadius: '3px', overflow: 'hidden' }}>
-                  <div style={{ width: `${targetPct}%`, height: '100%', background: '#c81e1e', transition: 'width 0.5s ease' }} />
+                <div style={{ width: '100%', height: '6px', background: '#f1f5f9', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ width: `${targetPct}%`, height: '100%', background: '#dc2626', transition: 'width 0.5s ease' }} />
                 </div>
               </div>
             </div>

@@ -229,7 +229,7 @@ const Header = React.memo(function Header({
             onClick={() => setUserMenuOpen(!userMenuOpen)}
             className="flex items-center gap-2.5 focus:outline-none group"
           >
-            <div className="w-8 h-8 rounded-md flex items-center justify-center text-white font-semibold text-xs bg-[#171716] group-hover:bg-[#c81e1e] transition-colors">
+            <div className="w-8 h-8 rounded-md flex items-center justify-center text-red-700 font-bold text-xs bg-red-50 border border-red-200 group-hover:bg-red-600 group-hover:text-white group-hover:border-red-600 transition-colors">
               {initial}
             </div>
             <div className="hidden lg:flex flex-col text-left">

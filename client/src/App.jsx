@@ -1059,7 +1059,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-full w-full bg-[#f6f6f4] overflow-hidden font-sans text-[#171716]">
+    <div className="flex h-full w-full bg-[#f8fafc] overflow-hidden font-sans text-[#0f172a]">
       {/* Toast Notification */}
       {toast && (
         <div className={`fixed top-6 right-6 z-[2000] flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl font-medium text-white transition-all transform duration-300 ${toast.type === 'success' ? 'bg-emerald-600 border border-emerald-500' : 'bg-red-600 border border-red-500'}`}>
@@ -1079,7 +1079,7 @@ export default function App() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-[#f6f6f4] relative">
+      <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-[#f8fafc] relative">
         <Header 
           activeTab={activeTab}
           onNavigate={setActiveTab}
