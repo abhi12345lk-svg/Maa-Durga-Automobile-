@@ -88,6 +88,10 @@ router.post('/auth/login', async (req, res) => {
     }
     const isMatch = (password === user.passwordHash) || await bcrypt.compare(password, user.passwordHash).catch(() => false);
     if (!isMatch) return res.status(401).json({ error: 'Invalid credentials' });
+    if (user.name === 'System Administrator') {
+      user.name = 'Maa Durga Auto Admin';
+      await user.save().catch(() => {});
+    }
     const token = jwt.sign({ id: user._id, username: user.username, role: 'ADMIN' }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ token, user: { id: user._id, username: user.username, name: user.name, role: 'ADMIN' } });
   } catch (err) {
@@ -1782,20 +1786,20 @@ router.get('/dashboard', requireAuth, async (req, res) => {
     const pendingPayments = sales.reduce((sum, s) => sum + Math.max(0, (Number(s.totalAmount || s.salePrice || 0)) - (Number(s.paidAmount || s.downPayment || 0))), 0);
     const financeOutstanding = accounts.reduce((sum, a) => sum + (Number(a.outstandingAmount || a.loanAmount || 0)), 0);
 
-    // Category breakdown
+    // Category breakdown (real vehicles only)
     const catMap = {};
     vehicles.forEach(v => {
-      const cat = v.category || v.body_type || 'SUV';
+      const cat = v.category || v.body_type || 'General';
       catMap[cat] = (catMap[cat] || 0) + 1;
     });
     const categoryBreakdown = Object.keys(catMap).map(k => ({ name: k, value: catMap[k] }));
 
-    // Monthly revenue aggregation
+    // Monthly revenue aggregation (real sales only — empty array when 0 sales)
     const monthlyMap = {};
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     sales.forEach(s => {
       const d = s.saleDate || s.createdAt ? new Date(s.saleDate || s.createdAt) : new Date();
-      const monthKey = monthNames[d.getMonth()] || 'Oct';
+      const monthKey = monthNames[d.getMonth()] || 'Jan';
       if (!monthlyMap[monthKey]) monthlyMap[monthKey] = { month: monthKey, revenue: 0, salesCount: 0 };
       monthlyMap[monthKey].revenue += (Number(s.totalAmount || s.salePrice || 0));
       monthlyMap[monthKey].salesCount += 1;
@@ -1845,8 +1849,8 @@ router.get('/dashboard', requireAuth, async (req, res) => {
       activeCustomers: customers.length,
       totalLeads: leads.length,
       activeJobs: jobs.filter(j => j.status !== 'Completed').length,
-      recentSales: sales.slice(0, 5).map(formatSale),
-      recentLeads: leads.slice(0, 5).map(formatLead)
+      recentSales: sales.slice(0, 6).map(formatSale),
+      recentLeads: leads.slice(0, 6).map(formatLead)
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1865,20 +1869,20 @@ router.get('/workshop/dashboard', requireAuth, async (req, res) => {
     const underRepair = vehicles.filter(v => v.lifecycle_stage === 'UNDER_REPAIR' || v.status === 'Under Repair').length;
     const readyVehicles = vehicles.filter(v => v.status === 'Available' || v.lifecycle_stage === 'READY_FOR_SALE').length;
     const workshopRevenue = jobs.reduce((sum, j) => sum + (Number(j.estimatedCost || j.totalAmount || 0)), 0);
-    const partsUsed = parts.reduce((sum, p) => sum + (Number(p.usedQuantity || 0)), 0) || 14;
+    const partsUsed = parts.reduce((sum, p) => sum + (Number(p.usedQuantity || 0)), 0);
 
     const formattedJobs = jobs.map(formatJobCard);
 
     res.json({
       kpi: {
         pendingJobs,
-        todaysJobs: jobs.length > 0 ? 1 : 0,
+        todaysJobs: jobs.filter(j => j.createdAt && new Date(j.createdAt).toDateString() === new Date().toDateString()).length,
         underRepair,
         completedJobs,
         readyVehicles,
         workshopRevenue,
         partsUsed,
-        baysActiveCount: Math.min(6, pendingJobs || 3)
+        baysActiveCount: Math.min(6, pendingJobs)
       },
       openJobs: pendingJobs,
       completedToday: completedJobs,
@@ -1902,19 +1906,21 @@ router.get('/finance/dashboard', requireAuth, async (req, res) => {
     const totalCollected = payments.reduce((sum, p) => sum + (Number(p.amount || 0)), 0);
     const totalExpenses = expenses.reduce((sum, e) => sum + (Number(e.amount || 0)), 0);
     const totalReceivable = sales.reduce((sum, s) => sum + Math.max(0, (Number(s.totalAmount || 0)) - (Number(s.paidAmount || 0))), 0);
-    const totalFinance = accounts.reduce((sum, a) => sum + (Number(a.loanAmount || 0)), 0) || 4850000;
-    const totalGiven = accounts.reduce((sum, a) => sum + (Number(a.disbursedAmount || a.loanAmount || 0)), 0) || 4200000;
-    const outstanding = accounts.reduce((sum, a) => sum + (Number(a.outstandingAmount || 0)), 0) || totalReceivable;
+    const totalFinance = accounts.reduce((sum, a) => sum + (Number(a.loanAmount || 0)), 0);
+    const totalGiven = accounts.reduce((sum, a) => sum + (Number(a.disbursedAmount || a.loanAmount || 0)), 0);
+    const outstanding = accounts.reduce((sum, a) => sum + (Number(a.outstandingAmount || 0)), 0);
 
     res.json({
       kpi: {
         totalFinance,
-        activeAccounts: accounts.length || 2,
+        activeAccounts: accounts.length,
         totalGiven,
-        totalCollected: totalCollected || 850000,
-        outstanding: outstanding || 3350000,
+        totalCollected,
+        outstanding,
         overdue: 0,
-        todaysCollection: payments.length > 0 ? (payments[0].amount || 50000) : 0
+        todaysCollection: payments
+          .filter(p => p.createdAt && new Date(p.createdAt).toDateString() === new Date().toDateString())
+          .reduce((sum, p) => sum + (Number(p.amount || 0)), 0)
       },
       totalCollected,
       totalExpenses,

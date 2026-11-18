@@ -1059,11 +1059,11 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-full w-full bg-[#f8fafc] overflow-hidden font-sans text-[#0f172a]">
-      {/* Toast Notification */}
+    <div className="flex h-full w-full bg-[#f6f6f4] overflow-hidden font-sans text-[#171716]">
+      {/* Toast Notification (Positioned cleanly at bottom-right so it never covers header controls) */}
       {toast && (
-        <div className={`fixed top-6 right-6 z-[2000] flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl font-medium text-white transition-all transform duration-300 ${toast.type === 'success' ? 'bg-emerald-600 border border-emerald-500' : 'bg-red-600 border border-red-500'}`}>
-          {toast.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+        <div className={`fixed bottom-5 right-5 z-[2000] flex items-center gap-2.5 px-4 py-2.5 rounded-lg shadow-lg text-[0.83rem] font-medium text-white border transition-all ${toast.type === 'success' ? 'bg-[#171716] border-[#2e2d2a]' : 'bg-[#991b1b] border-[#b91c1c]'}`}>
+          {toast.type === 'success' ? <CheckCircle2 size={16} className="text-emerald-400 shrink-0" /> : <AlertCircle size={16} className="text-red-200 shrink-0" />}
           <span>{toast.message}</span>
         </div>
       )}
@@ -1079,7 +1079,7 @@ export default function App() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-[#f8fafc] relative">
+      <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-[#f6f6f4] relative">
         <Header 
           activeTab={activeTab}
           onNavigate={setActiveTab}
@@ -1116,19 +1116,19 @@ export default function App() {
               {/* 1. Dashboard */}
               {(activeTab === 'dashboard' || activeTab === 'workshop-dashboard' || activeTab === 'finance-dashboard') && (
                 <Dashboard 
-                  activeTab={activeTab}
                   dashboardData={dashboardData}
                   vehicles={vehicles}
                   sales={sales}
                   services={services}
-                  testdrives={testdrives}
+                  customers={customers}
+                  enquiries={enquiries}
+                  expenses={expenses}
                   onNavigate={setActiveTab}
                   onViewInvoice={(sale) => { setSelectedInvoiceSale(sale); setIsInvoiceOpen(true); }}
                   onOpenAddSale={() => { setPreselectedVehicleForSale(null); setIsSaleModalOpen(true); }}
                   onOpenAddVehicle={() => { setEditingVehicle(null); setIsVehicleModalOpen(true); }}
-                  onOpenAddQuotation={() => { setEditingQuotation(null); setIsQuotationModalOpen(true); }}
-                  onOpenAddTestDrive={() => { setTestDriveInitialData(null); setIsTestDriveModalOpen(true); }}
                   onOpenAddService={() => setIsServiceModalOpen(true)}
+                  onOpenAddLead={() => { setEditingLead(null); setIsLeadModalOpen(true); }}
                 />
               )}
 
