@@ -9,33 +9,33 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
   const initialForm = {
     brand: '',
     model: '',
-    variant: 'Top Spec',
-    year: 2024,
-    category: 'SUV',
+    variant: '',
+    year: new Date().getFullYear(),
+    category: 'Two-Wheeler',
     registration_no: '',
     color: '',
     fuel: 'Petrol',
-    transmission: 'Automatic',
+    transmission: 'Manual',
     engine: '',
     horsepower: '',
     mileage: '',
-    odometer_km: 15000,
+    odometer_km: 0,
     owner_count: 1,
     vin: '',
     stock: 1,
     status: 'Available',
     lifecycle_stage: 'READY_FOR_SALE',
-    image_url: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=80',
-    // Unified Costing Fields
-    purchase_price: 1500000,
-    refurbishment_cost: 35000,
-    parts_cost: 15000,
-    labour_cost: 10000,
-    rto_cost: 12000,
-    transport_cost: 8000,
-    other_cost: 5000,
-    target_margin: 15,
-    price: 1823000
+    image_url: '',
+    // Unified Costing Fields (Clean zero defaults)
+    purchase_price: 0,
+    refurbishment_cost: 0,
+    parts_cost: 0,
+    labour_cost: 0,
+    rto_cost: 0,
+    transport_cost: 0,
+    other_cost: 0,
+    target_margin: 10,
+    price: 0
   };
 
   const [form, setForm] = useState(initialForm);
@@ -93,10 +93,11 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // Map lifecycle_stage to legacy status constraint
+    // Map lifecycle_stage to valid backend status
     let mappedStatus = form.status;
     if (form.lifecycle_stage === 'PURCHASED') mappedStatus = 'In Transit';
-    else if (['INSPECTION_PENDING', 'UNDER_REPAIR'].includes(form.lifecycle_stage)) mappedStatus = 'Maintenance';
+    else if (form.lifecycle_stage === 'INSPECTION_PENDING') mappedStatus = 'PDI Pending';
+    else if (form.lifecycle_stage === 'UNDER_REPAIR') mappedStatus = 'Under Repair';
     else if (form.lifecycle_stage === 'READY_FOR_SALE') mappedStatus = 'Available';
     else if (form.lifecycle_stage === 'RESERVED') mappedStatus = 'Reserved';
     else if (form.lifecycle_stage === 'SOLD') mappedStatus = 'Sold';
@@ -204,7 +205,7 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
               <label className="form-label">Manufacturer / Make *</label>
               <input
                 type="text"
-                placeholder="e.g. Toyota, Hyundai, BMW, Mercedes"
+                placeholder="e.g. Hero, Honda, TVS, Bajaj, Maruti"
                 className="form-input"
                 value={form.brand}
                 onChange={(e) => setForm({ ...form, brand: e.target.value })}
@@ -216,7 +217,7 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
               <label className="form-label">Model Name *</label>
               <input
                 type="text"
-                placeholder="e.g. Fortuner, Creta, 3 Series"
+                placeholder="e.g. Splendor+, HF Deluxe, Activa 6G"
                 className="form-input"
                 value={form.model}
                 onChange={(e) => setForm({ ...form, model: e.target.value })}
@@ -228,7 +229,7 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
               <label className="form-label">Variant / Trim</label>
               <input
                 type="text"
-                placeholder="e.g. 2.8 4x4 AT, SX(O), Luxury Line"
+                placeholder="e.g. XTEC Disc, Self Start, Drum"
                 className="form-input"
                 value={form.variant}
                 onChange={(e) => setForm({ ...form, variant: e.target.value })}
@@ -239,7 +240,7 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
               <label className="form-label">Registration Number (RTO)</label>
               <input
                 type="text"
-                placeholder="e.g. MH-02-CB-1020 or DL-08-AX-9911"
+                placeholder="e.g. CG-04-AB-1234 (or leave blank for new)"
                 className="form-input"
                 value={form.registration_no}
                 onChange={(e) => setForm({ ...form, registration_no: e.target.value.toUpperCase() })}
@@ -264,12 +265,14 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
               >
-                <option value="SUV">SUV</option>
-                <option value="Sedan">Sedan</option>
+                <option value="Two-Wheeler">Two-Wheeler (Motorcycle)</option>
+                <option value="Scooter">Scooter</option>
+                <option value="Electric">Electric (EV)</option>
+                <option value="Three-Wheeler">Three-Wheeler / Auto</option>
                 <option value="Hatchback">Hatchback</option>
-                <option value="Coupe">Coupe</option>
-                <option value="Luxury / Exotic">Luxury / Exotic</option>
-                <option value="Electric EV">Electric EV</option>
+                <option value="Sedan">Sedan</option>
+                <option value="SUV">SUV</option>
+                <option value="Commercial">Commercial Vehicle</option>
               </select>
             </div>
 
@@ -281,10 +284,10 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
                 onChange={(e) => setForm({ ...form, fuel: e.target.value })}
               >
                 <option value="Petrol">Petrol</option>
-                <option value="Diesel">Diesel</option>
                 <option value="Electric">Electric</option>
-                <option value="Hybrid / Mild">Hybrid / Mild</option>
                 <option value="CNG">CNG</option>
+                <option value="Diesel">Diesel</option>
+                <option value="Hybrid">Hybrid</option>
               </select>
             </div>
 
@@ -295,8 +298,9 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
                 value={form.transmission}
                 onChange={(e) => setForm({ ...form, transmission: e.target.value })}
               >
-                <option value="Automatic">Automatic (AT/DCT/CVT)</option>
-                <option value="Manual">Manual (MT)</option>
+                <option value="Manual">Manual</option>
+                <option value="Gearless">Gearless / CVT</option>
+                <option value="Automatic">Automatic</option>
               </select>
             </div>
 

@@ -108,15 +108,14 @@ async function request(endpoint, options = {}, fallbackAction) {
     customErr.status = res.status;
     throw customErr;
   } catch (e) {
-    // Only switch to offline mode on static/remote demo hosts, NEVER on localhost
-    if (!isLocalhost && (e.status === 404 || e.status === 502 || !e.status || e.message?.includes('Failed to fetch') || e.message?.includes('API Offline'))) {
-      isOfflineMode = true;
+    const method = (options.method || 'GET').toUpperCase();
+
+    // Never fake-succeed on real HTTP errors (4xx/5xx) or write operations
+    if (e.isHttpError || method !== 'GET') {
+      throw e;
     }
 
     if (e.message && (e.message.includes('Access denied') || e.message.includes('Unauthorized') || e.message.includes('Authentication'))) {
-      throw e;
-    }
-    if (e.status === 400) {
       throw e;
     }
 
@@ -124,11 +123,7 @@ async function request(endpoint, options = {}, fallbackAction) {
       return fallbackAction();
     }
 
-    const method = (options.method || 'GET').toUpperCase();
-    if (method === 'GET') {
-      return [];
-    }
-    return { success: true };
+    return [];
   }
 }
 

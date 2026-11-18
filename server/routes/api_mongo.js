@@ -122,14 +122,81 @@ const formatVehicle = (v) => {
   if (!v) return null;
   const obj = v.toObject ? v.toObject() : { ...v };
   obj.id = obj.vehicleId || String(obj._id);
-  obj.make = obj.make || obj.brand || 'Maruti Suzuki';
+  obj.make = obj.make || obj.brand || 'Vehicle';
   obj.brand = obj.brand || obj.make;
   obj.name = obj.name || `${obj.make} ${obj.model || ''} ${obj.variant || ''}`.trim();
-  obj.registrationNumber = obj.registrationNumber || obj.registration_no || 'Pending';
-  obj.sellingPrice = obj.sellingPrice || obj.price || 0;
-  obj.purchaseCost = obj.purchaseCost || 0;
-  obj.totalCost = obj.totalCost || (obj.purchaseCost + (obj.repairCost || 0) + (obj.partsCost || 0));
+  const selling = Number(obj.sellingPrice || obj.price || obj.selling_price || 0);
+  const purchase = Number(obj.purchaseCost || obj.purchase_price || 0);
+  const repair = Number(obj.repairCost || obj.refurbishment_cost || 0);
+  const parts = Number(obj.partsCost || obj.parts_cost || 0);
+  const labour = Number(obj.labourCost || obj.labour_cost || 0);
+  const rto = Number(obj.documentationCost || obj.rto_cost || 0);
+  const transport = Number(obj.transportationCost || obj.transport_cost || 0);
+  const other = Number(obj.otherCost || obj.other_cost || 0);
+  const totalCost = Number(obj.totalCost || obj.total_cost || (purchase + repair + parts + labour + rto + transport + other));
+  const stockQty = obj.stock !== undefined ? Number(obj.stock) : (obj.stock_quantity !== undefined ? Number(obj.stock_quantity) : (obj.status === 'Sold' ? 0 : 1));
+
+  obj.sellingPrice = selling;
+  obj.price = selling;
+  obj.selling_price = selling;
+  obj.purchaseCost = purchase;
+  obj.purchase_price = purchase;
+  obj.repairCost = repair;
+  obj.refurbishment_cost = repair;
+  obj.partsCost = parts;
+  obj.parts_cost = parts;
+  obj.labourCost = labour;
+  obj.labour_cost = labour;
+  obj.documentationCost = rto;
+  obj.rto_cost = rto;
+  obj.transportationCost = transport;
+  obj.transport_cost = transport;
+  obj.otherCost = other;
+  obj.other_cost = other;
+  obj.totalCost = totalCost;
+  obj.total_cost = totalCost;
+  obj.registrationNumber = obj.registrationNumber || obj.registration_no || '';
+  obj.registration_no = obj.registrationNumber;
+  obj.stock = stockQty;
+  obj.stock_quantity = stockQty;
+  obj.lifecycle_stage = obj.lifecycle_stage || (obj.status === 'Sold' ? 'SOLD' : 'READY_FOR_SALE');
   return obj;
+};
+
+const normalizeVehicleInput = (body = {}) => {
+  const make = body.make || body.brand || 'Vehicle';
+  const regNo = body.registrationNumber || body.registration_no || `CG-04-${Math.floor(1000 + Math.random() * 9000)}`;
+  const selling = Number(body.sellingPrice ?? body.price ?? body.selling_price ?? 0);
+  const purchase = Number(body.purchaseCost ?? body.purchase_price ?? 0);
+  const repair = Number(body.repairCost ?? body.refurbishment_cost ?? 0);
+  const parts = Number(body.partsCost ?? body.parts_cost ?? 0);
+  const labour = Number(body.labourCost ?? body.labour_cost ?? 0);
+  const rto = Number(body.documentationCost ?? body.rto_cost ?? 0);
+  const transport = Number(body.transportationCost ?? body.transport_cost ?? 0);
+  const other = Number(body.otherCost ?? body.other_cost ?? 0);
+  const totalCost = Number(body.totalCost ?? body.total_cost ?? (purchase + repair + parts + labour + rto + transport + other));
+  const stockQty = body.status === 'Sold' ? 0 : Number(body.stock ?? body.stock_quantity ?? 1);
+  return {
+    ...body,
+    make,
+    brand: make,
+    registrationNumber: regNo,
+    sellingPrice: selling,
+    price: selling,
+    purchaseCost: purchase,
+    repairCost: repair,
+    partsCost: parts,
+    labourCost: labour,
+    documentationCost: rto,
+    transportationCost: transport,
+    otherCost: other,
+    totalCost,
+    km: Number(body.km ?? body.odometer_km ?? body.mileage ?? 0),
+    ownerCount: Number(body.ownerCount ?? body.owner_count ?? 1),
+    stock: stockQty,
+    stock_quantity: stockQty,
+    lifecycle_stage: body.lifecycle_stage || (body.status === 'Sold' ? 'SOLD' : 'READY_FOR_SALE')
+  };
 };
 
 router.get('/vehicles', requireAuth, async (req, res) => {
@@ -154,13 +221,10 @@ router.get('/vehicles/:id', requireAuth, async (req, res) => {
 router.post('/vehicles', requireAuth, async (req, res) => {
   try {
     const vehicleId = req.body.vehicleId || `VEH-${Date.now()}`;
-    const make = req.body.make || req.body.brand || 'Vehicle';
-    const regNo = req.body.registrationNumber || req.body.registration_no || `DL-${Math.floor(1000 + Math.random() * 9000)}`;
+    const normalized = normalizeVehicleInput(req.body);
     const vehicle = new Vehicle({
-      ...req.body,
-      vehicleId,
-      make,
-      registrationNumber: regNo
+      ...normalized,
+      vehicleId
     });
     await vehicle.save();
     res.json(formatVehicle(vehicle));
@@ -173,8 +237,8 @@ router.put('/vehicles/:id', requireAuth, async (req, res) => {
   try {
     const vehicle = await findVehicle(req.params.id);
     if (!vehicle) return res.status(404).json({ error: 'Vehicle not found' });
-    if (req.body.brand && !req.body.make) req.body.make = req.body.brand;
-    Object.assign(vehicle, req.body);
+    const normalized = normalizeVehicleInput({ ...vehicle.toObject(), ...req.body });
+    Object.assign(vehicle, normalized);
     await vehicle.save();
     res.json(formatVehicle(vehicle));
   } catch (err) {
@@ -500,33 +564,99 @@ router.get('/invoices/:id', requireAuth, async (req, res) => {
 router.post('/sales', requireAuth, async (req, res) => {
   try {
     const saleId = req.body.saleId || `SALE-${Date.now()}`;
-    const invoiceNo = req.body.invoiceNo || `INV-${Date.now().toString().slice(-6)}`;
+    const invoiceNo = req.body.invoiceNo || `MDA-INV-${Date.now().toString().slice(-6)}`;
+
+    const sellingPrice = Number(req.body.sellingPrice ?? req.body.basePrice ?? req.body.selling_price ?? req.body.base_price ?? 0);
+    const discount = Number(req.body.discount || 0);
+    const taxRate = Number(req.body.taxRate ?? req.body.tax_rate ?? 18);
+    const taxable = Math.max(0, sellingPrice - discount);
+    const taxAmount = Number(req.body.taxAmount ?? +(taxable * (taxRate / 100)).toFixed(2));
+    const totalAmount = Number(req.body.totalAmount ?? req.body.total_amount ?? +(taxable + taxAmount).toFixed(2));
+    const paidAmount = Number(req.body.paidAmount ?? req.body.amountReceived ?? req.body.amount_received ?? req.body.downPayment ?? 0);
+    const balanceDue = Math.max(0, +(totalAmount - paidAmount).toFixed(2));
+    const totalCost = Number(req.body.totalCost ?? req.body.total_cost ?? 0);
+    const profit = req.body.profit !== undefined ? Number(req.body.profit) : (totalCost > 0 ? +(totalAmount - totalCost).toFixed(2) : 0);
+    const paymentMode = req.body.paymentMode || req.body.paymentMethod || req.body.payment_method || 'Cash';
+    const financeType = req.body.financeType || req.body.financeStatus || req.body.finance_status || 'Self-Funded';
+    const invoiceStatus = balanceDue === 0 && totalAmount > 0 ? 'Paid' : (paidAmount > 0 ? 'Partial' : 'Pending');
+    const customerName = (req.body.customerName || req.body.customer_name || '').trim() || 'Walk-in Customer';
+    const customerPhone = (req.body.customerPhone || req.body.customer_phone || '').trim();
+    const vehicleId = req.body.vehicleId || req.body.vehicle_id || '';
+
+    // Auto-create Customer in CRM if not already registered
+    let customerId = req.body.customerId || req.body.customer_id || '';
+    if (!customerId && customerName && customerName !== 'Walk-in Customer') {
+      const existingCustomer = await Customer.findOne({ name: new RegExp(`^${customerName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
+      if (existingCustomer) {
+        customerId = existingCustomer.customerId || String(existingCustomer._id);
+      } else {
+        const newCust = new Customer({
+          customerId: `CUST-${Date.now()}`,
+          name: customerName,
+          phone: customerPhone || 'Not Provided',
+          vehicleInterest: req.body.vehicleName || '',
+          status: 'Active'
+        });
+        await newCust.save().catch(e => console.warn('Customer auto-save err:', e.message));
+        customerId = newCust.customerId;
+      }
+    }
+
     const sale = new VehicleSale({
       ...req.body,
       saleId,
-      invoiceNo
+      invoiceNo,
+      vehicleId,
+      customerId,
+      customerName,
+      customerPhone,
+      registrationNo: req.body.registrationNo || req.body.registration_no || '',
+      saleDate: req.body.saleDate || req.body.booking_date || new Date().toISOString().split('T')[0],
+      deliveryDate: req.body.deliveryDate || req.body.expected_delivery_date || new Date().toISOString().split('T')[0],
+      sellingPrice,
+      discount,
+      taxRate,
+      taxAmount,
+      totalAmount,
+      totalCost,
+      paidAmount,
+      downPayment: paidAmount,
+      balanceDue,
+      profit,
+      paymentMode,
+      financeType,
+      invoiceStatus,
+      paymentStatus: invoiceStatus,
+      documentsHandover: req.body.documentsHandover ?? req.body.documents_handover ?? ''
     });
     await sale.save();
 
-    // Professional Dealership Flow:
-    // 1. Mark vehicle as "Sold"
-    if (req.body.vehicleId) {
-      await Vehicle.findOneAndUpdate(
-        buildIdQuery(req.body.vehicleId, 'vehicleId'),
-        { status: 'Sold' }
-      );
+    // 1. Smart Stock Deduction: decrement stock if > 1, mark Sold when stock reaches 0
+    if (vehicleId) {
+      const veh = await Vehicle.findOne(buildIdQuery(vehicleId, 'vehicleId'));
+      if (veh) {
+        const currentStock = Number(veh.stock ?? veh.stock_quantity ?? 1);
+        const nextStock = Math.max(0, currentStock - 1);
+        veh.stock = nextStock;
+        veh.stock_quantity = nextStock;
+        if (nextStock === 0) {
+          veh.status = 'Sold';
+          veh.lifecycle_stage = 'SOLD';
+        }
+        await veh.save().catch(e => console.warn('Vehicle stock sync err:', e.message));
+      }
     }
 
-    // 2. Auto-record payment if down payment / initial payment was provided
-    if (Number(req.body.paidAmount || req.body.downPayment || 0) > 0) {
+    // 2. Auto-record payment if initial / full payment was received
+    if (paidAmount > 0) {
       const p = new Payment({
         paymentId: `PAY-${Date.now()}`,
         saleId,
         invoiceNo,
-        customerName: req.body.customerName || 'Customer',
-        amount: Number(req.body.paidAmount || req.body.downPayment),
-        paymentMode: req.body.paymentMode || 'Bank Transfer',
-        paymentType: 'Down Payment',
+        customerName,
+        amount: paidAmount,
+        paymentMode,
+        paymentType: balanceDue === 0 ? 'Full Payment' : 'Down Payment',
         status: 'Completed'
       });
       await p.save().catch(e => console.warn('Payment auto-save err:', e.message));
@@ -856,10 +986,26 @@ const handleGetServices = async (req, res) => {
 
 const handleCreateService = async (req, res) => {
   try {
-    const jobCardNumber = req.body.jobCardNumber || req.body.id || `JC-${Date.now()}`;
+    const jobCardNumber = req.body.jobCardNumber || req.body.id || `MDA-JC-${Date.now().toString().slice(-5)}`;
+    const vehicleName = req.body.vehicleName || req.body.vehicleModel || 'Vehicle';
+    const customerName = req.body.customerName || 'Customer';
+    const technicianName = req.body.technicianName || req.body.technician || 'Workshop Technician';
+    const jobType = req.body.jobType || req.body.serviceType || 'General Service';
+    const labourCost = Number(req.body.labourCost ?? req.body.estimatedCost ?? 0);
+    const totalPartsCost = Number(req.body.totalPartsCost ?? 0);
+    const totalBill = Number(req.body.totalBill ?? (labourCost + totalPartsCost));
     const job = new JobCard({
       ...req.body,
-      jobCardNumber
+      jobCardNumber,
+      vehicleName,
+      customerName,
+      technicianName,
+      jobType,
+      complaint: req.body.complaint || jobType,
+      labourCost,
+      totalPartsCost,
+      totalBill,
+      estimatedCost: totalBill
     });
     await job.save();
     res.json(formatJobCard(job));

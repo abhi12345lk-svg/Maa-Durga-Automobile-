@@ -1428,16 +1428,18 @@ export default function App() {
         onSave={handleSaveSale}
         vehicles={vehicles}
         customers={customers}
+        staff={staff}
         settings={settings}
         preselectedVehicle={preselectedVehicleForSale}
       />
-
-
 
       <ServiceModal 
         isOpen={isServiceModalOpen}
         onClose={() => setIsServiceModalOpen(false)}
         onSave={handleSaveService}
+        staff={staff}
+        customers={customers}
+        vehicles={vehicles}
       />
 
       <StaffModal 
