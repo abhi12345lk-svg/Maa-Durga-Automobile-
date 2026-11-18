@@ -1,0 +1,29 @@
+{
+  "name": "maa-durga-automobile",
+  "version": "1.0.0",
+  "description": "Maa Durga Automobile - Automobile Showroom & Dealership Management System",
+  "scripts": {
+    "start": "node server/server.js",
+    "server": "cd server && npm start",
+    "client": "cd client && npm run dev",
+    "build": "cd client && npm install && npm run build"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^18.0.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.11.0"
+  },
+  "keywords": [
+    "automobile",
+    "showroom",
+    "dealership-management",
+    "react",
+    "vite",
+    "express"
+  ],
+  "author": "Maa Durga Automobile",
+  "license": "MIT"
+}

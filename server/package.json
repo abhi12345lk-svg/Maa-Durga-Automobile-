@@ -1,0 +1,25 @@
+{
+  "name": "maa-durga-automobile-server",
+  "version": "1.0.0",
+  "description": "Backend API for Maa Durga Automobile Showroom Management System",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node seedData.js && node seedMissingCollections.js",
+    "seed:all": "node seedData.js && node seedMissingCollections.js",
+    "test": "node -e \"console.log('MongoDB server ready')\""
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^18.0.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.11.0",
+    "multer": "^2.4.0",
+    "uuid": "^14.0.2"
+  }
+}

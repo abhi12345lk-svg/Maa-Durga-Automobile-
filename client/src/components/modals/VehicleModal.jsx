@@ -1,0 +1,532 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import Modal from '../Modal';
+import { Car, Save, Calculator, ShieldCheck, DollarSign, Layers } from 'lucide-react';
+import { calculateActualVehicleCost, calculateSuggestedSellingPrice, calculateExpectedProfit } from '../../utils/costingCalculator';
+
+export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
+  const [activeTab, setActiveTab] = useState('specs'); // 'specs' | 'costing'
+
+  const initialForm = {
+    brand: '',
+    model: '',
+    variant: 'Top Spec',
+    year: 2024,
+    category: 'SUV',
+    registration_no: '',
+    color: '',
+    fuel: 'Petrol',
+    transmission: 'Automatic',
+    engine: '',
+    horsepower: '',
+    mileage: '',
+    odometer_km: 15000,
+    owner_count: 1,
+    vin: '',
+    stock: 1,
+    status: 'Available',
+    lifecycle_stage: 'READY_FOR_SALE',
+    image_url: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=80',
+    // Unified Costing Fields
+    purchase_price: 1500000,
+    refurbishment_cost: 35000,
+    parts_cost: 15000,
+    labour_cost: 10000,
+    rto_cost: 12000,
+    transport_cost: 8000,
+    other_cost: 5000,
+    target_margin: 15,
+    price: 1823000
+  };
+
+  const [form, setForm] = useState(initialForm);
+
+  useEffect(() => {
+    if (vehicle) {
+      setForm({
+        ...initialForm,
+        ...vehicle,
+        image_url: vehicle.image_url || vehicle.image || initialForm.image_url,
+        registration_no: vehicle.registration_no || vehicle.reg_no || vehicle.vin?.slice(0, 10) || '',
+        odometer_km: vehicle.odometer_km || vehicle.mileage || 0,
+        owner_count: vehicle.owner_count || 1,
+        lifecycle_stage: vehicle.lifecycle_stage || (vehicle.status === 'Sold' ? 'SOLD' : 'READY_FOR_SALE'),
+        purchase_price: vehicle.purchase_price || vehicle.purchase_cost || Math.round(Number(vehicle.price || 0) * 0.8),
+        refurbishment_cost: vehicle.refurbishment_cost || vehicle.repair_cost || 0,
+        parts_cost: vehicle.parts_cost || 0,
+        labour_cost: vehicle.labour_cost || 0,
+        rto_cost: vehicle.rto_cost || 0,
+        other_cost: vehicle.other_cost || 0,
+        target_margin: vehicle.target_margin || 15
+      });
+    } else {
+      setForm(initialForm);
+    }
+  }, [vehicle, isOpen]);
+
+  // Unified Costing live calculations
+  const costing = useMemo(() => {
+    const actualCost = calculateActualVehicleCost({
+      purchaseCost: form.purchase_price,
+      repairCost: form.refurbishment_cost,
+      partsCost: form.parts_cost,
+      labourCost: form.labour_cost,
+      rtoCost: form.rto_cost,
+      transportCost: form.transport_cost,
+      otherCost: form.other_cost
+    });
+
+    const suggestedPrice = calculateSuggestedSellingPrice(actualCost, form.target_margin);
+    const expectedProfit = calculateExpectedProfit(suggestedPrice, actualCost);
+
+    return { actualCost, suggestedPrice, expectedProfit };
+  }, [
+    form.purchase_price,
+    form.refurbishment_cost,
+    form.parts_cost,
+    form.labour_cost,
+    form.rto_cost,
+    form.transport_cost,
+    form.other_cost,
+    form.target_margin
+  ]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    // Map lifecycle_stage to legacy status constraint
+    let mappedStatus = form.status;
+    if (form.lifecycle_stage === 'PURCHASED') mappedStatus = 'In Transit';
+    else if (['INSPECTION_PENDING', 'UNDER_REPAIR'].includes(form.lifecycle_stage)) mappedStatus = 'Maintenance';
+    else if (form.lifecycle_stage === 'READY_FOR_SALE') mappedStatus = 'Available';
+    else if (form.lifecycle_stage === 'RESERVED') mappedStatus = 'Reserved';
+    else if (form.lifecycle_stage === 'SOLD') mappedStatus = 'Sold';
+
+    const finalSellingPrice = Number(form.price) > 0 ? Number(form.price) : costing.suggestedPrice;
+
+    onSave({
+      ...form,
+      registration_no: form.registration_no || form.vin?.slice(0, 10),
+      variant: form.variant || '',
+      odometer_km: Number(form.odometer_km || form.mileage || 0),
+      owner_count: Number(form.owner_count || 1),
+      price: finalSellingPrice,
+      selling_price: finalSellingPrice,
+      purchase_price: Number(form.purchase_price || 0),
+      refurbishment_cost: Number(form.refurbishment_cost || 0),
+      parts_cost: Number(form.parts_cost || 0),
+      labour_cost: Number(form.labour_cost || 0),
+      rto_cost: Number(form.rto_cost || 0),
+      transport_cost: Number(form.transport_cost || 0),
+      other_cost: Number(form.other_cost || 0),
+      total_cost: costing.actualCost,
+      target_margin: Number(form.target_margin || 15),
+      expected_profit: costing.expectedProfit,
+      lifecycle_stage: form.lifecycle_stage,
+      status: mappedStatus,
+      year: Number(form.year),
+      horsepower: Number(form.horsepower || 0),
+      mileage: Number(form.mileage || form.odometer_km || 0),
+      stock: mappedStatus === 'Sold' ? 0 : Number(form.stock || 1)
+    });
+    onClose();
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={vehicle ? `Edit Vehicle — ${vehicle.brand} ${vehicle.model}` : 'Inward New Dealership Vehicle'}
+      subtitle="Complete specifications, lifecycle stage, and unified landed costing"
+      maxWidth="780px"
+    >
+      {/* Top Tab Switcher */}
+      <div style={{
+        display: 'flex',
+        gap: '6px',
+        background: '#f1f5f9',
+        padding: '4px',
+        borderRadius: '8px',
+        marginBottom: '16px'
+      }}>
+        <button
+          type="button"
+          onClick={() => setActiveTab('specs')}
+          style={{
+            flex: 1,
+            padding: '8px',
+            borderRadius: '6px',
+            border: 'none',
+            fontSize: '0.84rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            background: activeTab === 'specs' ? '#ffffff' : 'transparent',
+            color: activeTab === 'specs' ? '#0f172a' : '#64748b',
+            boxShadow: activeTab === 'specs' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px'
+          }}
+        >
+          <Car size={15} />
+          <span>Identity & Technical Specs</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('costing')}
+          style={{
+            flex: 1,
+            padding: '8px',
+            borderRadius: '6px',
+            border: 'none',
+            fontSize: '0.84rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            background: activeTab === 'costing' ? '#ffffff' : 'transparent',
+            color: activeTab === 'costing' ? '#0f172a' : '#64748b',
+            boxShadow: activeTab === 'costing' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px'
+          }}
+        >
+          <Calculator size={15} />
+          <span>Unified Costing & Profit Margin</span>
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        {activeTab === 'specs' ? (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div className="form-group">
+              <label className="form-label">Manufacturer / Make *</label>
+              <input
+                type="text"
+                placeholder="e.g. Toyota, Hyundai, BMW, Mercedes"
+                className="form-input"
+                value={form.brand}
+                onChange={(e) => setForm({ ...form, brand: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Model Name *</label>
+              <input
+                type="text"
+                placeholder="e.g. Fortuner, Creta, 3 Series"
+                className="form-input"
+                value={form.model}
+                onChange={(e) => setForm({ ...form, model: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Variant / Trim</label>
+              <input
+                type="text"
+                placeholder="e.g. 2.8 4x4 AT, SX(O), Luxury Line"
+                className="form-input"
+                value={form.variant}
+                onChange={(e) => setForm({ ...form, variant: e.target.value })}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Registration Number (RTO)</label>
+              <input
+                type="text"
+                placeholder="e.g. MH-02-CB-1020 or DL-08-AX-9911"
+                className="form-input"
+                value={form.registration_no}
+                onChange={(e) => setForm({ ...form, registration_no: e.target.value.toUpperCase() })}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Model Year *</label>
+              <input
+                type="number"
+                className="form-input"
+                value={form.year}
+                onChange={(e) => setForm({ ...form, year: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Vehicle Category</label>
+              <select
+                className="form-select"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+              >
+                <option value="SUV">SUV</option>
+                <option value="Sedan">Sedan</option>
+                <option value="Hatchback">Hatchback</option>
+                <option value="Coupe">Coupe</option>
+                <option value="Luxury / Exotic">Luxury / Exotic</option>
+                <option value="Electric EV">Electric EV</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Fuel Type</label>
+              <select
+                className="form-select"
+                value={form.fuel}
+                onChange={(e) => setForm({ ...form, fuel: e.target.value })}
+              >
+                <option value="Petrol">Petrol</option>
+                <option value="Diesel">Diesel</option>
+                <option value="Electric">Electric</option>
+                <option value="Hybrid / Mild">Hybrid / Mild</option>
+                <option value="CNG">CNG</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Transmission</label>
+              <select
+                className="form-select"
+                value={form.transmission}
+                onChange={(e) => setForm({ ...form, transmission: e.target.value })}
+              >
+                <option value="Automatic">Automatic (AT/DCT/CVT)</option>
+                <option value="Manual">Manual (MT)</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Odometer (KM Driven)</label>
+              <input
+                type="number"
+                placeholder="e.g. 38500"
+                className="form-input"
+                value={form.odometer_km}
+                onChange={(e) => setForm({ ...form, odometer_km: e.target.value, mileage: e.target.value })}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Owner Serial Count</label>
+              <select
+                className="form-select"
+                value={form.owner_count}
+                onChange={(e) => setForm({ ...form, owner_count: Number(e.target.value) })}
+              >
+                <option value="1">1st Owner (Single Owner)</option>
+                <option value="2">2nd Owner</option>
+                <option value="3">3rd Owner</option>
+                <option value="4">4th+ Owner</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">VIN / Chassis Number *</label>
+              <input
+                type="text"
+                placeholder="17-character VIN"
+                className="form-input"
+                value={form.vin}
+                onChange={(e) => setForm({ ...form, vin: e.target.value.toUpperCase() })}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Lifecycle Stage *</label>
+              <select
+                className="form-select"
+                value={form.lifecycle_stage}
+                onChange={(e) => setForm({ ...form, lifecycle_stage: e.target.value })}
+                style={{ fontWeight: 600, color: '#2563eb' }}
+              >
+                <option value="PURCHASED">1. PURCHASED (Inward In-Transit)</option>
+                <option value="INSPECTION_PENDING">2. INSPECTION PENDING</option>
+                <option value="UNDER_REPAIR">3. UNDER REPAIR / REFURBISHMENT</option>
+                <option value="READY_FOR_SALE">4. READY FOR SALE (In Showroom)</option>
+                <option value="RESERVED">5. RESERVED (Booking Token Active)</option>
+                <option value="SOLD">6. SOLD (Customer Handover Complete)</option>
+              </select>
+            </div>
+
+            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+              <label className="form-label">Vehicle Photo URL</label>
+              <input
+                type="url"
+                placeholder="https://..."
+                className="form-input"
+                value={form.image_url}
+                onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                required
+              />
+            </div>
+          </div>
+        ) : (
+          /* Costing & Profit Margin Tab */
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{
+              background: '#eff6ff',
+              border: '1px solid #bfdbfe',
+              borderRadius: '8px',
+              padding: '12px 16px',
+              fontSize: '0.8rem',
+              color: '#1e40af'
+            }}>
+              <strong>Dealership Costing Engine:</strong> Actual Landed Cost = Purchase + Repair + Parts + Labour + RTO/Docs + Transport + Other. Suggested Price is computed from desired profit margin.
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="form-group">
+                <label className="form-label">Purchase Price / Acquisition Cost (₹) *</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={form.purchase_price}
+                  onChange={(e) => setForm({ ...form, purchase_price: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Workshop Refurbishment / Repair Cost (₹)</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={form.refurbishment_cost}
+                  onChange={(e) => setForm({ ...form, refurbishment_cost: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Spare Parts Consumed Cost (₹)</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={form.parts_cost}
+                  onChange={(e) => setForm({ ...form, parts_cost: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Workshop Labour & Detailing (₹)</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={form.labour_cost}
+                  onChange={(e) => setForm({ ...form, labour_cost: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">RTO Transfer & Documentation Cost (₹)</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={form.rto_cost}
+                  onChange={(e) => setForm({ ...form, rto_cost: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Transportation & Logistics (₹)</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={form.transport_cost}
+                  onChange={(e) => setForm({ ...form, transport_cost: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Other Miscellaneous Expenses (₹)</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={form.other_cost}
+                  onChange={(e) => setForm({ ...form, other_cost: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Target Profit Margin (%)</label>
+                <input
+                  type="number"
+                  className="form-input"
+                  value={form.target_margin}
+                  onChange={(e) => setForm({ ...form, target_margin: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <label className="form-label">Final Listed Selling Price (₹ INR)</label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input
+                    type="number"
+                    className="form-input"
+                    value={form.price || costing.suggestedPrice}
+                    onChange={(e) => setForm({ ...form, price: e.target.value })}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}
+                    onClick={() => setForm({ ...form, price: costing.suggestedPrice })}
+                  >
+                    Apply Suggested
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Financial Summary Box */}
+            <div style={{
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: '8px',
+              padding: '16px',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: '12px',
+              textAlign: 'center'
+            }}>
+              <div>
+                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Actual Landed Cost</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#dc2626' }}>
+                  ₹{costing.actualCost.toLocaleString('en-IN')}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Suggested Selling Price</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#2563eb' }}>
+                  ₹{costing.suggestedPrice.toLocaleString('en-IN')}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Expected Gross Profit</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#16a34a' }}>
+                  +₹{costing.expectedProfit.toLocaleString('en-IN')}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
+          <button type="button" onClick={onClose} className="btn btn-secondary">
+            Cancel
+          </button>
+          <button type="submit" className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Save size={16} />
+            <span>{vehicle ? 'Update Vehicle Record' : 'Save to Inventory'}</span>
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
