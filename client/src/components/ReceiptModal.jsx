@@ -41,13 +41,13 @@ export default function ReceiptModal({ isOpen, onClose, receipt, settings = {} }
     window.print();
   };
 
-  const showroom = settings.showroom_name || settings.showroomName || 'Maa Durga Automobile';
-  const tagline = settings.tagline || 'Authorized Automobile Dealership & Showroom';
-  const address = settings.address || '';
+  const showroom = settings.showroom_name || settings.showroomName || 'Maa Durga Auto';
+  const tagline = settings.tagline || 'Authorized Automobile Dealership, Service & Spare Parts — Raipur (C.G.)';
+  const address = settings.address || 'Bilaspur Road, Fafadih, Raipur, Chhattisgarh - 492009';
   const phone = settings.phone || '';
-  const email = settings.email || 'contact@maadurgaautomobile.in';
-  const gstin = settings.gstin || '27AAACA9928P1Z8';
-  const license = settings.dealer_license || settings.dealerLicense || 'DL-MH-02-SHOWROOM-2026';
+  const email = settings.email || 'contact@maadurgaautoraipur.in';
+  const gstin = settings.gstin || '';
+  const license = settings.dealer_license || settings.dealerLicense || '';
   const currency = settings.currency_symbol || settings.currencySymbol || '₹';
   const logoUrl = settings.logo_url || settings.logoUrl;
   const signatoryTitle = settings.authorized_signatory || settings.authorizedSignatory || 'Authorized Cashier / Accountant';

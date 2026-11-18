@@ -687,7 +687,7 @@ export default function PDI({ pdiList = [], sales = [], vehicles = [], onAddPDI,
           <div className="printable-invoice" style={{ background: '#fff', color: '#0f172a', padding: '28px', borderRadius: '8px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #e2e8f0', paddingBottom: '16px', marginBottom: '20px' }}>
               <div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>MAA DURGA AUTOMOBILE</h2>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>MAA DURGA AUTO • RAIPUR (C.G.)</h2>
                 <div style={{ fontSize: '0.85rem', color: '#64748b' }}>13-Point Technical Vehicle Certification</div>
               </div>
               <div style={{ textAlign: 'right' }}>

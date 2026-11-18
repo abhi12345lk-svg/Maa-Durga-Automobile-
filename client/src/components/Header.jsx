@@ -80,7 +80,7 @@ const Header = React.memo(function Header({
         </button>
         <div className="min-w-0 overflow-hidden">
           <div className="text-[0.65rem] font-bold text-slate-400 uppercase tracking-wider lg:hidden">
-            Maa Durga Automobile
+            Maa Durga Auto • Raipur
           </div>
           <h1 className="text-lg lg:text-xl font-bold text-slate-800 leading-tight truncate">
             {getTabTitle(activeTab)}
@@ -186,20 +186,20 @@ const Header = React.memo(function Header({
             onClick={() => setUserMenuOpen(!userMenuOpen)}
             className="flex items-center gap-2.5 focus:outline-none"
           >
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md ${isAdmin ? 'bg-gradient-to-br from-red-500 to-red-700' : 'bg-gradient-to-br from-blue-500 to-blue-700'}`}>
+            <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md bg-gradient-to-br from-red-500 to-red-700">
               {initial}
             </div>
             <div className="hidden lg:flex flex-col text-left">
-              <span className="text-sm font-bold text-slate-800 leading-tight">{currentUser?.name || 'User'}</span>
-              <span className="text-[0.65rem] font-bold text-slate-500">{isAdmin ? 'Administrator' : 'Sales Exec'}</span>
+              <span className="text-sm font-bold text-slate-800 leading-tight">{currentUser?.name || 'Admin'}</span>
+              <span className="text-[0.65rem] font-bold text-slate-500">Admin Panel</span>
             </div>
           </button>
 
           {userMenuOpen && (
             <div className="absolute top-14 right-0 w-48 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden z-50">
               <div className="p-3 border-b border-slate-100 bg-slate-50">
-                <div className="text-sm font-bold text-slate-800 truncate">{currentUser?.name}</div>
-                <div className="text-xs text-slate-500">{isAdmin ? 'Super Admin' : 'Sales Exec'}</div>
+                <div className="text-sm font-bold text-slate-800 truncate">{currentUser?.name || 'Admin'}</div>
+                <div className="text-xs text-slate-500">Maa Durga Auto • Admin</div>
               </div>
               <div className="p-1">
                 <button

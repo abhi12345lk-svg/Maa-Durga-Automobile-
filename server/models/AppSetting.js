@@ -1,14 +1,14 @@
 const mongoose = require('mongoose');
 
 const appSettingSchema = new mongoose.Schema({
-  dealershipName:   { type: String, default: 'Maa Durga Automobile' },
-  tagline:          { type: String, default: 'Authorized Multi-Brand Dealership & Service Center' },
+  dealershipName:   { type: String, default: 'Maa Durga Auto' },
+  tagline:          { type: String, default: 'Authorized Automobile Dealership, Service & Genuine Spare Parts — Raipur (C.G.)' },
   gstNumber:        { type: String, default: '' },
   cinNumber:        { type: String, default: '' },
   panNumber:        { type: String, default: '' },
-  contactEmail:     { type: String, default: 'contact@maadurgaautomobile.in' },
-  contactPhone:     { type: String, default: '+91 98200 12345' },
-  address:          { type: String, default: 'Plot 42, Automobile Hub, Mumbai, MH - 400001' },
+  contactEmail:     { type: String, default: 'contact@maadurgaautoraipur.in' },
+  contactPhone:     { type: String, default: '' },
+  address:          { type: String, default: 'Bilaspur Road, Fafadih, Raipur, Chhattisgarh - 492009' },
   defaultGstRate:   { type: Number, default: 28 },
   serviceGstRate:   { type: Number, default: 18 },
   currency:         { type: String, default: 'INR' },

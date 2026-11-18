@@ -561,13 +561,13 @@ export default function Payroll({
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #0f172a', paddingBottom: '16px', marginBottom: '16px' }}>
                 <div>
                   <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
-                    {settings.showroom_name || settings.showroomName || 'MAA DURGA AUTOMOBILE'}
+                    {settings.showroom_name || settings.showroomName || 'MAA DURGA AUTO'}
                   </h2>
                   <p style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                    {settings.address || 'Signature Towers, Bandra Kurla Complex, Mumbai'}
+                    {settings.address || 'Bilaspur Road, Fafadih, Raipur, Chhattisgarh - 492009'}
                   </p>
                   <p style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                    GSTIN: {settings.gstin || '27AAACA9928P1Z8'}
+                    {settings.gstin ? `GSTIN: ${settings.gstin}` : 'Raipur, Chhattisgarh (State Code: 22)'}
                   </p>
                 </div>
                 <div style={{ textAlign: 'right' }}>

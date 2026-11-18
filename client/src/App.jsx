@@ -1510,14 +1510,14 @@ export default function App() {
           <footer className="mt-auto px-6 py-4 bg-white border-t border-slate-200">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-semibold text-slate-500">
               <div className="flex items-center gap-3">
-                <span className="text-slate-700 tracking-wider uppercase">{settings.showroom_name || settings.showroomName || 'MAA DURGA AUTOMOBILE'}</span>
+                <span className="text-slate-700 tracking-wider uppercase">{settings.showroom_name || settings.showroomName || 'MAA DURGA AUTO • RAIPUR, CHHATTISGARH'}</span>
                 <span className="hidden sm:inline">•</span>
-                <span className="flex items-center gap-1.5 text-emerald-600"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> MongoDB Atlas Engine Live</span>
+                <span className="flex items-center gap-1.5 text-emerald-600"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Engine Live</span>
               </div>
               <div className="flex items-center gap-3 flex-wrap justify-center">
-                <span>Maa Durga Automobile DMS v2.4</span>
+                <span>Maa Durga Auto Admin Panel</span>
                 <span className="hidden sm:inline">•</span>
-                <span>GST: {settings.gstin || '27AAACA9928P1Z8'}</span>
+                <span>{settings.gstin ? `GST: ${settings.gstin}` : 'Raipur, CG (State Code 22)'}</span>
                 <span className="hidden sm:inline">•</span>
                 <span>© {new Date().getFullYear()} All Rights Reserved</span>
               </div>

@@ -276,12 +276,14 @@ export const api = {
   // Authentication & Session
   login: async (username, password) => {
     if (isOfflineMode) {
-      const isSales = username?.toLowerCase() === 'sales';
+      if (username?.toLowerCase() !== 'admin') {
+        throw new Error('Only Admin account is permitted.');
+      }
       const mockUser = {
-        id: isSales ? 'u2' : 'u1',
-        username: username || 'admin',
-        name: isSales ? 'Alex Rivera' : 'Marcus Vance',
-        role: isSales ? 'SALES_EXECUTIVE' : 'ADMIN'
+        id: 'u1',
+        username: 'admin',
+        name: 'Maa Durga Auto Admin',
+        role: 'ADMIN'
       };
       const mockToken = 'mock-jwt-token-123';
       setToken(mockToken);
@@ -309,14 +311,16 @@ export const api = {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Invalid credentials');
     } catch (e) {
-      if (e.message !== 'Invalid credentials') {
+      if (e.message !== 'Invalid credentials' && !e.message?.includes('Admin')) {
         isOfflineMode = true;
-        const isSales = username?.toLowerCase() === 'sales';
+        if (username?.toLowerCase() !== 'admin') {
+          throw new Error('Only Admin account is permitted.');
+        }
         const mockUser = {
-          id: isSales ? 'u2' : 'u1',
-          username: username || 'admin',
-          name: isSales ? 'Alex Rivera' : 'Marcus Vance',
-          role: isSales ? 'SALES_EXECUTIVE' : 'ADMIN'
+          id: 'u1',
+          username: 'admin',
+          name: 'Maa Durga Auto Admin',
+          role: 'ADMIN'
         };
         const mockToken = 'mock-jwt-token-123';
         setToken(mockToken);

@@ -122,10 +122,9 @@ export default function BillingTab() {
       <body>
         <div class="header">
           <div>
-            <div class="title">MAA DURGA AUTOMOBILE</div>
-            <div class="subtitle">Authorized Multi-Brand Dealership & Service Centre</div>
-            <div class="subtitle">GSTIN: 27AABCA1234F1Z8 | CIN: U50100MH2026PTC123456</div>
-            <div class="subtitle">Plot 42, Automobile Hub, Mumbai, MH - 400001</div>
+            <div class="title">MAA DURGA AUTO</div>
+            <div class="subtitle">Authorized Automobile Dealership, Service & Spare Parts</div>
+            <div class="subtitle">Bilaspur Road, Fafadih, Raipur, Chhattisgarh - 492009 (State Code: 22)</div>
           </div>
           <div style="text-align: right;">
             <span class="badge">ORIGINAL TAX INVOICE</span>

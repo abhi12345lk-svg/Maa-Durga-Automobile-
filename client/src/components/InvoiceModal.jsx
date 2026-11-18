@@ -26,18 +26,18 @@ export default function InvoiceModal({ isOpen, onClose, sale, settings = {}, onR
     window.print();
   };
 
-  const showroom = settings.showroom_name || settings.showroomName || invoiceDetails?.settings?.showroom_name || 'Maa Durga Automobile';
-  const tagline = settings.tagline || invoiceDetails?.settings?.tagline || 'Authorized Automobile Dealership & Showroom';
-  const address = settings.address || invoiceDetails?.settings?.address || '';
+  const showroom = settings.showroom_name || settings.showroomName || invoiceDetails?.settings?.showroom_name || 'Maa Durga Auto';
+  const tagline = settings.tagline || invoiceDetails?.settings?.tagline || 'Authorized Automobile Dealership, Service & Spare Parts — Raipur (C.G.)';
+  const address = settings.address || invoiceDetails?.settings?.address || 'Bilaspur Road, Fafadih, Raipur, Chhattisgarh - 492009';
   const phone = settings.phone || invoiceDetails?.settings?.phone || '';
-  const email = settings.email || invoiceDetails?.settings?.email || 'contact@maadurgaautomobile.in';
-  const gstin = settings.gstin || invoiceDetails?.settings?.gstin || '27AAACA9928P1Z8';
-  const license = settings.dealer_license || settings.dealerLicense || 'DL-MH-02-SHOWROOM-2026';
+  const email = settings.email || invoiceDetails?.settings?.email || 'contact@maadurgaautoraipur.in';
+  const gstin = settings.gstin || invoiceDetails?.settings?.gstin || '';
+  const license = settings.dealer_license || settings.dealerLicense || '';
   const currency = settings.currency_symbol || settings.currencySymbol || '₹';
   const logoUrl = settings.logo_url || settings.logoUrl || invoiceDetails?.settings?.logo_url;
   const signatoryTitle = settings.authorized_signatory || settings.authorizedSignatory || 'Authorized Dealership Signatory';
   const signatoryName = settings.signatory_name || settings.signatoryName || '';
-  const invoiceTerms = settings.invoice_terms || settings.invoiceTerms || 'Payment due within 7 days of invoice date. All disputes subject to Mumbai jurisdiction.';
+  const invoiceTerms = settings.invoice_terms || settings.invoiceTerms || 'Payment due within 7 days of invoice date. All disputes subject to Raipur (C.G.) jurisdiction.';
   const invoiceFooter = settings.invoice_footer || settings.invoiceFooter || 'Thank you for your business!';
   const bankName = settings.bank_name || settings.bankName;
   const bankAccount = settings.bank_account_no || settings.bankAccountNo;

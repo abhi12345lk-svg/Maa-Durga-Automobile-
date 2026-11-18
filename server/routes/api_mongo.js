@@ -76,17 +76,20 @@ router.post('/auth/login', async (req, res) => {
         user = await User.create({
           username: 'admin',
           passwordHash: 'admin123',
-          name: 'System Administrator',
+          name: 'Maa Durga Auto Admin',
           role: 'ADMIN'
         });
       } else {
         return res.status(401).json({ error: 'Invalid credentials' });
       }
     }
+    if ((user.role || '').toUpperCase() !== 'ADMIN') {
+      return res.status(403).json({ error: 'Access restricted to Admin Panel only' });
+    }
     const isMatch = (password === user.passwordHash) || await bcrypt.compare(password, user.passwordHash).catch(() => false);
     if (!isMatch) return res.status(401).json({ error: 'Invalid credentials' });
-    const token = jwt.sign({ id: user._id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
-    res.json({ token, user: { id: user._id, username: user.username, name: user.name, role: user.role } });
+    const token = jwt.sign({ id: user._id, username: user.username, role: 'ADMIN' }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, user: { id: user._id, username: user.username, name: user.name, role: 'ADMIN' } });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

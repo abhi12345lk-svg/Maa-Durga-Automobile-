@@ -135,17 +135,17 @@ const Sidebar = React.memo(function Sidebar({
         {/* Brand Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center text-white shadow-lg shadow-blue-900/50">
-              <Hexagon size={24} />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-red-800 border border-amber-400/30 flex items-center justify-center text-white shadow-lg shadow-red-900/50">
+              <Hexagon size={22} />
             </div>
             <div>
               <div className="text-base font-bold text-white tracking-tight leading-tight">
-                Maa Durga <span className="text-blue-500">Auto</span>
+                Maa Durga <span className="text-red-400">Auto</span>
               </div>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]"></span>
                 <span className="text-[0.65rem] font-bold text-slate-400 uppercase tracking-widest">
-                  {isAdmin ? 'Super Admin' : 'Sales Exec'}
+                  Raipur • Admin Panel
                 </span>
               </div>
             </div>
@@ -167,7 +167,7 @@ const Sidebar = React.memo(function Sidebar({
               placeholder="Search module..."
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="w-full bg-slate-800/50 border border-slate-700/50 rounded-lg pl-9 pr-8 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50 transition-all placeholder-slate-500"
+              className="w-full bg-slate-800/50 border border-slate-700/50 rounded-lg pl-9 pr-8 py-2 text-sm text-slate-200 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all placeholder-slate-500"
             />
             {searchFilter && (
               <button 
@@ -197,7 +197,7 @@ const Sidebar = React.memo(function Sidebar({
                       <button
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all duration-200 group relative overflow-hidden ${
                           isActive 
-                            ? 'bg-blue-600/10 text-blue-400 font-semibold border-l-2 border-blue-500' 
+                            ? 'bg-red-600/15 text-red-400 font-semibold border-l-2 border-red-500' 
                             : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 font-medium border-l-2 border-transparent'
                         }`}
                         onClick={() => {
@@ -206,13 +206,13 @@ const Sidebar = React.memo(function Sidebar({
                         }}
                       >
                         <div className="flex items-center gap-3">
-                          <Icon size={18} className={`transition-colors duration-200 ${isActive ? 'text-blue-500' : 'text-slate-500 group-hover:text-slate-300'}`} />
+                          <Icon size={18} className={`transition-colors duration-200 ${isActive ? 'text-red-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
                           <span>{item.label}</span>
                         </div>
                         {item.badge > 0 && (
                           <span className={`text-[0.65rem] font-bold px-2 py-0.5 rounded-full border ${
                             isActive 
-                              ? 'bg-blue-600 text-white border-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]' 
+                              ? 'bg-red-600 text-white border-red-500 shadow-[0_0_8px_rgba(220,38,38,0.5)]' 
                               : 'bg-slate-800/80 text-slate-400 border-slate-700/50'
                           }`}>
                             {item.badge}
@@ -235,12 +235,12 @@ const Sidebar = React.memo(function Sidebar({
         {/* User Footer */}
         <div className="p-4 border-t border-slate-800 bg-slate-900/95 flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-slate-800 to-slate-700 border border-slate-600/50 flex items-center justify-center text-blue-400 font-bold text-sm shadow-inner">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-900/60 to-slate-800 border border-red-500/30 flex items-center justify-center text-red-400 font-bold text-sm shadow-inner">
               {userInitials}
             </div>
             <div className="overflow-hidden">
               <div className="text-sm font-semibold text-slate-200 truncate">{userName}</div>
-              <div className="text-xs text-slate-500">Atlas Cloud Synced</div>
+              <div className="text-xs text-slate-500">Raipur (C.G.) • Admin</div>
             </div>
           </div>
           <button
