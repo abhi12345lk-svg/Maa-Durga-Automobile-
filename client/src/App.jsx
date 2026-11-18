@@ -1111,7 +1111,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-full bg-slate-50 overflow-hidden font-sans text-slate-800">
+    <div className="flex h-full w-full bg-slate-50 overflow-hidden font-sans text-slate-800">
       {/* Toast Notification */}
       {toast && (
         <div className={`fixed top-6 right-6 z-[2000] flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl font-medium text-white transition-all transform duration-300 ${toast.type === 'success' ? 'bg-emerald-600 border border-emerald-500' : 'bg-red-600 border border-red-500'}`}>
@@ -1150,7 +1150,7 @@ export default function App() {
           {loading && !dashboardData && vehicles.length === 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', gap: '14px' }}>
               <div className="spinner" />
-              <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Connecting to DriveSync Cloud Engine...</p>
+              <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Connecting to Maa Durga Automobile Cloud Engine...</p>
             </div>
           ) : (
             <>

@@ -67,8 +67,9 @@ export default function Login({ onLogin }) {
         }
         .login-wrapper {
           display: flex;
-          height: 100vh;
-          width: 100vw;
+          height: 100%;
+          min-height: 100%;
+          width: 100%;
           overflow: hidden;
           background: #0f172a;
           font-family: 'Inter', sans-serif;
