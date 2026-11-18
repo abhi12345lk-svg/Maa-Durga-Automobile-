@@ -36,13 +36,25 @@ const Header = React.memo(function Header({
   }, []);
 
   const tabTitles = {
-    'dashboard': 'Executive Dashboard',
-    'stocks': 'Stocks & Inventory',
-    'inventory': 'Showroom Fleet',
-    'parts': 'Spare Parts Inventory',
-    'customers': 'Customers Directory',
-    'sales': 'Sales Orders & Invoices',
-    'settings': 'Masters & Settings'
+    'dashboard': 'Dashboard',
+    'inventory': 'Vehicle Inventory',
+    'parts': 'Spare Parts',
+    'vehicle-purchase': 'Purchases & Trade-Ins',
+    'vehicle-inspection': 'Vehicle Inspection (PDI)',
+    'leads': 'Leads & Enquiries',
+    'customers': 'Customers',
+    'sales': 'Sales & GST Invoices',
+    'paper-finance': 'Vehicle & Cash Finance',
+    'collections': 'Payments & Receipts',
+    'expenses': 'Expenses',
+    'emi-calculator': 'EMI Calculator',
+    'service': 'Service & Job Cards',
+    'appointments': 'Service Appointments',
+    'reports': 'Reports & Ledger',
+    'vendors': 'Vendors & Suppliers',
+    'staff': 'Staff Directory',
+    'payroll': 'Staff Payroll',
+    'settings': 'Showroom Settings'
   };
 
   const getTabTitle = (tab) => {
@@ -168,7 +180,7 @@ const Header = React.memo(function Header({
           <div ref={bellRef} className="relative">
             <button
               onClick={() => setBellOpen(!bellOpen)}
-              title="Notifications"
+              title="Operational Alerts"
               className="flex items-center justify-center w-9 h-9 rounded-md bg-white border border-[#e6e5e1] text-[#52514d] hover:bg-[#f6f6f4] hover:text-[#171716] transition-colors relative"
             >
               <Bell size={16} strokeWidth={1.8} />
@@ -178,6 +190,36 @@ const Header = React.memo(function Header({
                 </span>
               )}
             </button>
+
+            {bellOpen && (
+              <div className="absolute top-12 right-0 w-72 bg-white rounded-lg border border-[#e6e5e1] shadow-lg overflow-hidden z-50">
+                <div className="px-3.5 py-2.5 border-b border-[#efeee9] bg-[#faf9f7] flex items-center justify-between">
+                  <span className="text-[0.72rem] font-semibold text-[#52514d] uppercase tracking-wider">Alerts</span>
+                  <span className="text-[0.72rem] text-[#8a8882] tabular-nums">{alerts.length} active</span>
+                </div>
+                <div className="max-h-72 overflow-y-auto p-1.5">
+                  {alerts.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-[#8a8882]">
+                      All clear — no pending operational alerts.
+                    </div>
+                  ) : (
+                    alerts.map((al, i) => (
+                      <button
+                        key={i}
+                        onClick={() => {
+                          if (onNavigate && al.tab) onNavigate(al.tab);
+                          setBellOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-md hover:bg-[#f6f6f4] transition-colors flex flex-col gap-0.5"
+                      >
+                        <span className="text-[0.8rem] font-semibold text-[#171716]">{al.title}</span>
+                        <span className="text-[0.73rem] text-[#7a7872]">{al.desc}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

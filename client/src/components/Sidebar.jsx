@@ -23,77 +23,51 @@ const Sidebar = React.memo(function Sidebar({
   const menuGroups = [
     {
       group: 'OVERVIEW',
-      color: 'bg-blue-500',
       items: [
-        { id: 'dashboard', label: 'Main Dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
+        { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
       ]
     },
     {
-      group: 'STOCKS & INVENTORY',
-      color: 'bg-pink-500',
+      group: 'INVENTORY & STOCK',
       items: [
-        { id: 'stocks', label: 'Stocks (Vehicles & Parts)', icon: Car, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'inventory', label: 'Showroom Fleet Inventory', icon: Building2, badge: counts.vehicles, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'parts', label: 'Spare Parts Inventory', icon: Package, badge: counts.parts, roles: ['ADMIN'] },
-        { id: 'vehicle-purchase', label: 'Purchases & Trade-ins', icon: ShoppingBag, badge: counts.tradeins, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
+        { id: 'inventory', label: 'Vehicle Inventory', icon: Car, badge: counts.vehicles },
+        { id: 'parts', label: 'Spare Parts', icon: Package, badge: counts.parts },
+        { id: 'vehicle-purchase', label: 'Purchases & Trade-Ins', icon: ShoppingBag, badge: counts.tradeins },
+        { id: 'vehicle-inspection', label: 'Vehicle Inspection (PDI)', icon: CheckCircle2, badge: counts.pdi },
       ]
     },
     {
-      group: 'VEHICLES DETAIL',
-      color: 'bg-amber-500',
+      group: 'SALES & CRM',
       items: [
-        { id: 'vehicles-detail', label: 'Vehicle Master Details', icon: ClipboardCheck, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'vehicle-inspection', label: 'Vehicle Inspections (PDI)', icon: CheckCircle2, badge: counts.pdi, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'documents', label: 'Vehicle Documents (PUC/Ins)', icon: FolderOpen, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
+        { id: 'leads', label: 'Leads & Enquiries', icon: Users, badge: counts.enquiries },
+        { id: 'customers', label: 'Customers', icon: UserCheck, badge: counts.customers },
+        { id: 'sales', label: 'Sales & GST Invoices', icon: Receipt, badge: counts.sales },
       ]
     },
     {
-      group: 'LEADS & CRM',
-      color: 'bg-violet-500',
+      group: 'FINANCE & ACCOUNTS',
       items: [
-        { id: 'leads', label: 'Leads (Price Quoted)', icon: Users, badge: counts.enquiries, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'customers', label: 'Customers Directory', icon: UserCheck, badge: counts.customers, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-      ]
-    },
-    {
-      group: 'FINANCE MANAGEMENT',
-      color: 'bg-emerald-500',
-      items: [
-        { id: 'finance', label: 'Finance (Vehicle & Cash)', icon: Landmark, badge: counts.financeApps, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'paper-finance', label: 'Cash Finance & Collateral', icon: Banknote, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'collections', label: 'Finance Collections (EMI)', icon: CreditCard, badge: counts.payments, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'finance-accounts', label: 'Accounts Ledger', icon: FileSpreadsheet, roles: ['ADMIN'] },
-        { id: 'expenses', label: 'Dealership Expenses', icon: Receipt, roles: ['ADMIN'] },
-      ]
-    },
-    {
-      group: 'BILLING & SALES',
-      color: 'bg-red-500',
-      items: [
-        { id: 'billing', label: 'Generate Sales Billing', icon: Printer, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'sales', label: 'Sales Orders & Invoices', icon: Receipt, badge: counts.sales, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'emi-calculator', label: 'EMI Loan Calculator', icon: Calculator, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
+        { id: 'paper-finance', label: 'Vehicle & Cash Finance', icon: Landmark, badge: counts.financeApps },
+        { id: 'collections', label: 'Payments & Receipts', icon: CreditCard, badge: counts.payments },
+        { id: 'expenses', label: 'Expenses', icon: Banknote },
+        { id: 'emi-calculator', label: 'EMI Calculator', icon: Calculator },
       ]
     },
     {
       group: 'WORKSHOP & SERVICE',
-      color: 'bg-sky-500',
       items: [
-        { id: 'job-cards', label: 'Job Cards & RO', icon: Wrench, roles: ['ADMIN'] },
-        { id: 'service', label: 'Service Records', icon: ClipboardCheck, badge: counts.services, roles: ['ADMIN'] },
-        { id: 'repairs', label: 'Repairs & Labour', icon: Users, roles: ['ADMIN'] },
-        { id: 'service-billing', label: 'Service Billing', icon: FileSpreadsheet, roles: ['ADMIN'] },
-        { id: 'appointments', label: 'Bay Appointments', icon: CalendarCheck, badge: counts.appointments, roles: ['ADMIN'] },
+        { id: 'service', label: 'Service & Job Cards', icon: Wrench, badge: counts.services },
+        { id: 'appointments', label: 'Service Appointments', icon: CalendarCheck, badge: counts.appointments },
       ]
     },
     {
       group: 'ADMINISTRATION',
-      color: 'bg-slate-500',
       items: [
-        { id: 'reports', label: 'Reports & Analytics', icon: BarChart3, roles: ['ADMIN', 'SALES_EXECUTIVE'] },
-        { id: 'vendors', label: 'Vendors & Suppliers', icon: Building, badge: counts.vendors, roles: ['ADMIN'] },
-        { id: 'staff', label: 'Staff & Roles', icon: UserCheck, badge: counts.staff, roles: ['ADMIN'] },
-        { id: 'settings', label: 'Masters & Settings', icon: Settings, roles: ['ADMIN'] },
+        { id: 'reports', label: 'Reports & Ledger', icon: BarChart3 },
+        { id: 'vendors', label: 'Vendors & Suppliers', icon: Building, badge: counts.vendors },
+        { id: 'staff', label: 'Staff Directory', icon: UserCheck, badge: counts.staff },
+        { id: 'payroll', label: 'Staff Payroll', icon: FileSpreadsheet },
+        { id: 'settings', label: 'Showroom Settings', icon: Settings },
       ]
     }
   ];
@@ -101,16 +75,13 @@ const Sidebar = React.memo(function Sidebar({
   const visibleGroups = useMemo(() => {
     const q = searchFilter.trim().toLowerCase();
     return menuGroups.map(group => {
-      const allowedItems = group.items.filter(item => 
-        item.roles.includes(role) || (role === 'SALES' && item.roles.includes('SALES_EXECUTIVE'))
-      );
       const filteredItems = q 
-        ? allowedItems.filter(item => item.label.toLowerCase().includes(q) || group.group.toLowerCase().includes(q))
-        : allowedItems;
+        ? group.items.filter(item => item.label.toLowerCase().includes(q) || group.group.toLowerCase().includes(q))
+        : group.items;
 
       return { ...group, items: filteredItems };
     }).filter(group => group.items.length > 0);
-  }, [menuGroups, role, searchFilter]);
+  }, [menuGroups, searchFilter]);
 
   const userName = currentUser?.name || 'Administrator';
   const userInitials = userName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'AD';

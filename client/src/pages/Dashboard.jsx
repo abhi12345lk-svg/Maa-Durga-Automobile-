@@ -387,7 +387,7 @@ export default function Dashboard({
                 trend="Receivables"
                 icon={CreditCard}
                 accent="amber"
-                onClick={() => onNavigate('finance-accounts')}
+                onClick={() => onNavigate('paper-finance')}
               />
               <StatCard
                 title="Pending Payments"
@@ -396,7 +396,7 @@ export default function Dashboard({
                 trend="Due Balance"
                 icon={AlertCircle}
                 accent="crimson"
-                onClick={() => onNavigate('invoices')}
+                onClick={() => onNavigate('collections')}
               />
             </div>
           </div>
@@ -411,10 +411,10 @@ export default function Dashboard({
           }}>
             {[
               { label: 'Total Vehicles', val: totalVehicles, sub: 'Showroom registry', tab: 'inventory' },
-              { label: 'Purchased / Inward', val: purchasedCount, sub: 'In transit / stock-in', tab: 'tradeins' },
-              { label: 'Under Repair', val: underRepairCount, sub: 'Workshop bay', tab: 'job-cards' },
+              { label: 'Purchased / Inward', val: purchasedCount, sub: 'In transit / stock-in', tab: 'vehicle-purchase' },
+              { label: 'Under Repair', val: underRepairCount, sub: 'Workshop bay', tab: 'service' },
               { label: 'Sold Delivered', val: soldCount, sub: 'Closed deals', tab: 'sales' },
-              { label: 'Service Revenue', val: `₹${serviceRevenue.toLocaleString('en-IN')}`, sub: 'Labor & spares', tab: 'service-jobs' }
+              { label: 'Service Revenue', val: `₹${serviceRevenue.toLocaleString('en-IN')}`, sub: 'Labor & spares', tab: 'service' }
             ].map((item, idx) => (
               <button
                 key={item.label}
@@ -832,11 +832,11 @@ export default function Dashboard({
               </p>
             </div>
             <div className="dashboard-action-btns">
-              <button onClick={() => onNavigate('job-cards')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ padding: '8px 14px', fontSize: '0.82rem' }}>
+              <button onClick={() => onNavigate('service')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ padding: '8px 14px', fontSize: '0.82rem' }}>
                 <Wrench size={15} />
                 <span>Open Job Card</span>
               </button>
-              <button onClick={() => onNavigate('workshop-inspection')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ padding: '8px 12px', fontSize: '0.82rem' }}>
+              <button onClick={() => onNavigate('vehicle-inspection')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ padding: '8px 12px', fontSize: '0.82rem' }}>
                 <ShieldCheck size={14} />
                 <span>Log Inspection</span>
               </button>
@@ -856,7 +856,7 @@ export default function Dashboard({
               trend="Active Repair"
               icon={Clock}
               accent="amber"
-              onClick={() => onNavigate('job-cards')}
+              onClick={() => onNavigate('service')}
             />
             <StatCard
               title="Today's Jobs"
@@ -865,7 +865,7 @@ export default function Dashboard({
               trend="Intake Flow"
               icon={CalendarClock}
               accent="blue"
-              onClick={() => onNavigate('job-cards')}
+              onClick={() => onNavigate('service')}
             />
             <StatCard
               title="Under Repair"
@@ -874,7 +874,7 @@ export default function Dashboard({
               trend="Vehicle Bay"
               icon={Wrench}
               accent="rose"
-              onClick={() => onNavigate('job-cards')}
+              onClick={() => onNavigate('service')}
             />
             <StatCard
               title="Completed Jobs"
@@ -883,7 +883,7 @@ export default function Dashboard({
               trend="Ready for Billing"
               icon={CheckCircle2}
               accent="emerald"
-              onClick={() => onNavigate('job-cards')}
+              onClick={() => onNavigate('service')}
             />
             <StatCard
               title="Ready Vehicles"
@@ -901,7 +901,7 @@ export default function Dashboard({
               trend="Service Billing"
               icon={DollarSign}
               accent="purple"
-              onClick={() => onNavigate('service-jobs')}
+              onClick={() => onNavigate('appointments')}
             />
             <StatCard
               title="Parts Used"
@@ -971,7 +971,7 @@ export default function Dashboard({
                 <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
                   Recent Job Cards
                 </h3>
-                <button onClick={() => onNavigate('job-cards')} className="btn btn-secondary btn-sm">
+                <button onClick={() => onNavigate('service')} className="btn btn-secondary btn-sm">
                   View All →
                 </button>
               </div>
@@ -1014,7 +1014,7 @@ export default function Dashboard({
               </p>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button onClick={() => onNavigate('workshop-inspection')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
+                <button onClick={() => onNavigate('vehicle-inspection')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
                     <ShieldCheck size={16} color="#2563eb" />
                     13-Checkpoint Vehicle Inspection
@@ -1030,7 +1030,7 @@ export default function Dashboard({
                   <ArrowRight size={14} />
                 </button>
 
-                <button onClick={() => onNavigate('labour')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
+                <button onClick={() => onNavigate('staff')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
                     <Users size={16} color="#16a34a" />
                     Mechanic &amp; Labour Time Tracking
@@ -1038,7 +1038,7 @@ export default function Dashboard({
                   <ArrowRight size={14} />
                 </button>
 
-                <button onClick={() => onNavigate('service-jobs')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
+                <button onClick={() => onNavigate('appointments')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
                     <Receipt size={16} color="#9333ea" />
                     Service Billing &amp; Invoicing
@@ -1069,7 +1069,7 @@ export default function Dashboard({
               </p>
             </div>
             <div className="dashboard-action-btns">
-              <button onClick={() => onNavigate('finance-accounts')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ padding: '8px 14px', fontSize: '0.82rem' }}>
+              <button onClick={() => onNavigate('paper-finance')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ padding: '8px 14px', fontSize: '0.82rem' }}>
                 <Plus size={15} />
                 <span>New Loan</span>
               </button>
@@ -1077,7 +1077,7 @@ export default function Dashboard({
                 <FileText size={14} />
                 <span>Paper Finance</span>
               </button>
-              <button onClick={() => onNavigate('installments')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ padding: '8px 12px', fontSize: '0.82rem' }}>
+              <button onClick={() => onNavigate('collections')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ padding: '8px 12px', fontSize: '0.82rem' }}>
                 <CreditCard size={14} />
                 <span>Record EMI</span>
               </button>
@@ -1093,7 +1093,7 @@ export default function Dashboard({
               trend="Loan Book"
               icon={CircleDollarSign}
               accent="blue"
-              onClick={() => onNavigate('finance-accounts')}
+              onClick={() => onNavigate('paper-finance')}
             />
             <StatCard
               title="Active Accounts"
@@ -1102,7 +1102,7 @@ export default function Dashboard({
               trend="Live Contracts"
               icon={Users}
               accent="emerald"
-              onClick={() => onNavigate('finance-accounts')}
+              onClick={() => onNavigate('paper-finance')}
             />
             <StatCard
               title="Total Given"
@@ -1111,7 +1111,7 @@ export default function Dashboard({
               trend="Total Principal"
               icon={DollarSign}
               accent="purple"
-              onClick={() => onNavigate('finance-accounts')}
+              onClick={() => onNavigate('paper-finance')}
             />
             <StatCard
               title="Total Collected"
@@ -1120,7 +1120,7 @@ export default function Dashboard({
               trend="Recovered"
               icon={TrendingUp}
               accent="emerald"
-              onClick={() => onNavigate('installments')}
+              onClick={() => onNavigate('collections')}
             />
             <StatCard
               title="Outstanding"
@@ -1129,7 +1129,7 @@ export default function Dashboard({
               trend="Receivable"
               icon={CreditCard}
               accent="amber"
-              onClick={() => onNavigate('outstanding')}
+              onClick={() => onNavigate('reports')}
             />
             <StatCard
               title="Overdue"
@@ -1138,7 +1138,7 @@ export default function Dashboard({
               trend="Action Needed"
               icon={AlertTriangle}
               accent="rose"
-              onClick={() => onNavigate('installments')}
+              onClick={() => onNavigate('collections')}
             />
             <StatCard
               title="Today's Collection"
@@ -1147,7 +1147,7 @@ export default function Dashboard({
               trend="Daily Cashflow"
               icon={CheckCircle2}
               accent="emerald"
-              onClick={() => onNavigate('installments')}
+              onClick={() => onNavigate('collections')}
             />
           </div>
 
@@ -1202,7 +1202,7 @@ export default function Dashboard({
                 Strict controls: over-collection is prevented, and paper finance documents remain locked in custody until zero outstanding.
               </p>
 
-              <button onClick={() => onNavigate('finance-accounts')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
+              <button onClick={() => onNavigate('paper-finance')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
                   <Briefcase size={16} color="#2563eb" />
                   Bank &amp; NBFC Finance Accounts
@@ -1218,7 +1218,7 @@ export default function Dashboard({
                 <ArrowRight size={14} />
               </button>
 
-              <button onClick={() => onNavigate('installments')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
+              <button onClick={() => onNavigate('collections')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
                   <CreditCard size={16} color="#16a34a" />
                   EMI Collection &amp; Receipt Voucher
@@ -1226,7 +1226,7 @@ export default function Dashboard({
                 <ArrowRight size={14} />
               </button>
 
-              <button onClick={() => onNavigate('outstanding')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
+              <button onClick={() => onNavigate('reports')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
                   <Receipt size={16} color="#ef4444" />
                   Outstanding Receivables Aging Report

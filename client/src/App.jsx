@@ -11,31 +11,17 @@ import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import Finance from './pages/Finance';
 import Parts from './pages/Parts';
-import Procurement from './pages/Procurement';
 import Login from './pages/Login';
 
-// 9 New Modules
 import PDI from './pages/PDI';
 import TradeIns from './pages/TradeIns';
 import FinanceApps from './pages/FinanceApps';
 import Appointments from './pages/Appointments';
 import Vendors from './pages/Vendors';
 import Payments from './pages/Payments';
-import AuditLogs from './pages/AuditLogs';
 import Payroll from './pages/Payroll';
 import Expenses from './pages/Expenses';
-import Documents from './pages/Documents';
-import Backup from './pages/Backup';
-import Reminders from './pages/Reminders';
-import Communications from './pages/Communications';
-import Warranties from './pages/Warranties';
-import Feedback from './pages/Feedback';
-
-import Stocks from './pages/Stocks';
-import VehiclesDetail from './pages/VehiclesDetail';
 import Leads from './pages/Leads';
-import BillingTab from './pages/BillingTab';
-import FinanceTab from './pages/FinanceTab';
 
 import InvoiceModal from './components/InvoiceModal';
 import VehicleModal from './components/modals/VehicleModal';
@@ -197,88 +183,50 @@ export default function App() {
     showToast('Logged out of dealership session.');
   };
 
-  // Fetch module datasets based on RBAC permissions
+  // Fetch live datasets for active dealership modules (Admin Panel)
   const loadAllData = useCallback(async () => {
     if (!currentUser) return;
     try {
       setLoading(true);
-      const isRoleAdmin = (currentUser?.role || '').toUpperCase() === 'ADMIN';
-
-      const commonRequests = [
+      const [
+        dash, vehs, custs, sls, enqs,
+        pdis, trades, finApps, apts, pays,
+        srvs, stf, stgs, prts, vends, payr, exps
+      ] = await Promise.all([
         api.getDashboard().catch(() => null),
         api.getVehicles().catch(() => []),
         api.getCustomers().catch(() => []),
         api.getSales().catch(() => []),
-        api.getTestDrives().catch(() => []),
         api.getEnquiries().catch(() => []),
-        api.getEstimates().catch(() => []),
-        api.getQuotations().catch(() => []),
         api.getPDI().catch(() => []),
         api.getTradeIns().catch(() => []),
         api.getFinanceApps().catch(() => []),
-        api.getInsurance().catch(() => []),
-        api.getWarranties().catch(() => []),
         api.getAppointments().catch(() => []),
         api.getPayments().catch(() => []),
-        api.getFeedback().catch(() => []),
-        api.getDealershipProfile().catch(() => ({})),
-        api.getAutomatedReminders().catch(() => null),
-        api.getCampaigns().catch(() => [])
-      ];
-
-      const adminRequests = isRoleAdmin ? [
         api.getServices().catch(() => []),
         api.getStaff().catch(() => []),
         api.getSettings().catch(() => ({})),
         api.getParts().catch(() => []),
-        api.getProcurement().catch(() => []),
         api.getVendors().catch(() => []),
-        api.getAuditLogs().catch(() => []),
         api.getPayroll().catch(() => []),
         api.getExpenses().catch(() => [])
-      ] : [
-        Promise.resolve([]),
-        Promise.resolve([]),
-        Promise.resolve({}),
-        Promise.resolve([]),
-        Promise.resolve([]),
-        Promise.resolve([]),
-        Promise.resolve([]),
-        Promise.resolve([]),
-        Promise.resolve([])
-      ];
-
-      const [
-        dash, vehs, custs, sls, tds, enqs, ests, quots,
-        pdis, trades, finApps, ins, wars, apts, pays, fbs, prof, rems, camps,
-        srvs, stf, stgs, prts, procs, vends, logs, payr, exps
-      ] = await Promise.all([...commonRequests, ...adminRequests]);
+      ]);
 
       if (dash) setDashboardData(dash);
       setVehicles(vehs || []);
       setCustomers(custs || []);
       setSales(sls || []);
-      setTestdrives(tds || []);
       setEnquiries(enqs || []);
-      setEstimates(ests || []);
-      setQuotations(quots || []);
       setPdiList(pdis || []);
       setTradeIns(trades || []);
       setFinanceApps(finApps || []);
-      setInsurance(ins || []);
-      setWarranties(wars || []);
       setAppointments(apts || []);
       setPayments(pays || []);
-      setFeedback(fbs || []);
-      if (rems?.totalReminders !== undefined) setRemindersCount(rems.totalReminders);
-      if (Array.isArray(camps)) setCampaignsCount(camps.length);
       setServices(srvs || []);
       setStaff(stf || []);
-      setSettings({ ...(prof || {}), ...(stgs || {}) });
+      setSettings(stgs || {});
       setParts(prts || []);
-      setProcurement(procs || []);
       setVendors(vends || []);
-      setAuditLogs(logs || []);
       setPayroll(payr || []);
       setExpenses(exps || []);
     } catch (err) {
@@ -1134,16 +1082,27 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-[#f6f6f4] relative">
         <Header 
           activeTab={activeTab}
-          setActiveTab={setActiveTab}
+          onNavigate={setActiveTab}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           currentUser={currentUser}
           onLogout={handleLogout}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onToggleMobileMenu={() => setMobileMenuOpen(prev => !prev)}
-          lowStockCount={vehicles.filter(v => Number(v.stock) <= 1 && v.status === 'Available').length}
-          pendingTestDrivesCount={testdrives.filter(t => t.status === 'Scheduled').length}
-          openTicketsCount={services.filter(s => s.status !== 'Completed').length}
+          vehicles={vehicles}
+          customers={customers}
+          sales={sales}
+          alerts={[
+            ...vehicles.filter(v => Number(v.stock_quantity ?? v.stock ?? 1) <= 1 && v.status !== 'Sold').slice(0, 3).map(v => ({
+              title: `Low Stock: ${v.brand || v.make || ''} ${v.model || ''}`.trim(),
+              desc: `Only ${v.stock_quantity ?? v.stock ?? 0} unit(s) remaining in showroom.`,
+              tab: 'inventory'
+            })),
+            ...services.filter(s => s.status !== 'Completed' && s.status !== 'Delivered').slice(0, 3).map(s => ({
+              title: `Open Service: ${s.vehicleName || s.vehicle_model || 'Workshop Ticket'}`,
+              desc: `${s.customerName || s.customer_name || 'Customer'} · ${s.status || 'In Progress'}`,
+              tab: 'service'
+            }))
+          ]}
         />
 
         <main className="flex-1 overflow-y-auto w-full p-3 sm:p-4 md:p-6 lg:p-8 custom-scrollbar">
@@ -1154,8 +1113,8 @@ export default function App() {
             </div>
           ) : (
             <>
-              {/* 1. Dashboard (Admin, Workshop, Finance, Sales) */}
-              {(activeTab === 'dashboard' || activeTab === 'workshop-dashboard' || activeTab === 'finance-dashboard' || activeTab === 'sales-dashboard') && (
+              {/* 1. Dashboard */}
+              {(activeTab === 'dashboard' || activeTab === 'workshop-dashboard' || activeTab === 'finance-dashboard') && (
                 <Dashboard 
                   activeTab={activeTab}
                   dashboardData={dashboardData}
@@ -1173,13 +1132,7 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'stocks' && <Stocks />}
-              {activeTab === 'vehicles-detail' && (
-                <VehiclesDetail 
-                  vehicles={vehicles} 
-                  onAddVehicle={() => { setEditingVehicle(null); setIsVehicleModalOpen(true); }} 
-                />
-              )}
+              {/* 2. Leads & Enquiries */}
               {activeTab === 'leads' && (
                 <Leads 
                   enquiries={enquiries} 
@@ -1187,35 +1140,8 @@ export default function App() {
                   onEditLead={(lead) => { setEditingLead(lead); setIsLeadModalOpen(true); }}
                 />
               )}
-              {activeTab === 'billing' && <BillingTab />}
 
-              {/* Reminders & Action Alerts */}
-              {activeTab === 'reminders' && (
-                <Reminders 
-                  currentUser={currentUser}
-                  onNavigate={setActiveTab}
-                />
-              )}
-
-              {/* Communication, Campaigns & Client Outreach */}
-              {(activeTab === 'communications' || activeTab === 'campaigns') && (
-                <Communications 
-                  currentUser={currentUser}
-                  customers={customers}
-                  sales={sales}
-                />
-              )}
-
-              {/* Documents Management / Printing */}
-              {(activeTab === 'documents' || activeTab === 'documents-printing') && (
-                <Documents 
-                  customers={customers}
-                  vehicles={vehicles}
-                  sales={sales}
-                />
-              )}
-
-              {/* 2. Vehicles Inventory & Costing */}
+              {/* 3. Vehicle Inventory */}
               {activeTab === 'inventory' && (
                 <Inventory 
                   currentUser={currentUser}
@@ -1229,7 +1155,7 @@ export default function App() {
                 />
               )}
 
-              {/* 3. Customers / CRM */}
+              {/* 4. Customers Directory */}
               {activeTab === 'customers' && (
                 <Customers 
                   customers={customers}
@@ -1250,8 +1176,8 @@ export default function App() {
                 />
               )}
 
-              {/* 7. Sales & Invoices / Service Billing */}
-              {(activeTab === 'sales' || activeTab === 'service-billing' || activeTab === 'sales-receipts' || activeTab === 'workshop-receipts' || activeTab === 'outstanding-ledger') && (
+              {/* 5. Sales & GST Invoices */}
+              {activeTab === 'sales' && (
                 <Sales 
                   activeTab={activeTab}
                   sales={sales}
@@ -1262,8 +1188,8 @@ export default function App() {
                 />
               )}
 
-              {/* 9. Vehicle Inspection (Admin & Workshop) */}
-              {(activeTab === 'pdi' || activeTab === 'vehicle-inspection' || activeTab === 'workshop-inspection') && (
+              {/* 6. Vehicle Inspection (PDI) */}
+              {(activeTab === 'pdi' || activeTab === 'vehicle-inspection') && (
                 <PDI 
                   pdiList={pdiList}
                   sales={sales}
@@ -1273,7 +1199,7 @@ export default function App() {
                 />
               )}
 
-              {/* 10. Vehicle Purchase / Used Car Trade-Ins */}
+              {/* 7. Purchases & Trade-Ins */}
               {(activeTab === 'tradeins' || activeTab === 'vehicle-purchase') && (
                 <TradeIns 
                   tradeIns={tradeIns}
@@ -1283,19 +1209,16 @@ export default function App() {
                 />
               )}
 
-              {/* 11. EMI Calculator */}
-              {(activeTab === 'emi-calculator' || activeTab === 'calculator') && (
+              {/* 8. EMI Calculator */}
+              {activeTab === 'emi-calculator' && (
                 <Finance 
                   initialData={financeInitialData}
                   onApplyLoan={handleApplyLoanFromCalculator}
                 />
               )}
 
-              {/* 12. Vehicle Finance (KYC & Cash Finance) & Paper Finance */}
-              {activeTab === 'finance' && (
-                <FinanceTab />
-              )}
-              {(activeTab === 'finance-apps' || activeTab === 'paper-finance') && (
+              {/* 9. Vehicle & Cash Finance */}
+              {(activeTab === 'paper-finance' || activeTab === 'finance-apps') && (
                 <FinanceApps 
                   activeTab={activeTab}
                   financeApps={financeApps}
@@ -1306,21 +1229,8 @@ export default function App() {
                 />
               )}
 
-              
-
-              {/* Warranties */}
-              {activeTab === 'warranties' && (
-                <Warranties 
-                  warranties={warranties}
-                  vehicles={vehicles}
-                  customers={customers}
-                  onAddWarranty={handleAddWarranty}
-                  onUpdateWarranty={handleUpdateWarranty}
-                />
-              )}
-
-              {/* 13. Payment & Collections / Installments */}
-              {(activeTab === 'payments' || activeTab === 'finance-collections' || activeTab === 'installments' || activeTab === 'collections') && (
+              {/* 10. Payments & Receipts */}
+              {(activeTab === 'collections' || activeTab === 'payments') && (
                 <Payments 
                   activeTab={activeTab}
                   payments={payments}
@@ -1333,8 +1243,8 @@ export default function App() {
                 />
               )}
 
-              {/* 14. Service Management / Job Cards / Repairs */}
-              {(activeTab === 'service' || activeTab === 'job-cards' || activeTab === 'repairs') && (
+              {/* 11. Service & Job Cards */}
+              {activeTab === 'service' && (
                 <Service 
                   services={services}
                   parts={parts}
@@ -1347,8 +1257,8 @@ export default function App() {
                 />
               )}
 
-              {/* 15. Service Bay Appointments / Service Jobs */}
-              {(activeTab === 'appointments' || activeTab === 'service-jobs') && (
+              {/* 12. Service Appointments */}
+              {activeTab === 'appointments' && (
                 <Appointments 
                   appointments={appointments}
                   onAddAppointment={handleAddAppointment}
@@ -1357,7 +1267,7 @@ export default function App() {
                 />
               )}
 
-              {/* 16. Spare Parts (Admin & Workshop) */}
+              {/* 13. Spare Parts */}
               {activeTab === 'parts' && (
                 <Parts
                   parts={parts}
@@ -1368,19 +1278,7 @@ export default function App() {
                 />
               )}
 
-              {/* OEM Procurement */}
-              {activeTab === 'procurement' && isAdmin && (
-                <Procurement
-                  procurement={procurement}
-                  onAddOrder={() => { setEditingProcurement(null); setIsProcurementModalOpen(true); }}
-                  onEditOrder={(o) => { setEditingProcurement(o); setIsProcurementModalOpen(true); }}
-                  onDeleteOrder={handleDeleteProcurement}
-                  onUpdateStatus={handleUpdateProcurementStatus}
-                  onAddToInventory={handleProcurementAddToInventory}
-                />
-              )}
-
-              {/* 17. Suppliers & Vendors */}
+              {/* 14. Vendors & Suppliers */}
               {activeTab === 'vendors' && (
                 <Vendors 
                   vendors={vendors}
@@ -1389,8 +1287,8 @@ export default function App() {
                 />
               )}
 
-              {/* 18. Staff / Labour Management */}
-              {(activeTab === 'staff' || activeTab === 'labour') && (
+              {/* 15. Staff Directory */}
+              {activeTab === 'staff' && (
                 <Staff 
                   staff={staff}
                   onAddStaff={() => { setEditingStaff(null); setIsStaffModalOpen(true); }}
@@ -1399,8 +1297,8 @@ export default function App() {
                 />
               )}
 
-              {/* Staff Payroll Ledger (Admin Only) */}
-              {activeTab === 'payroll' && isAdmin && (
+              {/* 16. Staff Payroll */}
+              {activeTab === 'payroll' && (
                 <Payroll 
                   payroll={payroll}
                   staff={staff}
@@ -1412,8 +1310,8 @@ export default function App() {
                 />
               )}
 
-              {/* 19. Operational Expenses */}
-              {(activeTab === 'expenses' || activeTab === 'finance-expenses' || activeTab === 'expense-approvals' || activeTab === 'payment-vouchers' || activeTab === 'receipt-vouchers' || activeTab === 'expense-vouchers') && (
+              {/* 17. Expenses */}
+              {activeTab === 'expenses' && (
                 <Expenses 
                   expenses={expenses}
                   onAddExpense={handleAddExpense}
@@ -1423,17 +1321,8 @@ export default function App() {
                 />
               )}
 
-              {/* Customer Feedback */}
-              {activeTab === 'feedback' && (
-                <Feedback 
-                  feedback={feedback}
-                  onAddFeedback={handleAddFeedback}
-                  onUpdateFeedback={handleUpdateFeedback}
-                />
-              )}
-
-              {/* 20. Financial Reports, Analytics, Income, Accounts & Outstanding */}
-              {(activeTab === 'reports' || activeTab === 'finance-reports' || activeTab === 'income' || activeTab === 'outstanding' || activeTab === 'finance-accounts' || activeTab === 'profit-loss' || activeTab === 'repossession' || activeTab === 'follow-ups') && (
+              {/* 18. Reports & Ledger */}
+              {activeTab === 'reports' && (
                 <Reports 
                   activeTab={activeTab}
                   currentUser={currentUser}
@@ -1444,64 +1333,12 @@ export default function App() {
                 />
               )}
 
-              {/* Audit Trail Logs */}
-              {activeTab === 'auditlogs' && isAdmin && (
-                <AuditLogs 
-                  auditLogs={auditLogs}
-                />
-              )}
-
-              {/* Backup & System Maintenance (Admin Only) */}
-              {activeTab === 'backup' && isAdmin && (
-                <Backup />
-              )}
-
-              {/* 21. Masters & Settings (Admin Only) */}
-              {activeTab === 'settings' && isAdmin && (
+              {/* 19. Showroom Settings */}
+              {activeTab === 'settings' && (
                 <Settings 
                   settings={settings}
                   onSaveSettings={handleSaveSettings}
                 />
-              )}
-
-              {/* Protected Route Guard: Access Denied for unauthorized roles */}
-              {!isAdmin && ['procurement', 'auditlogs', 'settings', 'payroll', 'backup'].includes(activeTab) && (
-                <div style={{
-                  background: '#131823',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  borderRadius: '16px',
-                  padding: '48px 24px',
-                  textAlign: 'center',
-                  maxWidth: '540px',
-                  margin: '40px auto'
-                }}>
-                  <div style={{
-                    width: '64px',
-                    height: '64px',
-                    borderRadius: '50%',
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 20px',
-                    color: '#ef4444'
-                  }}>
-                    <AlertCircle size={36} />
-                  </div>
-                  <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#f8fafc', marginBottom: '8px' }}>
-                    Access Denied
-                  </h2>
-                  <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginBottom: '24px', lineHeight: 1.5 }}>
-                    This module is restricted to <strong>ADMIN</strong> authority. Your current role is <strong>SALES_EXECUTIVE</strong>.
-                  </p>
-                  <button 
-                    onClick={() => setActiveTab('dashboard')} 
-                    className="btn btn-primary"
-                    style={{ padding: '10px 24px', borderRadius: '8px' }}
-                  >
-                    Return to Dashboard
-                  </button>
-                </div>
               )}
             </>
           )}
