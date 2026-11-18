@@ -1111,7 +1111,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-full w-full bg-slate-50 overflow-hidden font-sans text-slate-800">
+    <div className="flex h-full w-full bg-[#f6f6f4] overflow-hidden font-sans text-[#171716]">
       {/* Toast Notification */}
       {toast && (
         <div className={`fixed top-6 right-6 z-[2000] flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl font-medium text-white transition-all transform duration-300 ${toast.type === 'success' ? 'bg-emerald-600 border border-emerald-500' : 'bg-red-600 border border-red-500'}`}>
@@ -1131,7 +1131,7 @@ export default function App() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-slate-50 relative">
+      <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-[#f6f6f4] relative">
         <Header 
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -1506,20 +1506,18 @@ export default function App() {
             </>
           )}
 
-          {/* Dealership Application Responsive Footer */}
-          <footer className="mt-auto px-6 py-4 bg-white border-t border-slate-200">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-semibold text-slate-500">
-              <div className="flex items-center gap-3">
-                <span className="text-slate-700 tracking-wider uppercase">{settings.showroom_name || settings.showroomName || 'MAA DURGA AUTO • RAIPUR, CHHATTISGARH'}</span>
-                <span className="hidden sm:inline">•</span>
-                <span className="flex items-center gap-1.5 text-emerald-600"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Engine Live</span>
+          {/* Dealership Application Footer */}
+          <footer className="mt-auto px-6 py-3.5 bg-white border-t border-[#e6e5e1]">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-3 text-[0.75rem] font-medium text-[#7a7872]">
+              <div className="flex items-center gap-2.5">
+                <span className="text-[#171716] font-semibold tracking-wide uppercase">{settings.showroom_name || settings.showroomName || 'MAA DURGA AUTO'}</span>
+                <span className="hidden sm:inline text-[#d9d7d0]">|</span>
+                <span>Bilaspur Road, Fafadih, Raipur, Chhattisgarh</span>
               </div>
-              <div className="flex items-center gap-3 flex-wrap justify-center">
-                <span>Maa Durga Auto Admin Panel</span>
-                <span className="hidden sm:inline">•</span>
-                <span>{settings.gstin ? `GST: ${settings.gstin}` : 'Raipur, CG (State Code 22)'}</span>
-                <span className="hidden sm:inline">•</span>
-                <span>© {new Date().getFullYear()} All Rights Reserved</span>
+              <div className="flex items-center gap-2.5 flex-wrap justify-center">
+                <span>{settings.gstin ? `GSTIN: ${settings.gstin}` : 'CG State Code 22'}</span>
+                <span className="hidden sm:inline text-[#d9d7d0]">|</span>
+                <span>© {new Date().getFullYear()} Maa Durga Auto</span>
               </div>
             </div>
           </footer>

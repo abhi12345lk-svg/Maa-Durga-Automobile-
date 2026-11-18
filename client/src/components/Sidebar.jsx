@@ -130,51 +130,48 @@ const Sidebar = React.memo(function Sidebar({
 
       {/* Sidebar Container */}
       <aside 
-        className={`fixed inset-y-0 left-0 z-50 w-[280px] bg-slate-900 text-slate-300 flex flex-col transition-transform duration-300 ease-in-out border-r border-slate-800 lg:relative lg:translate-x-0 ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 w-[264px] bg-[#141413] text-[#c7c5be] flex flex-col transition-transform duration-200 ease-out border-r border-[#262523] lg:relative lg:translate-x-0 ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
       >
         {/* Brand Header */}
-        <div className="flex items-center justify-between p-4 border-b border-slate-800">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-[#242321]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-red-800 border border-amber-400/30 flex items-center justify-center text-white shadow-lg shadow-red-900/50">
-              <Hexagon size={22} />
+            <div className="w-8 h-8 rounded-md bg-[#c81e1e] flex items-center justify-center text-white font-bold text-xs tracking-wider shrink-0">
+              MD
             </div>
             <div>
-              <div className="text-base font-bold text-white tracking-tight leading-tight">
-                Maa Durga <span className="text-red-400">Auto</span>
+              <div className="text-[0.92rem] font-semibold text-white tracking-tight leading-tight">
+                Maa Durga Auto
               </div>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]"></span>
-                <span className="text-[0.65rem] font-bold text-slate-400 uppercase tracking-widest">
-                  Raipur • Admin Panel
-                </span>
+              <div className="text-[0.68rem] font-medium text-[#8a8882] tracking-wide mt-0.5">
+                Raipur · Admin Panel
               </div>
             </div>
           </div>
           <button 
             onClick={onCloseMobile} 
-            className="lg:hidden p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+            className="lg:hidden p-1.5 rounded-md bg-[#232220] text-[#b4b2aa] hover:text-white transition-colors"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Search */}
-        <div className="p-3">
+        <div className="px-3 py-3">
           <div className="relative flex items-center">
-            <Search size={16} className="absolute left-3 text-slate-500" />
+            <Search size={14} className="absolute left-3 text-[#75736d]" />
             <input 
               type="text"
-              placeholder="Search module..."
+              placeholder="Jump to module..."
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="w-full bg-slate-800/50 border border-slate-700/50 rounded-lg pl-9 pr-8 py-2 text-sm text-slate-200 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all placeholder-slate-500"
+              className="w-full bg-[#1c1c1a] border border-[#2c2b28] rounded-md pl-8 pr-7 py-1.5 text-[0.82rem] text-[#f0efe9] focus:outline-none focus:border-[#52514d] transition-colors placeholder-[#75736d]"
             />
             {searchFilter && (
               <button 
                 onClick={() => setSearchFilter('')}
-                className="absolute right-2.5 text-slate-500 hover:text-slate-300 transition-colors"
+                className="absolute right-2.5 text-[#75736d] hover:text-[#f0efe9] transition-colors"
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             )}
           </div>
@@ -183,37 +180,39 @@ const Sidebar = React.memo(function Sidebar({
         {/* Navigation Area */}
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-3 pb-6 custom-scrollbar">
           {visibleGroups.map((group, idx) => (
-            <div key={idx} className="mb-6">
-              <div className="flex items-center gap-2 mb-2 px-2">
-                <span className={`w-1.5 h-1.5 rounded-full ${group.color}`}></span>
-                <span className="text-[0.65rem] font-bold text-slate-500 uppercase tracking-[0.1em]">{group.group}</span>
+            <div key={idx} className="mb-5">
+              <div className="mb-1.5 px-2.5">
+                <span className="text-[0.65rem] font-semibold text-[#75736d] uppercase tracking-[0.09em]">{group.group}</span>
               </div>
-              <ul className="space-y-1">
+              <ul className="space-y-0.5">
                 {group.items.map(item => {
                   const isActive = activeTab === item.id;
                   const Icon = item.icon;
                   return (
                     <li key={item.id}>
                       <button
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all duration-200 group relative overflow-hidden ${
+                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-[0.835rem] transition-colors duration-150 group relative ${
                           isActive 
-                            ? 'bg-red-600/15 text-red-400 font-semibold border-l-2 border-red-500' 
-                            : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 font-medium border-l-2 border-transparent'
+                            ? 'bg-white/[0.08] text-white font-medium' 
+                            : 'text-[#a3a19a] hover:bg-white/[0.04] hover:text-[#f0efe9] font-normal'
                         }`}
                         onClick={() => {
                           setActiveTab(item.id);
                           if (mobileOpen && onCloseMobile) onCloseMobile();
                         }}
                       >
-                        <div className="flex items-center gap-3">
-                          <Icon size={18} className={`transition-colors duration-200 ${isActive ? 'text-red-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
-                          <span>{item.label}</span>
+                        {isActive && (
+                          <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[#c81e1e]" />
+                        )}
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon size={16} strokeWidth={isActive ? 2 : 1.75} className={`shrink-0 transition-colors ${isActive ? 'text-white' : 'text-[#75736d] group-hover:text-[#c7c5be]'}`} />
+                          <span className="truncate">{item.label}</span>
                         </div>
                         {item.badge > 0 && (
-                          <span className={`text-[0.65rem] font-bold px-2 py-0.5 rounded-full border ${
+                          <span className={`text-[0.66rem] font-medium px-1.5 py-0.5 rounded tabular-nums ${
                             isActive 
-                              ? 'bg-red-600 text-white border-red-500 shadow-[0_0_8px_rgba(220,38,38,0.5)]' 
-                              : 'bg-slate-800/80 text-slate-400 border-slate-700/50'
+                              ? 'bg-[#c81e1e] text-white' 
+                              : 'bg-[#232220] text-[#9c9a93]'
                           }`}>
                             {item.badge}
                           </span>
@@ -226,28 +225,28 @@ const Sidebar = React.memo(function Sidebar({
             </div>
           ))}
           {visibleGroups.length === 0 && (
-            <div className="text-center py-8 text-sm text-slate-500">
+            <div className="text-center py-8 text-xs text-[#75736d]">
               No modules match "{searchFilter}"
             </div>
           )}
         </div>
 
         {/* User Footer */}
-        <div className="p-4 border-t border-slate-800 bg-slate-900/95 flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-900/60 to-slate-800 border border-red-500/30 flex items-center justify-center text-red-400 font-bold text-sm shadow-inner">
+        <div className="p-3.5 border-t border-[#242321] bg-[#141413] flex flex-col gap-2.5">
+          <div className="flex items-center gap-2.5 px-1">
+            <div className="w-8 h-8 rounded-md bg-[#232220] border border-[#32312d] flex items-center justify-center text-[#f0efe9] font-semibold text-xs shrink-0">
               {userInitials}
             </div>
             <div className="overflow-hidden">
-              <div className="text-sm font-semibold text-slate-200 truncate">{userName}</div>
-              <div className="text-xs text-slate-500">Raipur (C.G.) • Admin</div>
+              <div className="text-[0.82rem] font-medium text-[#f0efe9] truncate">{userName}</div>
+              <div className="text-[0.7rem] text-[#7a7872]">Raipur, Chhattisgarh</div>
             </div>
           </div>
           <button
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-red-500/10 text-red-500 text-sm font-semibold border border-red-500/20 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-all"
+            className="w-full flex items-center justify-center gap-2 py-2 rounded-md bg-transparent text-[#a3a19a] text-[0.8rem] font-medium border border-[#2a2926] hover:bg-[#232220] hover:text-white transition-colors"
           >
-            <LogOut size={16} /> Sign Out
+            <LogOut size={14} /> Sign out
           </button>
         </div>
       </aside>

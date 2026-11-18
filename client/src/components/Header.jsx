@@ -68,32 +68,32 @@ const Header = React.memo(function Header({
   const initial = currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'U';
 
   return (
-    <header className="h-16 px-4 lg:px-6 flex items-center justify-between bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <header className="h-14 px-4 lg:px-7 flex items-center justify-between bg-white border-b border-[#e6e5e1] sticky top-0 z-30">
       {/* Left Area (Mobile Menu Trigger & Title) */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onOpenMobileMenu}
-          className="lg:hidden flex items-center justify-center w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 hover:bg-slate-200 transition-colors"
+          className="lg:hidden flex items-center justify-center w-9 h-9 rounded-md bg-[#f6f6f4] border border-[#e6e5e1] text-[#52514d] hover:text-[#171716] transition-colors"
           aria-label="Toggle Navigation"
         >
-          <Menu size={20} />
+          <Menu size={18} />
         </button>
         <div className="min-w-0 overflow-hidden">
-          <div className="text-[0.65rem] font-bold text-slate-400 uppercase tracking-wider lg:hidden">
-            Maa Durga Auto • Raipur
+          <div className="text-[0.65rem] font-semibold text-[#8a8882] uppercase tracking-wider lg:hidden">
+            Maa Durga Auto · Raipur
           </div>
-          <h1 className="text-lg lg:text-xl font-bold text-slate-800 leading-tight truncate">
+          <h1 className="text-[1.05rem] lg:text-[1.15rem] font-semibold text-[#171716] tracking-[-0.02em] leading-tight truncate">
             {getTabTitle(activeTab)}
           </h1>
         </div>
       </div>
 
       {/* Right Area (Controls & Profile) */}
-      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
         {/* Search */}
         <div ref={searchRef} className="relative hidden md:block">
-          <div className="relative w-56 lg:w-72 group">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+          <div className="relative w-56 lg:w-68 group">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882] group-focus-within:text-[#171716] transition-colors" />
             <input
               type="text"
               placeholder="Search vehicles, clients..."
@@ -103,35 +103,35 @@ const Header = React.memo(function Header({
                 setSearchOpen(true);
               }}
               onFocus={() => setSearchOpen(true)}
-              className="w-full h-10 pl-10 pr-10 rounded-full bg-slate-100 border border-slate-200 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all shadow-inner"
+              className="w-full h-9 pl-9 pr-8 rounded-md bg-[#f6f6f4] border border-[#e6e5e1] text-[0.83rem] text-[#171716] placeholder-[#8a8882] focus:outline-none focus:border-[#171716] focus:bg-white transition-colors"
             />
             {searchQuery && (
               <button 
                 onClick={() => { if(setSearchQuery) setSearchQuery(''); setSearchOpen(false); }} 
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8a8882] hover:text-[#171716]"
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             )}
           </div>
           
           {/* Dropdown */}
           {searchOpen && searchResults && (
-            <div className="absolute top-12 right-0 w-80 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden z-50">
-              <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex justify-between items-center text-xs font-bold text-slate-500">
-                <span>SEARCH RESULTS</span>
-                <span>{searchResults.total} matches</span>
+            <div className="absolute top-11 right-0 w-80 bg-white rounded-lg border border-[#e6e5e1] shadow-lg overflow-hidden z-50">
+              <div className="px-3.5 py-2 bg-[#f6f6f4] border-b border-[#e6e5e1] flex justify-between items-center text-[0.7rem] font-semibold text-[#7a7872] uppercase tracking-wider">
+                <span>Results</span>
+                <span className="tabular-nums">{searchResults.total}</span>
               </div>
-              <div className="max-h-80 overflow-y-auto p-2">
+              <div className="max-h-80 overflow-y-auto p-1.5">
                 {searchResults.total === 0 ? (
-                  <div className="py-8 text-center text-sm text-slate-500">No results found.</div>
+                  <div className="py-7 text-center text-xs text-[#8a8882]">No matches found.</div>
                 ) : (
                   <>
                     {searchResults.vehicles.length > 0 && (
-                      <div className="mb-2">
-                        <div className="px-3 py-1 text-[0.65rem] font-bold text-red-500 bg-red-50 rounded uppercase tracking-wider mb-1">Vehicles</div>
+                      <div className="mb-1.5">
+                        <div className="px-2.5 py-1 text-[0.65rem] font-semibold text-[#8a8882] uppercase tracking-wider">Vehicles</div>
                         {searchResults.vehicles.map(v => (
-                          <div key={v.id} onClick={() => { if(onNavigate) onNavigate('inventory'); setSearchOpen(false); }} className="px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
+                          <div key={v.id} onClick={() => { if(onNavigate) onNavigate('inventory'); setSearchOpen(false); }} className="px-2.5 py-1.5 text-[0.83rem] font-medium text-[#171716] hover:bg-[#f6f6f4] rounded-md cursor-pointer">
                             {v.brand} {v.model}
                           </div>
                         ))}
@@ -139,9 +139,9 @@ const Header = React.memo(function Header({
                     )}
                     {searchResults.customers.length > 0 && (
                       <div>
-                        <div className="px-3 py-1 text-[0.65rem] font-bold text-blue-500 bg-blue-50 rounded uppercase tracking-wider mb-1">Customers</div>
+                        <div className="px-2.5 py-1 text-[0.65rem] font-semibold text-[#8a8882] uppercase tracking-wider">Customers</div>
                         {searchResults.customers.map(c => (
-                          <div key={c.id} onClick={() => { if(onNavigate) onNavigate('customers'); setSearchOpen(false); }} className="px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
+                          <div key={c.id} onClick={() => { if(onNavigate) onNavigate('customers'); setSearchOpen(false); }} className="px-2.5 py-1.5 text-[0.83rem] font-medium text-[#171716] hover:bg-[#f6f6f4] rounded-md cursor-pointer">
                             {c.name}
                           </div>
                         ))}
@@ -154,59 +154,60 @@ const Header = React.memo(function Header({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {/* Settings Button (Desktop only) */}
           <button 
             onClick={() => onNavigate && onNavigate('settings')}
-            className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+            title="Showroom Settings"
+            className="hidden md:flex items-center justify-center w-9 h-9 rounded-md bg-white border border-[#e6e5e1] text-[#52514d] hover:bg-[#f6f6f4] hover:text-[#171716] transition-colors"
           >
-            <Settings size={18} />
+            <Settings size={16} strokeWidth={1.8} />
           </button>
 
           {/* Notifications */}
           <div ref={bellRef} className="relative">
             <button
               onClick={() => setBellOpen(!bellOpen)}
-              className="flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors relative"
+              title="Notifications"
+              className="flex items-center justify-center w-9 h-9 rounded-md bg-white border border-[#e6e5e1] text-[#52514d] hover:bg-[#f6f6f4] hover:text-[#171716] transition-colors relative"
             >
-              <Bell size={18} />
+              <Bell size={16} strokeWidth={1.8} />
               {alerts.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-red-500 text-white text-[0.65rem] font-bold rounded-full border-2 border-white shadow-sm">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-[#c81e1e] text-white text-[0.62rem] font-semibold rounded-full border-2 border-white tabular-nums">
                   {alerts.length}
                 </span>
               )}
             </button>
-            {/* Alert Dropdown Placeholder */}
           </div>
         </div>
 
         {/* User Menu */}
-        <div ref={userMenuRef} className="relative pl-3 sm:pl-4 border-l border-slate-200">
+        <div ref={userMenuRef} className="relative pl-3 border-l border-[#e6e5e1]">
           <button 
             onClick={() => setUserMenuOpen(!userMenuOpen)}
-            className="flex items-center gap-2.5 focus:outline-none"
+            className="flex items-center gap-2.5 focus:outline-none group"
           >
-            <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md bg-gradient-to-br from-red-500 to-red-700">
+            <div className="w-8 h-8 rounded-md flex items-center justify-center text-white font-semibold text-xs bg-[#171716] group-hover:bg-[#c81e1e] transition-colors">
               {initial}
             </div>
             <div className="hidden lg:flex flex-col text-left">
-              <span className="text-sm font-bold text-slate-800 leading-tight">{currentUser?.name || 'Admin'}</span>
-              <span className="text-[0.65rem] font-bold text-slate-500">Admin Panel</span>
+              <span className="text-[0.82rem] font-semibold text-[#171716] leading-tight">{currentUser?.name || 'Admin'}</span>
+              <span className="text-[0.68rem] font-medium text-[#7a7872]">Admin Panel</span>
             </div>
           </button>
 
           {userMenuOpen && (
-            <div className="absolute top-14 right-0 w-48 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden z-50">
-              <div className="p-3 border-b border-slate-100 bg-slate-50">
-                <div className="text-sm font-bold text-slate-800 truncate">{currentUser?.name || 'Admin'}</div>
-                <div className="text-xs text-slate-500">Maa Durga Auto • Admin</div>
+            <div className="absolute top-12 right-0 w-48 bg-white rounded-lg border border-[#e6e5e1] shadow-lg overflow-hidden z-50">
+              <div className="px-3.5 py-2.5 border-b border-[#efeee9] bg-[#faf9f7]">
+                <div className="text-[0.83rem] font-semibold text-[#171716] truncate">{currentUser?.name || 'Admin'}</div>
+                <div className="text-[0.72rem] text-[#7a7872]">Maa Durga Auto · Raipur</div>
               </div>
-              <div className="p-1">
+              <div className="p-1.5">
                 <button
                   onClick={() => { setUserMenuOpen(false); if (onLogout) onLogout(); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 text-[0.82rem] font-medium text-[#991b1b] hover:bg-[#fef2f2] rounded-md transition-colors"
                 >
-                  <LogOut size={16} /> Sign Out
+                  <LogOut size={15} /> Sign out
                 </button>
               </div>
             </div>

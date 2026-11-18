@@ -91,26 +91,17 @@ export default function Dashboard({
     inventoryValue: vehicles.reduce((sum, v) => sum + ((Number(v.price || v.ex_showroom_price || 0)) * (Number(v.stock_quantity !== undefined ? v.stock_quantity : (v.stock || 1)))), 0),
     profit: Math.round(sales.reduce((sum, s) => sum + (Number(s.totalAmount || s.total_amount || s.salePrice || 0)), 0) * 0.12),
     serviceRevenue: services.reduce((sum, s) => sum + (Number(s.totalAmount || s.total_amount || s.cost || 0)), 0),
-    financeOutstanding: 1450000,
+    financeOutstanding: 0,
     pendingPayments: sales.reduce((sum, s) => sum + Math.max(0, (Number(s.totalAmount || 0)) - (Number(s.paidAmount || 0))), 0)
   };
 
   const monthlyRevenue = (dashboardData?.monthlyRevenue && dashboardData.monthlyRevenue.length > 0)
     ? dashboardData.monthlyRevenue
-    : [
-        { month: 'Aug', revenue: 2400000, salesCount: 2 },
-        { month: 'Sep', revenue: 4200000, salesCount: 3 },
-        { month: 'Oct', revenue: 6500000, salesCount: 4 }
-      ];
+    : [];
 
   const categoryBreakdown = (dashboardData?.categoryBreakdown && dashboardData.categoryBreakdown.length > 0)
     ? dashboardData.categoryBreakdown
-    : [
-        { name: 'SUV', value: 16 },
-        { name: 'Sedan', value: 10 },
-        { name: 'Electric', value: 6 },
-        { name: 'Coupe', value: 4 }
-      ];
+    : [];
 
   const recentSales = (dashboardData?.recentSales && dashboardData.recentSales.length > 0)
     ? dashboardData.recentSales
@@ -150,74 +141,88 @@ export default function Dashboard({
   const monthlyTarget = 5000000;
   const targetPct = Math.min(100, Math.round((salesRevenue / monthlyTarget) * 100));
 
-  // Realistic activity timeline items
+  // Live activity derived from real test drives & recent sales (empty on fresh DB)
   const activityTimeline = [
-    {
-      id: 'act-1',
-      type: 'followup',
-      icon: PhoneCall,
-      color: '#ef4444',
-      bg: '#fee2e2',
-      time: 'Today • 11:30 AM',
-      title: 'Vikram Malhotra — Client Follow-up',
-      desc: 'Follow-up scheduled on XUV700 inquiry; on-road quotation sent.',
-      actionTab: 'enquiries',
-      actionLabel: 'View Lead'
-    },
-    {
-      id: 'act-2',
+    ...testdrives.slice(0, 2).map((td, idx) => ({
+      id: `td-${td.id || idx}`,
       type: 'testdrive',
       icon: CalendarClock,
-      color: '#0284c7',
-      bg: '#e0f2fe',
-      time: 'Today • 3:30 PM',
-      title: 'Pooja Mehta — VIP Test Drive',
-      desc: 'Tata Safari Dark Edition booked for 45-min highway test drive.',
+      color: '#171716',
+      bg: '#f2f1ed',
+      time: td.scheduledDate || td.date || 'Scheduled',
+      title: `${td.customerName || td.customer_name || 'Customer'} — Test Drive`,
+      desc: `${td.vehicleName || td.vehicle_model || 'Vehicle'} · ${td.status || 'Scheduled'}`,
       actionTab: 'testdrives',
-      actionLabel: 'View Drive'
-    }
-  ];
+      actionLabel: 'Open'
+    })),
+    ...recentSales.slice(0, 2).map((s, idx) => ({
+      id: `sale-${s.id || idx}`,
+      type: 'sale',
+      icon: Receipt,
+      color: '#166534',
+      bg: '#f0fdf4',
+      time: s.saleDate || s.sale_date || 'Recent',
+      title: `${s.customerName || s.customer_name || 'Customer'} — Sale Recorded`,
+      desc: `${s.vehicleName || s.vehicle_model || 'Vehicle'} · ₹${Number(s.totalAmount || s.total_amount || 0).toLocaleString('en-IN')}`,
+      actionTab: 'sales',
+      actionLabel: 'View'
+    }))
+  ].slice(0, 3);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }} className="animate-fade-in">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} className="animate-fade-in">
       
-      {/* 3-Way Multi-Panel Dashboard Segmented Switcher */}
-      <div className="dashboard-switcher-card">
-        <div className="dashboard-panel-tabs">
-          <button
-            onClick={() => setPanelTab('dashboard')}
-            className={`dashboard-panel-tab-btn ${panelTab === 'dashboard' ? 'active' : ''}`}
-          >
-            <Building2 size={16} />
-            <span className="hide-on-mobile">1. Dealership Admin Dashboard</span>
-            <span className="show-on-mobile">Dealership</span>
-          </button>
-
-          <button
-            onClick={() => setPanelTab('workshop-dashboard')}
-            className={`dashboard-panel-tab-btn ${panelTab === 'workshop-dashboard' ? 'active' : ''}`}
-          >
-            <Wrench size={16} />
-            <span className="hide-on-mobile">2. Workshop &amp; Service Dashboard</span>
-            <span className="show-on-mobile">Workshop</span>
-          </button>
-
-          <button
-            onClick={() => setPanelTab('finance-dashboard')}
-            className={`dashboard-panel-tab-btn ${panelTab === 'finance-dashboard' ? 'active' : ''}`}
-          >
-            <CircleDollarSign size={16} />
-            <span className="hide-on-mobile">3. Finance &amp; Accounts Dashboard</span>
-            <span className="show-on-mobile">Finance</span>
-          </button>
+      {/* Restrained Editorial Navigation & Date Bar */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '12px',
+        borderBottom: '1px solid #e6e5e1',
+        paddingBottom: '10px'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+          {[
+            { id: 'dashboard', label: 'Dealership Overview', short: 'Overview', icon: Building2 },
+            { id: 'workshop-dashboard', label: 'Workshop & Service', short: 'Workshop', icon: Wrench },
+            { id: 'finance-dashboard', label: 'Finance & Accounts', short: 'Finance', icon: CircleDollarSign }
+          ].map((tab) => {
+            const TabIcon = tab.icon;
+            const active = panelTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setPanelTab(tab.id)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  padding: '8px 14px',
+                  borderRadius: '7px',
+                  border: active ? '1px solid #d9d7d0' : '1px solid transparent',
+                  background: active ? '#ffffff' : 'transparent',
+                  color: active ? '#171716' : '#63625d',
+                  fontSize: '0.83rem',
+                  fontWeight: active ? 600 : 500,
+                  cursor: 'pointer',
+                  transition: 'background-color 0.15s ease, color 0.15s ease'
+                }}
+              >
+                <TabIcon size={15} strokeWidth={active ? 2 : 1.7} />
+                <span className="hide-on-mobile">{tab.label}</span>
+                <span className="show-on-mobile">{tab.short}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="dashboard-sync-meta">
-          <span className="dashboard-date-badge">📅 {todayFormatted}</span>
-          <span className="hide-on-mobile">•</span>
-          <span className="atlas-sync-indicator">
-            <span className="atlas-dot"></span>
-            MongoDB Atlas Live
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.78rem', color: '#7a7872' }}>
+          <span>{todayFormatted}</span>
+          <span style={{ color: '#d9d7d0' }}>|</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#166534', fontWeight: 500 }}>
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#16a34a' }} />
+            Synced
           </span>
         </div>
       </div>
@@ -226,133 +231,220 @@ export default function Dashboard({
       {/* 1. DEALERSHIP ADMIN DASHBOARD VIEW                                       */}
       {/* ========================================================================= */}
       {panelTab === 'dashboard' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
           
-          {/* Quick Action Toolbar */}
-          <div className="dashboard-action-toolbar">
-            <div style={{ fontSize: '0.88rem', color: '#64748b', fontWeight: 600 }}>
-              Dealership Executive Command Center &amp; Vehicle Portfolio
+          {/* Editorial Action Header */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#7a7872', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                Maa Durga Auto · Raipur
+              </div>
+              <div style={{ fontSize: '0.95rem', color: '#171716', fontWeight: 600, marginTop: '2px' }}>
+                Showroom Operations &amp; Portfolio Summary
+              </div>
             </div>
-            <div className="dashboard-action-btns">
-              <button onClick={onOpenAddSale} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ padding: '8px 14px', fontWeight: 600, fontSize: '0.82rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                onClick={onOpenAddSale}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '6px',
+                  padding: '8px 14px', borderRadius: '7px', border: 'none',
+                  background: '#171716', color: '#ffffff',
+                  fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer',
+                  transition: 'background-color 0.15s ease'
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#c81e1e'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = '#171716'; }}
+              >
                 <Plus size={15} />
-                <span className="hide-on-mobile">New Sale Order</span>
-                <span className="show-on-mobile">Sale Order</span>
+                <span>New Sale Order</span>
               </button>
-              <button onClick={onOpenAddVehicle} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ padding: '8px 12px', fontSize: '0.82rem' }}>
+              <button
+                onClick={onOpenAddVehicle}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '6px',
+                  padding: '8px 13px', borderRadius: '7px',
+                  border: '1px solid #d9d7d0', background: '#ffffff', color: '#171716',
+                  fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer'
+                }}
+              >
                 <Car size={14} />
-                <span className="hide-on-mobile">Purchase / Inward Vehicle</span>
-                <span className="show-on-mobile">+ Inward</span>
+                <span>Inward Vehicle</span>
               </button>
-              <button onClick={() => onNavigate('vehicle-inspection')} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-sm hover:bg-slate-50 w-full sm:w-auto transition-all" style={{ padding: '8px 12px', fontSize: '0.82rem' }}>
+              <button
+                onClick={() => onNavigate('vehicle-inspection')}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '6px',
+                  padding: '8px 13px', borderRadius: '7px',
+                  border: '1px solid #d9d7d0', background: '#ffffff', color: '#171716',
+                  fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer'
+                }}
+              >
                 <ShieldCheck size={14} />
-                <span className="hide-on-mobile">Vehicle Inspection</span>
-                <span className="show-on-mobile">Inspection</span>
+                <span>Inspection</span>
               </button>
             </div>
           </div>
 
-          {/* ALL 11 REQUIRED ADMIN KPIS (Requirement #13) */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
-            <StatCard
-              title="Total Vehicles"
-              value={totalVehicles}
-              subtitle="Showroom Fleet Registry"
-              trend="Fleet Count"
-              icon={Car}
-              accent="blue"
-              onClick={() => onNavigate('inventory')}
-            />
-            <StatCard
-              title="Purchased (Inward)"
-              value={purchasedCount}
-              subtitle="Acquired / In Transit"
-              trend="Inward Queue"
-              icon={Truck}
-              accent="purple"
-              onClick={() => onNavigate('tradeins')}
-            />
-            <StatCard
-              title="Under Repair"
-              value={underRepairCount}
-              subtitle="Workshop Refurbishment"
-              trend="Needs Work"
-              icon={Wrench}
-              accent="amber"
-              onClick={() => onNavigate('job-cards')}
-            />
-            <StatCard
-              title="Ready for Sale"
-              value={readyForSaleCount}
-              subtitle="Inspection QC Passed"
-              trend="Saleable Fleet"
-              icon={CheckCircle2}
-              accent="emerald"
-              onClick={() => onNavigate('inventory')}
-            />
-            <StatCard
-              title="Sold Vehicles"
-              value={soldCount}
-              subtitle="Delivered to Customers"
-              trend="Closed Deals"
-              icon={Briefcase}
-              accent="rose"
-              onClick={() => onNavigate('sales')}
-            />
-            <StatCard
-              title="Inventory Value"
-              value={`₹${inventoryValue.toLocaleString('en-IN')}`}
-              subtitle="Landed Fleet Cost"
-              trend="Asset Capital"
-              icon={Layers}
-              accent="blue"
-              onClick={() => onNavigate('inventory')}
-            />
-            <StatCard
-              title="Total Sales"
-              value={`₹${salesRevenue.toLocaleString('en-IN')}`}
-              subtitle="Gross Vehicle Sales"
-              trend="Deal Realization"
-              icon={DollarSign}
-              accent="emerald"
-              onClick={() => onNavigate('sales')}
-            />
-            <StatCard
-              title="Dealership Profit"
-              value={`₹${dealershipProfit.toLocaleString('en-IN')}`}
-              subtitle="Realized Vehicle Margin"
-              trend="Net Profit"
-              icon={TrendingUp}
-              accent="emerald"
-              onClick={() => onNavigate('reports')}
-            />
-            <StatCard
-              title="Finance Outstanding"
-              value={`₹${financeOutstanding.toLocaleString('en-IN')}`}
-              subtitle="Loans & Paper Finance Due"
-              trend="Receivables"
-              icon={CreditCard}
-              accent="amber"
-              onClick={() => onNavigate('finance-accounts')}
-            />
-            <StatCard
-              title="Service Revenue"
-              value={`₹${serviceRevenue.toLocaleString('en-IN')}`}
-              subtitle="Workshop Labor & Parts"
-              trend="After-Sales"
-              icon={Wrench}
-              accent="purple"
-              onClick={() => onNavigate('service-jobs')}
-            />
-            <StatCard
-              title="Pending Payments"
-              value={`₹${pendingPayments.toLocaleString('en-IN')}`}
-              subtitle="Uncollected Invoices Due"
-              trend="Overdue Balances"
-              icon={AlertCircle}
-              accent="rose"
-              onClick={() => onNavigate('invoices')}
-            />
+          {/* Asymmetric Tier 1: Executive Revenue Panel (5 cols) + 2x2 Key Metrics (7 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Matte Graphite Primary Revenue Summary */}
+            <div
+              className="lg:col-span-5"
+              style={{
+                background: '#141413',
+                color: '#f4f3ef',
+                borderRadius: '10px',
+                padding: '24px',
+                border: '1px solid #262523',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '20px'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+                <div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#9c9a93', textTransform: 'uppercase', letterSpacing: '0.09em' }}>
+                    Gross Vehicle Sales
+                  </div>
+                  <div style={{
+                    fontFamily: 'Outfit, Inter, sans-serif',
+                    fontSize: '2.15rem',
+                    fontWeight: 600,
+                    letterSpacing: '-0.03em',
+                    color: '#ffffff',
+                    marginTop: '6px',
+                    fontVariantNumeric: 'tabular-nums',
+                    lineHeight: 1.1
+                  }}>
+                    ₹{salesRevenue.toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <button
+                  onClick={() => onNavigate('sales')}
+                  style={{
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    color: '#e5e4df',
+                    fontSize: '0.74rem',
+                    fontWeight: 500,
+                    padding: '6px 10px',
+                    borderRadius: '6px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Ledger →
+                </button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', paddingTop: '14px', borderTop: '1px solid #262523' }}>
+                <div>
+                  <div style={{ fontSize: '0.72rem', color: '#8a8882' }}>Realized Margin</div>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 600, color: '#ffffff', marginTop: '3px', fontVariantNumeric: 'tabular-nums' }}>
+                    ₹{dealershipProfit.toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.72rem', color: '#8a8882' }}>Monthly Target</div>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 600, color: '#ffffff', marginTop: '3px', fontVariantNumeric: 'tabular-nums' }}>
+                    {targetPct}% <span style={{ fontSize: '0.74rem', fontWeight: 400, color: '#8a8882' }}>of ₹{(monthlyTarget / 100000).toFixed(0)}L</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div style={{ width: '100%', height: '5px', background: '#262523', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ width: `${targetPct}%`, height: '100%', background: '#c81e1e', transition: 'width 0.5s ease' }} />
+                </div>
+              </div>
+            </div>
+
+            {/* 2x2 Financial & Stock Pulse */}
+            <div className="lg:col-span-7 grid grid-cols-2 gap-4">
+              <StatCard
+                title="Ready for Sale"
+                value={readyForSaleCount}
+                subtitle="QC Passed Stock"
+                trend={`${readyPct}% of fleet`}
+                icon={CheckCircle2}
+                accent="emerald"
+                onClick={() => onNavigate('inventory')}
+              />
+              <StatCard
+                title="Inventory Capital"
+                value={`₹${inventoryValue.toLocaleString('en-IN')}`}
+                subtitle="Landed Fleet Value"
+                trend={`${totalVehicles} units`}
+                icon={Layers}
+                accent="neutral"
+                onClick={() => onNavigate('inventory')}
+              />
+              <StatCard
+                title="Finance Outstanding"
+                value={`₹${financeOutstanding.toLocaleString('en-IN')}`}
+                subtitle="Loans & Paper Finance"
+                trend="Receivables"
+                icon={CreditCard}
+                accent="amber"
+                onClick={() => onNavigate('finance-accounts')}
+              />
+              <StatCard
+                title="Pending Payments"
+                value={`₹${pendingPayments.toLocaleString('en-IN')}`}
+                subtitle="Uncollected Invoices"
+                trend="Due Balance"
+                icon={AlertCircle}
+                accent="crimson"
+                onClick={() => onNavigate('invoices')}
+              />
+            </div>
+          </div>
+
+          {/* Tier 2: Single Unified Hairline Operational Strip (Breaks Repetitive Card Grid) */}
+          <div style={{
+            background: '#ffffff',
+            border: '1px solid #e6e5e1',
+            borderRadius: '10px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))'
+          }}>
+            {[
+              { label: 'Total Vehicles', val: totalVehicles, sub: 'Showroom registry', tab: 'inventory' },
+              { label: 'Purchased / Inward', val: purchasedCount, sub: 'In transit / stock-in', tab: 'tradeins' },
+              { label: 'Under Repair', val: underRepairCount, sub: 'Workshop bay', tab: 'job-cards' },
+              { label: 'Sold Delivered', val: soldCount, sub: 'Closed deals', tab: 'sales' },
+              { label: 'Service Revenue', val: `₹${serviceRevenue.toLocaleString('en-IN')}`, sub: 'Labor & spares', tab: 'service-jobs' }
+            ].map((item, idx) => (
+              <button
+                key={item.label}
+                onClick={() => onNavigate(item.tab)}
+                style={{
+                  textAlign: 'left',
+                  padding: '15px 18px',
+                  background: 'transparent',
+                  border: 'none',
+                  borderRight: idx < 4 ? '1px solid #efeee9' : 'none',
+                  cursor: 'pointer',
+                  transition: 'background-color 0.14s ease'
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#faf9f7'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              >
+                <div style={{ fontSize: '0.73rem', fontWeight: 500, color: '#7a7872' }}>{item.label}</div>
+                <div style={{
+                  fontSize: '1.22rem',
+                  fontWeight: 600,
+                  color: '#171716',
+                  marginTop: '4px',
+                  fontVariantNumeric: 'tabular-nums',
+                  letterSpacing: '-0.02em'
+                }}>
+                  {item.val}
+                </div>
+                <div style={{ fontSize: '0.71rem', color: '#8a8882', marginTop: '2px' }}>{item.sub}</div>
+              </button>
+            ))}
           </div>
 
           {/* Low Stock Alert Banner (if any) */}
@@ -414,13 +506,13 @@ export default function Dashboard({
                   </span>
                 </div>
                 
-                <div style={{ width: '100%', height: '10px', background: '#e2e8f0', borderRadius: '5px', overflow: 'hidden' }}>
+                <div style={{ width: '100%', height: '6px', background: '#efeee9', borderRadius: '3px', overflow: 'hidden' }}>
                   <div style={{
                     width: `${targetPct}%`,
                     height: '100%',
-                    background: 'linear-gradient(90deg, #ef4444 0%, #f97316 50%, #16a34a 100%)',
-                    borderRadius: '5px',
-                    transition: 'width 0.8s ease'
+                    background: '#c81e1e',
+                    borderRadius: '3px',
+                    transition: 'width 0.5s ease'
                   }} />
                 </div>
 

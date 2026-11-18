@@ -8,51 +8,51 @@
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-heading: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* AutoDrive — Red Accent Theme */
-  --bg-page: #f5f7fa;
+  /* Maa Durga Auto — Restrained Architectural Neutral & Crimson Palette */
+  --bg-page: #f6f6f4;
   --bg-card: #ffffff;
-  --bg-subtle: #f8fafc;
-  --bg-sidebar: #111827;
+  --bg-subtle: #f2f1ed;
+  --bg-sidebar: #141413;
   --bg-input: #ffffff;
 
-  /* Red Accents */
-  --primary: #ef4444;
-  --primary-hover: #dc2626;
-  --primary-light: #fee2e2;
+  /* Disciplined Automotive Crimson */
+  --primary: #c81e1e;
+  --primary-hover: #a61717;
+  --primary-light: #fef2f2;
   
-  --success: #16a34a;
+  --success: #166534;
   --success-light: #f0fdf4;
   --success-border: #bbf7d0;
 
-  --warning: #d97706;
+  --warning: #92400e;
   --warning-light: #fffbeb;
   --warning-border: #fde68a;
 
-  --danger: #b91c1c;
+  --danger: #991b1b;
   --danger-light: #fef2f2;
   --danger-border: #fecaca;
 
-  /* Neutral Borders & Dividers */
-  --border-color: #e5e7eb;
-  --border-subtle: #f1f5f9;
-  --border-focus: #ef4444;
+  /* Natural Hairline Borders & Dividers */
+  --border-color: #e6e5e1;
+  --border-subtle: #efeee9;
+  --border-focus: #171716;
 
   /* Typography Colors */
-  --text-main: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-light: #94a3b8;
+  --text-main: #171716;
+  --text-secondary: #52514d;
+  --text-muted: #7a7872;
+  --text-light: #a19f98;
 
-  /* Soft Professional Shadows */
-  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  /* Realistic Ultra-Soft Elevation */
+  --shadow-xs: 0 1px 2px rgba(20, 20, 19, 0.04);
+  --shadow-sm: 0 1px 3px rgba(20, 20, 19, 0.05), 0 1px 2px rgba(20, 20, 19, 0.03);
+  --shadow-md: 0 4px 12px rgba(20, 20, 19, 0.06);
+  --shadow-lg: 0 12px 24px rgba(20, 20, 19, 0.08);
 
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --radius-full: 9999px;
 }
 
