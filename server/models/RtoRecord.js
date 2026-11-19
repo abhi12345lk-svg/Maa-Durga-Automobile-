@@ -1,0 +1,63 @@
+const mongoose = require('mongoose');
+
+const rtoRecordSchema = new mongoose.Schema({
+  rtoRecordId:                { type: String, required: true, unique: true },
+  vehicleId:                  { type: String, default: '' },
+  vehicleName:                { type: String, default: '' },
+  registrationNumber:         { type: String, required: true, uppercase: true, trim: true },
+  
+  serviceType: {
+    type: String,
+    enum: [
+      'PUC', 
+      'Tax / Road Tax', 
+      'HP Termination', 
+      'Name Correction', 
+      'Address Correction', 
+      'Challan', 
+      'DRC', 
+      'Seller to Transfer', 
+      'Fitness Renewal',
+      'NOC Issuance',
+      'Other'
+    ],
+    required: true
+  },
+  
+  applicationDate:            { type: Date, default: Date.now },
+  documentSubmissionDetails:  { type: String, default: 'Submitted to RTO Office Raipur' },
+  
+  agentName:                  { type: String, default: 'Raipur RTO Associate' },
+  amountPaidToAgent:          { type: Number, default: 0 },
+  govtFee:                    { type: Number, default: 0 },
+  totalCost:                  { type: Number, default: 0 },
+  
+  serviceStatus: {
+    type: String,
+    enum: ['Pending', 'In Process', 'Completed', 'Rejected'],
+    default: 'Pending'
+  },
+  status:                     { type: String, default: 'Pending' },
+  
+  challanNumber:              { type: String, default: '' },
+  applicationNumber:          { type: String, default: '' },
+  completionDate:             { type: Date },
+  
+  remarks:                    { type: String, default: '' },
+  documents: [{
+    title: { type: String },
+    docType: { type: String },
+    docUrl: { type: String },
+    uploadedAt: { type: Date, default: Date.now }
+  }],
+  
+  linkedVehicleId:            { type: mongoose.Schema.Types.ObjectId, ref: 'Vehicle' }
+}, { timestamps: true, strict: false });
+
+rtoRecordSchema.pre('save', function () {
+  if (this.serviceStatus && !this.status) this.status = this.serviceStatus;
+  if (this.status && !this.serviceStatus) this.serviceStatus = this.status;
+  this.totalCost = Number(this.amountPaidToAgent || 0) + Number(this.govtFee || 0);
+});
+
+module.exports = mongoose.model('RtoRecord', rtoRecordSchema);

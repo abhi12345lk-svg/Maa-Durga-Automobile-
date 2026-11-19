@@ -1,309 +1,418 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  Package, 
-  Plus, 
-  Search, 
-  Edit, 
-  Trash2, 
-  AlertTriangle, 
-  DollarSign, 
-  Layers, 
-  CheckCircle2,
-  MinusCircle,
-  PlusCircle
+  Package, Plus, Search, Filter, Edit, Trash2, 
+  AlertTriangle, DollarSign, Layers, ArrowUpRight, ArrowDownLeft,
+  ChevronRight, X, History, Car, CheckCircle2, ShieldCheck
 } from 'lucide-react';
-import StatCard from '../components/StatCard';
+import { api } from '../api';
 
-export default function Parts({ 
-  parts = [], 
-  onAddPart, 
-  onEditPart, 
-  onDeletePart,
-  onUpdateStock
-}) {
+const CATEGORIES = [
+  'All',
+  'Lubricants & Oils',
+  'Braking & Pads',
+  'Engine & Transmission',
+  'Electrical & Batteries',
+  'Suspension & Steering',
+  'Tires & Tubes',
+  'Body & Lighting',
+  'General Spares'
+];
+
+export default function Parts() {
+  const [parts, setParts] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [lowStockFilter, setLowStockFilter] = useState(false);
 
-  const categories = ['All', 'Maintenance', 'Braking', 'Exterior & Aero', 'Exhaust & Engine', 'Wheels & Tires', 'Electronics'];
+  // Modals
+  const [isAddEditOpen, setIsAddEditOpen] = useState(false);
+  const [selectedPart, setSelectedPart] = useState(null);
+  const [isMovementModalOpen, setIsMovementModalOpen] = useState(false);
+  const [movementPart, setMovementPart] = useState(null);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [historyPart, setHistoryPart] = useState(null);
 
-  // Filtered parts
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  // Part Form
+  const [partForm, setPartForm] = useState({
+    partName: '',
+    sku: '',
+    category: 'Lubricants & Oils',
+    compatibleModel: 'Universal',
+    quantity: 0,
+    minStock: 3,
+    purchasePrice: 0,
+    sellingPrice: 0,
+    supplier: 'Raipur Petro Distributors',
+    supplierPhone: '',
+    location: 'Bay A1',
+    notes: ''
+  });
+
+  // Movement Form (Stock In / Stock Out)
+  const [movementForm, setMovementForm] = useState({
+    type: 'IN', // 'IN' or 'OUT'
+    quantity: 1,
+    reason: 'Stock Inward Purchase',
+    vehicleRegNo: '',
+    supplier: ''
+  });
+
+  const fetchParts = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get('/parts');
+      const list = res?.data || (Array.isArray(res) ? res : []);
+      setParts(list);
+      if (res?.summary) setSummary(res.summary);
+    } catch (err) {
+      console.error('Failed to load parts:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchParts();
+  }, []);
+
   const filteredParts = useMemo(() => {
     return parts.filter(p => {
-      const matchSearch = (
-        (p.name || '').toLowerCase().includes(search.toLowerCase()) ||
-        (p.partNo || '').toLowerCase().includes(search.toLowerCase()) ||
-        (p.compatibleModel || '').toLowerCase().includes(search.toLowerCase())
-      );
-      const matchCategory = categoryFilter === 'All' || p.category === categoryFilter;
-      return matchSearch && matchCategory;
-    });
-  }, [parts, search, categoryFilter]);
+      const q = search.toLowerCase();
+      const matchesSearch = !q ||
+        (p.partName || p.name || '').toLowerCase().includes(q) ||
+        (p.sku || p.partNo || p.partCode || '').toLowerCase().includes(q) ||
+        (p.supplier || '').toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q);
 
-  // Inventory stats (No charts, pure metrics)
-  const totalStockUnits = parts.reduce((sum, p) => sum + Number(p.stock || 0), 0);
-  const totalAssetValue = parts.reduce((sum, p) => sum + (Number(p.unitCost || 0) * Number(p.stock || 0)), 0);
-  const lowStockItems = parts.filter(p => Number(p.stock) <= Number(p.minStock || 3));
+      const matchesCat = categoryFilter === 'All' || p.category === categoryFilter;
+      const isLowStock = Number(p.quantity !== undefined ? p.quantity : (p.stock || 0)) <= Number(p.minStock || 3);
+      const matchesLow = !lowStockFilter || isLowStock;
+
+      return matchesSearch && matchesCat && matchesLow;
+    });
+  }, [parts, search, categoryFilter, lowStockFilter]);
+
+  // Aggregate Metrics
+  const totalSKUs = parts.length;
+  const totalUnits = parts.reduce((sum, p) => sum + Number(p.quantity !== undefined ? p.quantity : (p.stock || 0)), 0);
+  const totalValuation = parts.reduce((sum, p) => {
+    const qty = Number(p.quantity !== undefined ? p.quantity : (p.stock || 0));
+    const cost = Number(p.purchasePrice || p.unitCost || 0);
+    return sum + (qty * cost);
+  }, 0);
+  const lowStockCount = parts.filter(p => Number(p.quantity !== undefined ? p.quantity : (p.stock || 0)) <= Number(p.minStock || 3)).length;
+
+  const handleSavePart = async (e) => {
+    e.preventDefault();
+    if (!partForm.partName) {
+      setError('Part Name is required.');
+      return;
+    }
+    setError('');
+    setSubmitting(true);
+    try {
+      if (selectedPart && selectedPart._id) {
+        await api.updatePart(selectedPart._id, partForm);
+      } else {
+        await api.createPart(partForm);
+      }
+      setIsAddEditOpen(false);
+      setSelectedPart(null);
+      await fetchParts();
+    } catch (err) {
+      setError(err.message || 'Failed to save part');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveMovement = async (e) => {
+    e.preventDefault();
+    if (!movementForm.quantity || Number(movementForm.quantity) <= 0) {
+      setError('Please provide a positive quantity.');
+      return;
+    }
+    setError('');
+    setSubmitting(true);
+    try {
+      await api.recordPartMovement(movementPart._id || movementPart.partId, movementForm);
+      setIsMovementModalOpen(false);
+      setMovementPart(null);
+      await fetchParts();
+    } catch (err) {
+      setError(err.message || 'Failed to record movement');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Delete this spare part item?')) {
+      try {
+        await api.deletePart(id);
+        await fetchParts();
+      } catch (err) {
+        alert(err.message || 'Failed to delete');
+      }
+    }
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }} className="animate-fade-in">
-      
-      {/* Top Banner */}
-      <div className="glass-card hover-elevate glow-accent" style={{
-        padding: '20px 24px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '14px'
-      }}>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#262523]">
         <div>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
-            Spare Parts & Accessories Inventory
-          </h2>
-          <p style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '3px' }}>
-            Manage OEM genuine components, high-performance tuning accessories, and workshop maintenance supplies.
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8a8882]">
+            <span>Inventory & Logistics</span>
+            <ChevronRight size={12} />
+            <span className="text-[#c81e1e]">Auto Parts & Spares</span>
+          </div>
+          <h1 className="text-2xl font-semibold text-[#141413] tracking-tight mt-1">
+            Auto Parts & Inventory Management
+          </h1>
+          <p className="text-xs text-[#75736d] mt-0.5">
+            Real-time stock control, supplier procurement, low stock alerts, stock-in/stock-out audit trail, and vehicle-wise parts usage.
           </p>
         </div>
 
-        <button onClick={onAddPart} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ padding: '10px 18px' }}>
-          <Plus size={16} />
-          <span>Add Spare Part</span>
+        <button
+          onClick={() => {
+            setSelectedPart(null);
+            setPartForm({
+              partName: '',
+              sku: `SKU-${Math.floor(1000 + Math.random() * 9000)}`,
+              category: 'Lubricants & Oils',
+              compatibleModel: 'Universal',
+              quantity: 0,
+              minStock: 3,
+              purchasePrice: 0,
+              sellingPrice: 0,
+              supplier: 'Raipur Petro Distributors',
+              supplierPhone: '',
+              location: 'Bay A1',
+              notes: ''
+            });
+            setIsAddEditOpen(true);
+          }}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-semibold rounded-md shadow-sm transition-colors"
+        >
+          <Plus size={15} />
+          <span>+ Add New Spare Part</span>
         </button>
       </div>
 
-      {/* KPI Cards (Zero charts) */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: '16px'
-      }}>
-        <StatCard
-          title="Total Catalog SKUs"
-          value={parts.length}
-          subtitle="Registered component types"
-          icon={Package}
-          accent="blue"
-        />
-        <StatCard
-          title="Total Units in Stock"
-          value={totalStockUnits}
-          subtitle="Physical inventory count"
-          icon={Layers}
-          accent="emerald"
-        />
-        <StatCard
-          title="Inventory Cost Value"
-          value={`₹${totalAssetValue.toLocaleString('en-IN')}`}
-          subtitle="Capital tied in spare parts"
-          icon={DollarSign}
-          accent="purple"
-        />
-        <StatCard
-          title="Low Stock Reorder Items"
-          value={lowStockItems.length}
-          subtitle="At or below minimum threshold"
-          trend={lowStockItems.length > 0 ? "Action Required" : "Optimal"}
-          icon={AlertTriangle}
-          accent="amber"
-        />
+      {/* Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#75736d]">Registered SKUs</span>
+            <span className="p-1.5 rounded-md bg-[#f6f6f4] text-[#141413]"><Package size={16} /></span>
+          </div>
+          <div className="text-2xl font-bold text-[#141413] mt-2">{totalSKUs}</div>
+          <div className="text-[0.72rem] text-[#8a8882] mt-1">Active spare part categories</div>
+        </div>
+
+        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#75736d]">Total Physical Quantity</span>
+            <span className="p-1.5 rounded-md bg-blue-50 text-blue-700"><Layers size={16} /></span>
+          </div>
+          <div className="text-2xl font-bold text-[#141413] mt-2">{totalUnits}</div>
+          <div className="text-[0.72rem] text-[#8a8882] mt-1">Units on hand in warehouse</div>
+        </div>
+
+        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#75736d]">Inventory Capital Valuation</span>
+            <span className="p-1.5 rounded-md bg-emerald-50 text-emerald-700"><DollarSign size={16} /></span>
+          </div>
+          <div className="text-2xl font-bold text-[#141413] mt-2">
+            ₹{totalValuation.toLocaleString('en-IN')}
+          </div>
+          <div className="text-[0.72rem] text-[#8a8882] mt-1">Total purchasing capital tied up</div>
+        </div>
+
+        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#75736d]">Low Stock Alerts</span>
+            <span className="p-1.5 rounded-md bg-red-50 text-[#c81e1e]"><AlertTriangle size={16} /></span>
+          </div>
+          <div className="text-2xl font-bold text-[#c81e1e] mt-2">{lowStockCount}</div>
+          <div className="text-[0.72rem] text-[#8a8882] mt-1">Items at or below reorder minimum</div>
+        </div>
       </div>
 
-      {/* Low Stock Warning Banner */}
-      {lowStockItems.length > 0 && (
-        <div style={{
-          background: '#fff1f2',
-          border: '1px solid #fecdd3',
-          borderRadius: '10px',
-          padding: '14px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '14px'
-        }} className="animate-fade-in">
-          <div style={{
-            width: '36px',
-            height: '36px',
-            borderRadius: '50%',
-            background: '#fee2e2',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
-            <AlertTriangle size={18} color="#be123c" />
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#9f1239' }}>
-              Reorder Warning: {lowStockItems.length} spare part(s) running low on inventory
-            </div>
-            <div style={{ fontSize: '0.8rem', color: '#be123c', marginTop: '2px' }}>
-              {lowStockItems.map(p => `${p.name} (${p.stock} left)`).join(' • ')}
-            </div>
-          </div>
+      {/* Filters Bar */}
+      <div className="bg-white border border-[#e5e4de] rounded-lg p-3 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+          <input
+            type="text"
+            placeholder="Search by Part Name, SKU, Supplier..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md focus:outline-none focus:border-[#c81e1e]"
+          />
         </div>
-      )}
 
-      {/* Parts Table Card */}
-      <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '20px' }}>
-        
-        {/* Controls */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px',
-          marginBottom: '16px'
-        }}>
-          {/* Search */}
-          <div style={{ position: 'relative', flex: '1 1 180px', minWidth: '150px' }}>
-            <Search size={16} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-            <input 
-              type="text"
-              placeholder="Search part #, name, car model..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="form-input"
-              style={{ paddingLeft: '36px', height: '38px', fontSize: '0.85rem' }}
-            />
-          </div>
-
-          {/* Category Filter */}
-          <div className="filter-chip-row" style={{ background: '#f8fafc', padding: '4px', borderRadius: '8px', border: '1px solid #e2e8f0', flexShrink: 0 }}>
-            {categories.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setCategoryFilter(cat)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  background: categoryFilter === cat ? '#ef4444' : 'transparent',
-                  color: categoryFilter === cat ? '#ffffff' : '#64748b',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                {cat}
-              </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md px-2.5 py-1.5 focus:outline-none"
+          >
+            {CATEGORIES.map(c => (
+              <option key={c} value={c}>{c}</option>
             ))}
-          </div>
-        </div>
+          </select>
 
-        {/* Table */}
-        <div className="w-full overflow-x-auto bg-white rounded-xl">
-          <table className="w-full text-left border-collapse whitespace-nowrap min-w-[600px]">
+          <button
+            onClick={() => setLowStockFilter(!lowStockFilter)}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
+              lowStockFilter 
+                ? 'bg-[#c81e1e] text-white border-[#c81e1e]' 
+                : 'bg-[#f6f6f4] text-[#75736d] border-[#e5e4de] hover:bg-white'
+            }`}
+          >
+            {lowStockFilter ? 'Showing Low Stock' : 'Filter Low Stock'}
+          </button>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white border border-[#e5e4de] rounded-lg shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr>
-                <th>Part SKU</th>
-                <th>Description & Category</th>
-                <th>Compatible Vehicles</th>
-                <th>Stock Level</th>
-                <th>Unit Cost</th>
-                <th>Selling Price</th>
-                <th>Supplier & Shelf</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
+              <tr className="bg-[#f6f6f4] border-b border-[#e5e4de] text-[#75736d] uppercase font-semibold">
+                <th className="py-3 px-3.5">SKU / Code</th>
+                <th className="py-3 px-3.5">Part Name & Category</th>
+                <th className="py-3 px-3.5">Supplier</th>
+                <th className="py-3 px-3.5 text-right">Purchase Price</th>
+                <th className="py-3 px-3.5 text-right">Selling Price</th>
+                <th className="py-3 px-3.5 text-center">Stock on Hand</th>
+                <th className="py-3 px-3.5 text-center">Stock Status</th>
+                <th className="py-3 px-3.5 text-right">Stock In / Out</th>
+                <th className="py-3 px-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {filteredParts.length === 0 ? (
+            <tbody className="divide-y divide-[#e5e4de]">
+              {loading ? (
                 <tr>
-                  <td colSpan="8" style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
-                    No spare parts found matching current filters. Click "+ Add Spare Part" to add new inventory.
+                  <td colSpan="9" className="text-center py-8 text-[#8a8882]">
+                    Loading parts inventory from MongoDB Atlas...
+                  </td>
+                </tr>
+              ) : filteredParts.length === 0 ? (
+                <tr>
+                  <td colSpan="9" className="text-center py-8 text-[#8a8882]">
+                    No spare parts found. Click "+ Add New Spare Part" to create your inventory.
                   </td>
                 </tr>
               ) : (
-                filteredParts.map((p) => {
-                  const isLow = Number(p.stock) <= Number(p.minStock || 3);
-                  const isOut = Number(p.stock) <= 0;
+                filteredParts.map(p => {
+                  const qty = Number(p.quantity !== undefined ? p.quantity : (p.stock || 0));
+                  const min = Number(p.minStock || p.minimumStock || 3);
+                  const isLow = qty <= min;
+                  const cost = Number(p.purchasePrice || p.unitCost || 0);
+                  const sell = Number(p.sellingPrice || 0);
+
                   return (
-                    <tr key={p.id}>
-                      <td style={{ fontWeight: 700, color: '#0f172a' }}>
-                        <code>{p.partNo}</code>
+                    <tr key={p._id || p.partId} className="hover:bg-[#faf9f6] transition-colors">
+                      <td className="py-3 px-3.5 font-mono font-semibold text-[#141413]">
+                        {p.sku || p.partNo || p.partId}
                       </td>
-                      <td>
-                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{p.name}</div>
-                        <div style={{ fontSize: '0.74rem', color: '#ef4444', fontWeight: 600 }}>{p.category}</div>
+                      <td className="py-3 px-3.5">
+                        <div className="font-semibold text-[#141413]">{p.partName || p.name}</div>
+                        <div className="text-[0.68rem] text-[#8a8882]">{p.category} · {p.compatibleModel || 'Universal'}</div>
                       </td>
-                      <td style={{ fontSize: '0.82rem', color: '#334155' }}>
-                        {p.compatibleModel}
+                      <td className="py-3 px-3.5 text-[#75736d]">
+                        <div>{p.supplier || 'Local Distributor'}</div>
+                        <div className="text-[0.68rem] text-[#8a8882]">{p.location || 'Bay A1'}</div>
                       </td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{
-                            fontWeight: 800,
-                            fontSize: '0.95rem',
-                            color: isOut ? '#b91c1c' : isLow ? '#d97706' : '#15803d'
-                          }}>
-                            {p.stock}
-                          </span>
-                          <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                            (Min: {p.minStock})
-                          </span>
-                          {isOut ? (
-                            <span className="badge badge-sold">Out of Stock</span>
-                          ) : isLow ? (
-                            <span className="badge badge-lowstock">Low Stock</span>
-                          ) : (
-                            <span className="badge badge-available">In Stock</span>
-                          )}
-                        </div>
+                      <td className="py-3 px-3.5 text-right font-medium text-[#141413]">
+                        ₹{cost.toLocaleString('en-IN')}
                       </td>
-                      <td>
-                        ₹{Number(p.unitCost || 0).toLocaleString('en-IN')}
+                      <td className="py-3 px-3.5 text-right font-medium text-emerald-700">
+                        ₹{sell.toLocaleString('en-IN')}
                       </td>
-                      <td>
-                        <span style={{ fontWeight: 700, color: '#16a34a' }}>
-                          ₹{Number(p.sellingPrice || 0).toLocaleString('en-IN')}
+                      <td className="py-3 px-3.5 text-center font-bold text-sm text-[#141413]">
+                        {qty}
+                      </td>
+                      <td className="py-3 px-3.5 text-center">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold border ${
+                          isLow 
+                            ? 'bg-red-50 text-red-700 border-red-200' 
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}>
+                          {isLow ? `Low Stock (Min ${min})` : 'Adequate'}
                         </span>
                       </td>
-                      <td>
-                        <div style={{ fontSize: '0.82rem', color: '#334155' }}>{p.supplier || 'OEM Direct'}</div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{p.location || 'Warehouse'}</div>
+                      <td className="py-3 px-3.5 text-right">
+                        <button
+                          onClick={() => {
+                            setMovementPart(p);
+                            setMovementForm({
+                              type: 'IN',
+                              quantity: 1,
+                              reason: 'Stock Inward Purchase',
+                              vehicleRegNo: '',
+                              supplier: p.supplier || ''
+                            });
+                            setIsMovementModalOpen(true);
+                          }}
+                          className="px-2.5 py-1 text-[0.7rem] font-semibold rounded bg-[#f6f6f4] hover:bg-[#141413] hover:text-white border border-[#e5e4de] transition-colors"
+                        >
+                          ± Adjust Stock
+                        </button>
                       </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          {/* Quick Adjust buttons */}
-                          {onUpdateStock && (
-                            <>
-                              <button
-                                onClick={() => onUpdateStock(p.id, Math.max(0, Number(p.stock) - 1))}
-                                className="btn btn-secondary btn-icon"
-                                title="Decrease Stock by 1"
-                                style={{ padding: '4px' }}
-                              >
-                                <MinusCircle size={14} />
-                              </button>
-                              <button
-                                onClick={() => onUpdateStock(p.id, Number(p.stock) + 1)}
-                                className="btn btn-secondary btn-icon"
-                                title="Increase Stock by 1"
-                                style={{ padding: '4px' }}
-                              >
-                                <PlusCircle size={14} />
-                              </button>
-                            </>
-                          )}
-
-                          {/* Edit */}
-                          <button 
-                            onClick={() => onEditPart(p)}
-                            className="btn btn-secondary btn-icon"
-                            title="Edit Part Details"
+                      <td className="py-3 px-3.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => {
+                              setHistoryPart(p);
+                              setIsHistoryOpen(true);
+                            }}
+                            title="View Stock Movement Audit Trail"
+                            className="p-1 rounded bg-[#f6f6f4] hover:bg-red-50 hover:text-[#c81e1e] text-[#141413] transition-colors"
                           >
-                            <Edit size={14} />
+                            <History size={13} />
                           </button>
-
-                          {/* Delete */}
-                          <button 
-                            onClick={() => onDeletePart(p.id)}
-                            className="btn btn-secondary btn-icon"
-                            title="Remove from Inventory"
-                            style={{ color: '#ef4444' }}
+                          <button
+                            onClick={() => {
+                              setSelectedPart(p);
+                              setPartForm({
+                                partName: p.partName || p.name || '',
+                                sku: p.sku || p.partNo || '',
+                                category: p.category || 'Lubricants & Oils',
+                                compatibleModel: p.compatibleModel || 'Universal',
+                                quantity: qty,
+                                minStock: min,
+                                purchasePrice: cost,
+                                sellingPrice: sell,
+                                supplier: p.supplier || '',
+                                supplierPhone: p.supplierPhone || '',
+                                location: p.location || 'Bay A1',
+                                notes: p.notes || ''
+                              });
+                              setIsAddEditOpen(true);
+                            }}
+                            title="Edit Part"
+                            className="p-1 rounded bg-[#f6f6f4] hover:bg-[#e5e4de] text-[#141413] transition-colors"
                           >
-                            <Trash2 size={14} />
+                            <Edit size={13} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(p._id || p.partId)}
+                            title="Delete Part"
+                            className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                          >
+                            <Trash2 size={13} />
                           </button>
                         </div>
                       </td>
@@ -315,6 +424,370 @@ export default function Parts({
           </table>
         </div>
       </div>
+
+      {/* Modal: Add / Edit Part */}
+      {isAddEditOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg shadow-2xl border border-[#262523] w-full max-w-lg my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#141413] text-white">
+              <div className="flex items-center gap-2">
+                <Package size={17} className="text-[#c81e1e]" />
+                <h2 className="text-sm font-semibold tracking-wide">
+                  {selectedPart ? 'Edit Spare Part Details' : 'Add New Auto Part to Inventory'}
+                </h2>
+              </div>
+              <button 
+                onClick={() => setIsAddEditOpen(false)}
+                className="text-[#8a8882] hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePart} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+              {error && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md">
+                  {error}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Part Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Hero 4T Plus 10W-30 Engine Oil"
+                  value={partForm.partName}
+                  onChange={(e) => setPartForm({ ...partForm, partName: e.target.value })}
+                  className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none focus:border-[#c81e1e]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">SKU / Part Code</label>
+                  <input
+                    type="text"
+                    value={partForm.sku}
+                    onChange={(e) => setPartForm({ ...partForm, sku: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded font-mono focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Category</label>
+                  <select
+                    value={partForm.category}
+                    onChange={(e) => setPartForm({ ...partForm, category: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  >
+                    {CATEGORIES.filter(c => c !== 'All').map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Quantity on Hand</label>
+                  <input
+                    type="number"
+                    value={partForm.quantity}
+                    onChange={(e) => setPartForm({ ...partForm, quantity: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded font-bold focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Min Reorder Alert</label>
+                  <input
+                    type="number"
+                    value={partForm.minStock}
+                    onChange={(e) => setPartForm({ ...partForm, minStock: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Warehouse Bay</label>
+                  <input
+                    type="text"
+                    value={partForm.location}
+                    onChange={(e) => setPartForm({ ...partForm, location: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Purchase Cost (₹) *</label>
+                  <input
+                    type="number"
+                    value={partForm.purchasePrice}
+                    onChange={(e) => setPartForm({ ...partForm, purchasePrice: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Selling Price (₹)</label>
+                  <input
+                    type="number"
+                    value={partForm.sellingPrice}
+                    onChange={(e) => setPartForm({ ...partForm, sellingPrice: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none font-semibold text-emerald-700"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Supplier Name</label>
+                  <input
+                    type="text"
+                    value={partForm.supplier}
+                    onChange={(e) => setPartForm({ ...partForm, supplier: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Compatible Model</label>
+                  <input
+                    type="text"
+                    value={partForm.compatibleModel}
+                    onChange={(e) => setPartForm({ ...partForm, compatibleModel: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#e5e4de]">
+                <button
+                  type="button"
+                  onClick={() => setIsAddEditOpen(false)}
+                  className="px-4 py-2 border border-[#e5e4de] rounded text-[#75736d] hover:bg-[#f6f6f4] transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white rounded font-semibold transition-colors"
+                >
+                  {submitting ? 'Saving...' : 'Save Part Record'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Adjust Stock Movement (Stock In / Stock Out) */}
+      {isMovementModalOpen && movementPart && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg shadow-2xl border border-[#262523] w-full max-w-md my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#141413] text-white">
+              <div className="flex items-center gap-2">
+                <Layers size={17} className="text-[#c81e1e]" />
+                <h2 className="text-sm font-semibold tracking-wide">
+                  Adjust Stock: {movementPart.partName || movementPart.name}
+                </h2>
+              </div>
+              <button 
+                onClick={() => setIsMovementModalOpen(false)}
+                className="text-[#8a8882] hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveMovement} className="p-5 space-y-4 text-xs">
+              {error && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md">
+                  {error}
+                </div>
+              )}
+
+              <div className="p-3 bg-[#f6f6f4] rounded border border-[#e5e4de] flex items-center justify-between">
+                <span className="text-[#75736d]">Current Physical Stock:</span>
+                <span className="font-bold text-sm text-[#141413]">
+                  {Number(movementPart.quantity !== undefined ? movementPart.quantity : (movementPart.stock || 0))} units
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Movement Type *</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setMovementForm({ ...movementForm, type: 'IN', reason: 'Stock Inward Purchase' })}
+                    className={`py-2 px-3 rounded font-semibold border flex items-center justify-center gap-1.5 ${
+                      movementForm.type === 'IN' 
+                        ? 'bg-emerald-600 text-white border-emerald-600' 
+                        : 'bg-[#f6f6f4] text-[#75736d] border-[#e5e4de]'
+                    }`}
+                  >
+                    <ArrowDownLeft size={14} />
+                    <span>Stock IN (+)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMovementForm({ ...movementForm, type: 'OUT', reason: 'Fitted to Vehicle' })}
+                    className={`py-2 px-3 rounded font-semibold border flex items-center justify-center gap-1.5 ${
+                      movementForm.type === 'OUT' 
+                        ? 'bg-[#c81e1e] text-white border-[#c81e1e]' 
+                        : 'bg-[#f6f6f4] text-[#75736d] border-[#e5e4de]'
+                    }`}
+                  >
+                    <ArrowUpRight size={14} />
+                    <span>Stock OUT (-)</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Quantity *</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={movementForm.quantity}
+                  onChange={(e) => setMovementForm({ ...movementForm, quantity: Number(e.target.value) })}
+                  className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded font-bold text-sm focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Reason / Reference</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Inward consignment from Supplier, or fitted for repair"
+                  value={movementForm.reason}
+                  onChange={(e) => setMovementForm({ ...movementForm, reason: e.target.value })}
+                  className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                />
+              </div>
+
+              {movementForm.type === 'OUT' && (
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Vehicle Reg No. (Vehicle Usage Link)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. CG-04-MB-1234"
+                    value={movementForm.vehicleRegNo}
+                    onChange={(e) => setMovementForm({ ...movementForm, vehicleRegNo: e.target.value.toUpperCase() })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded font-mono font-bold text-[#c81e1e] focus:outline-none"
+                  />
+                  <p className="text-[0.68rem] text-[#8a8882] mt-1">Linking registration will auto-update vehicle refurbishment costs.</p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#e5e4de]">
+                <button
+                  type="button"
+                  onClick={() => setIsMovementModalOpen(false)}
+                  className="px-4 py-2 border border-[#e5e4de] rounded text-[#75736d] hover:bg-[#f6f6f4] transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 bg-[#141413] hover:bg-[#262523] text-white rounded font-semibold transition-colors"
+                >
+                  {submitting ? 'Recording...' : 'Confirm Movement'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Movement History / Audit Trail Modal */}
+      {isHistoryOpen && historyPart && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg shadow-2xl border border-[#262523] w-full max-w-xl my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#141413] text-white">
+              <div className="flex items-center gap-2">
+                <History size={17} className="text-[#c81e1e]" />
+                <h2 className="text-sm font-semibold tracking-wide">
+                  Stock Movements: {historyPart.partName || historyPart.name} ({historyPart.sku})
+                </h2>
+              </div>
+              <button 
+                onClick={() => setIsHistoryOpen(false)}
+                className="text-[#8a8882] hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+              <div className="flex items-center justify-between p-3 bg-[#f6f6f4] rounded border border-[#e5e4de]">
+                <div>
+                  <div className="font-bold text-[#141413]">{historyPart.partName || historyPart.name}</div>
+                  <div className="text-[0.68rem] text-[#8a8882]">{historyPart.category} · {historyPart.supplier}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold text-[#141413]">
+                    {Number(historyPart.quantity !== undefined ? historyPart.quantity : (historyPart.stock || 0))} units
+                  </div>
+                  <div className="text-[0.68rem] text-emerald-700 font-semibold">Active Inventory</div>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="font-bold text-[#141413] uppercase tracking-wider text-[0.72rem] mb-2">
+                  Stock Movement Log
+                </h3>
+
+                {historyPart.stockMovements?.length > 0 ? (
+                  <div className="space-y-2">
+                    {historyPart.stockMovements.map((m, idx) => (
+                      <div key={idx} className="p-2.5 bg-white border border-[#e5e4de] rounded flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className={`px-2 py-0.5 rounded text-[0.68rem] font-bold ${
+                            m.type === 'IN' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                          }`}>
+                            {m.type === 'IN' ? '+ Stock IN' : '- Stock OUT'}
+                          </span>
+                          <div>
+                            <div className="font-medium text-[#141413]">{m.reason}</div>
+                            {m.vehicleRegNo && (
+                              <div className="text-[0.68rem] font-mono text-[#c81e1e] font-bold">
+                                Fitted to: {m.vehicleRegNo}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-bold text-[#141413]">{m.quantity} units</div>
+                          <div className="text-[0.68rem] text-[#8a8882]">
+                            {m.date ? new Date(m.date).toLocaleDateString('en-IN') : ''}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-4 bg-[#faf9f6] border border-[#e5e4de] rounded text-[#8a8882] text-center">
+                    No individual stock movements recorded yet. Opening balance: {historyPart.quantity || 0} units.
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsHistoryOpen(false)}
+                  className="px-4 py-1.5 bg-[#141413] text-white rounded font-medium hover:bg-[#262523] transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

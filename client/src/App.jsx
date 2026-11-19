@@ -15,6 +15,9 @@ import Login from './pages/Login';
 
 import PDI from './pages/PDI';
 import TradeIns from './pages/TradeIns';
+import Purchases from './pages/Purchases';
+import OwnershipTransfer from './pages/OwnershipTransfer';
+import RTOManagement from './pages/RTOManagement';
 import FinanceApps from './pages/FinanceApps';
 import Appointments from './pages/Appointments';
 import Vendors from './pages/Vendors';
@@ -1199,14 +1202,22 @@ export default function App() {
                 />
               )}
 
-              {/* 7. Purchases & Trade-Ins */}
-              {(activeTab === 'tradeins' || activeTab === 'vehicle-purchase') && (
-                <TradeIns 
-                  tradeIns={tradeIns}
-                  sales={sales}
-                  onAddTradeIn={handleAddTradeIn}
-                  onUpdateTradeIn={handleUpdateTradeIn}
+              {/* 7. Vehicle Purchases & Inward */}
+              {(activeTab === 'purchases' || activeTab === 'tradeins' || activeTab === 'vehicle-purchase') && (
+                <Purchases 
+                  onSelectVehicleForSale={handleSelectVehicleForSale}
+                  onOpenInvoice={handleOpenInvoice}
                 />
+              )}
+
+              {/* Ownership Transfer Management */}
+              {(activeTab === 'transfers' || activeTab === 'ownership-transfers') && (
+                <OwnershipTransfer />
+              )}
+
+              {/* RTO Management */}
+              {(activeTab === 'rto' || activeTab === 'rto-management') && (
+                <RTOManagement />
               )}
 
               {/* 8. EMI Calculator */}

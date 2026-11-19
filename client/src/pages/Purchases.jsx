@@ -1,0 +1,621 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  ShoppingBag, Plus, Search, Filter, Eye, Edit, Trash2, 
+  FileText, CheckCircle2, Clock, AlertTriangle, ArrowUpRight, 
+  Car, Wrench, Shield, ChevronRight, X
+} from 'lucide-react';
+import { api } from '../api';
+
+export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
+  const [purchases, setPurchases] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedPurchase, setSelectedPurchase] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  // Form State
+  const [formData, setFormData] = useState({
+    sellerName: '',
+    sellerPhone: '',
+    sellerAddress: 'Raipur',
+    vehicleName: '',
+    registrationNumber: '',
+    make: 'Hero',
+    model: '',
+    variant: '',
+    year: new Date().getFullYear(),
+    fuel: 'Petrol',
+    odometer_km: 0,
+    vin: '',
+    chassisNo: '',
+    engineNo: '',
+    purchaseDate: new Date().toISOString().substring(0, 10),
+    purchasePrice: 0,
+    amountPaid: 0,
+    paymentMode: 'Cash',
+    requiredRepairs: '',
+    requiredSpareParts: '',
+    estimatedRepairCost: 0,
+    actualRepairCost: 0,
+    documentsReceived: 'RC Smart Card, Form 29, Form 30',
+    documentsPending: 'None',
+    remarks: ''
+  });
+
+  const fetchPurchases = async () => {
+    try {
+      setLoading(true);
+      const res = await api.getPurchases();
+      // Handle both { data: [...] } and direct array
+      const list = res?.data || (Array.isArray(res) ? res : []);
+      setPurchases(list);
+    } catch (err) {
+      console.error('Failed to load purchases:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPurchases();
+  }, []);
+
+  const filteredPurchases = useMemo(() => {
+    return purchases.filter(p => {
+      const q = search.toLowerCase();
+      const matchesSearch = !q || 
+        (p.registrationNumber || p.registration_no || '').toLowerCase().includes(q) ||
+        (p.sellerName || p.seller_name || '').toLowerCase().includes(q) ||
+        (p.vehicleName || p.model || '').toLowerCase().includes(q) ||
+        (p.purchaseId || '').toLowerCase().includes(q);
+
+      const matchesStatus = statusFilter === 'ALL' || p.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [purchases, search, statusFilter]);
+
+  // Landed Cost Preview in Modal
+  const calculatedTotal = Number(formData.purchasePrice || 0) + 
+    Number(formData.actualRepairCost || formData.estimatedRepairCost || 0);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.sellerName || !formData.registrationNumber || !formData.model) {
+      setError('Please fill in Seller Name, Registration Number, and Vehicle Model.');
+      return;
+    }
+    setError('');
+    setSubmitting(true);
+    try {
+      if (selectedPurchase && selectedPurchase._id) {
+        await api.updatePurchase(selectedPurchase._id, formData);
+      } else {
+        await api.createPurchase(formData);
+      }
+      setIsModalOpen(false);
+      setSelectedPurchase(null);
+      await fetchPurchases();
+    } catch (err) {
+      setError(err.message || 'Failed to save purchase record');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEdit = (p) => {
+    setSelectedPurchase(p);
+    setFormData({
+      sellerName: p.sellerName || p.seller_name || '',
+      sellerPhone: p.sellerPhone || p.seller_phone || '',
+      sellerAddress: p.sellerAddress || 'Raipur',
+      vehicleName: p.vehicleName || `${p.make || ''} ${p.model || ''}`,
+      registrationNumber: p.registrationNumber || p.registration_no || '',
+      make: p.make || 'Hero',
+      model: p.model || '',
+      variant: p.variant || '',
+      year: p.year || new Date().getFullYear(),
+      fuel: p.fuel || 'Petrol',
+      odometer_km: p.odometer_km || 0,
+      vin: p.vin || '',
+      chassisNo: p.chassisNo || '',
+      engineNo: p.engineNo || '',
+      purchaseDate: p.purchaseDate ? new Date(p.purchaseDate).toISOString().substring(0, 10) : new Date().toISOString().substring(0, 10),
+      purchasePrice: p.purchasePrice || p.purchase_cost || 0,
+      amountPaid: p.amountPaid || p.amount_paid || 0,
+      paymentMode: p.paymentMode || 'Cash',
+      requiredRepairs: p.requiredRepairs || '',
+      requiredSpareParts: p.requiredSpareParts || '',
+      estimatedRepairCost: p.estimatedRepairCost || 0,
+      actualRepairCost: p.actualRepairCost || 0,
+      documentsReceived: p.documentsReceived || p.documents_received || 'RC Smart Card, Form 29, Form 30',
+      documentsPending: p.documentsPending || 'None',
+      remarks: p.remarks || ''
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Are you sure you want to delete this purchase record?')) {
+      try {
+        await api.deletePurchase(id);
+        await fetchPurchases();
+      } catch (err) {
+        alert(err.message || 'Failed to delete');
+      }
+    }
+  };
+
+  // Metrics
+  const totalPurchases = purchases.length;
+  const totalCapitalSpent = purchases.reduce((sum, p) => sum + Number(p.totalCost || p.purchasePrice || p.purchase_cost || 0), 0);
+  const totalRepairsInvested = purchases.reduce((sum, p) => sum + Number(p.actualRepairCost || p.estimatedRepairCost || 0), 0);
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#262523]">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8a8882]">
+            <span>Vehicle Operations</span>
+            <ChevronRight size={12} />
+            <span className="text-[#c81e1e]">Procurement Desk</span>
+          </div>
+          <h1 className="text-2xl font-semibold text-[#141413] tracking-tight mt-1">
+            Vehicle Purchase Management
+          </h1>
+          <p className="text-xs text-[#75736d] mt-0.5">
+            Record inward vehicle acquisition from sellers, track repair costs, calculate total landed capital, and manage RTO handover documents.
+          </p>
+        </div>
+
+        <button
+          onClick={() => {
+            setSelectedPurchase(null);
+            setFormData({
+              sellerName: '',
+              sellerPhone: '',
+              sellerAddress: 'Raipur',
+              vehicleName: '',
+              registrationNumber: '',
+              make: 'Hero',
+              model: '',
+              variant: '',
+              year: new Date().getFullYear(),
+              fuel: 'Petrol',
+              odometer_km: 0,
+              vin: '',
+              chassisNo: '',
+              engineNo: '',
+              purchaseDate: new Date().toISOString().substring(0, 10),
+              purchasePrice: 0,
+              amountPaid: 0,
+              paymentMode: 'Cash',
+              requiredRepairs: '',
+              requiredSpareParts: '',
+              estimatedRepairCost: 0,
+              actualRepairCost: 0,
+              documentsReceived: 'RC Smart Card, Form 29, Form 30',
+              documentsPending: 'None',
+              remarks: ''
+            });
+            setIsModalOpen(true);
+          }}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-semibold rounded-md shadow-sm transition-colors"
+        >
+          <Plus size={15} />
+          <span>+ Inward Vehicle Purchase</span>
+        </button>
+      </div>
+
+      {/* Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#75736d]">Total Purchases Inward</span>
+            <span className="p-1.5 rounded-md bg-[#f6f6f4] text-[#141413]"><Car size={16} /></span>
+          </div>
+          <div className="text-2xl font-bold text-[#141413] mt-2">{totalPurchases}</div>
+          <div className="text-[0.72rem] text-[#8a8882] mt-1">Acquired from direct sellers</div>
+        </div>
+
+        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#75736d]">Total Landed Capital</span>
+            <span className="p-1.5 rounded-md bg-red-50 text-[#c81e1e]"><ShoppingBag size={16} /></span>
+          </div>
+          <div className="text-2xl font-bold text-[#141413] mt-2">
+            ₹{totalCapitalSpent.toLocaleString('en-IN')}
+          </div>
+          <div className="text-[0.72rem] text-[#8a8882] mt-1">Purchase price + repair investment</div>
+        </div>
+
+        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#75736d]">Refurbishment & Spares</span>
+            <span className="p-1.5 rounded-md bg-amber-50 text-amber-700"><Wrench size={16} /></span>
+          </div>
+          <div className="text-2xl font-bold text-[#141413] mt-2">
+            ₹{totalRepairsInvested.toLocaleString('en-IN')}
+          </div>
+          <div className="text-[0.72rem] text-[#8a8882] mt-1">Total invested in maintenance</div>
+        </div>
+      </div>
+
+      {/* Filters Bar */}
+      <div className="bg-white border border-[#e5e4de] rounded-lg p-3 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+          <input
+            type="text"
+            placeholder="Search by Reg No, Seller, Model, ID..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md focus:outline-none focus:border-[#c81e1e]"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <span className="text-xs text-[#75736d] whitespace-nowrap">Filter Status:</span>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md px-2.5 py-1.5 focus:outline-none"
+          >
+            <option value="ALL">All Purchases</option>
+            <option value="Completed">Completed</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Pending">Pending Payment</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Purchases Data Table */}
+      <div className="bg-white border border-[#e5e4de] rounded-lg shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-[#f6f6f4] border-b border-[#e5e4de] text-[#75736d] uppercase font-semibold">
+                <th className="py-3 px-3.5">Purchase Ref</th>
+                <th className="py-3 px-3.5">Vehicle Details</th>
+                <th className="py-3 px-3.5">Seller Information</th>
+                <th className="py-3 px-3.5">Acquisition Date</th>
+                <th className="py-3 px-3.5 text-right">Purchase Price</th>
+                <th className="py-3 px-3.5 text-right">Repair Cost</th>
+                <th className="py-3 px-3.5 text-right font-bold text-[#141413]">Total Landed Cost</th>
+                <th className="py-3 px-3.5 text-center">Docs Status</th>
+                <th className="py-3 px-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e5e4de]">
+              {loading ? (
+                <tr>
+                  <td colSpan="9" className="text-center py-8 text-[#8a8882]">
+                    Loading purchase records from MongoDB Atlas...
+                  </td>
+                </tr>
+              ) : filteredPurchases.length === 0 ? (
+                <tr>
+                  <td colSpan="9" className="text-center py-8 text-[#8a8882]">
+                    No purchase records found. Click "+ Inward Vehicle Purchase" to record your first vehicle.
+                  </td>
+                </tr>
+              ) : (
+                filteredPurchases.map(p => {
+                  const regNo = p.registrationNumber || p.registration_no || 'Pending';
+                  const basePrice = Number(p.purchasePrice || p.purchase_cost || 0);
+                  const repCost = Number(p.actualRepairCost || p.estimatedRepairCost || 0);
+                  const total = Number(p.totalCost || (basePrice + repCost));
+
+                  return (
+                    <tr key={p._id || p.purchaseId} className="hover:bg-[#faf9f6] transition-colors">
+                      <td className="py-3 px-3.5 font-semibold text-[#141413]">
+                        <div>{p.purchaseId || 'PUR-REF'}</div>
+                        <div className="text-[0.68rem] text-[#8a8882]">{p.vehicleId || 'MDA-VEH'}</div>
+                      </td>
+                      <td className="py-3 px-3.5">
+                        <div className="font-semibold text-[#141413]">{p.vehicleName || `${p.make || ''} ${p.model || ''}`}</div>
+                        <div className="text-[0.72rem] font-mono text-[#c81e1e] font-semibold">{regNo}</div>
+                      </td>
+                      <td className="py-3 px-3.5">
+                        <div className="text-[#141413] font-medium">{p.sellerName || p.seller_name || 'Individual Seller'}</div>
+                        <div className="text-[0.68rem] text-[#75736d]">{p.sellerPhone || p.seller_phone || 'N/A'}</div>
+                      </td>
+                      <td className="py-3 px-3.5 text-[#75736d]">
+                        {p.purchaseDate ? new Date(p.purchaseDate).toLocaleDateString('en-IN') : 'N/A'}
+                      </td>
+                      <td className="py-3 px-3.5 text-right font-medium text-[#141413]">
+                        ₹{basePrice.toLocaleString('en-IN')}
+                      </td>
+                      <td className="py-3 px-3.5 text-right text-amber-700 font-medium">
+                        ₹{repCost.toLocaleString('en-IN')}
+                      </td>
+                      <td className="py-3 px-3.5 text-right font-bold text-[#141413] bg-[#faf9f6]">
+                        ₹{total.toLocaleString('en-IN')}
+                      </td>
+                      <td className="py-3 px-3.5 text-center">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold ${
+                          (p.documentsPending === 'None' || !p.documentsPending) 
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}>
+                          {(p.documentsPending === 'None' || !p.documentsPending) ? 'Docs Complete' : 'Docs Pending'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleEdit(p)}
+                            title="Edit Purchase & Cost"
+                            className="p-1 rounded bg-[#f6f6f4] hover:bg-[#e5e4de] text-[#141413] transition-colors"
+                          >
+                            <Edit size={13} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(p._id || p.purchaseId)}
+                            title="Delete Record"
+                            className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal for Creating / Editing Purchase */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg shadow-2xl border border-[#262523] w-full max-w-2xl my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#141413] text-white">
+              <div className="flex items-center gap-2">
+                <ShoppingBag size={17} className="text-[#c81e1e]" />
+                <h2 className="text-sm font-semibold tracking-wide">
+                  {selectedPurchase ? 'Edit Vehicle Purchase Record' : 'Record New Vehicle Inward & Purchase'}
+                </h2>
+              </div>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="text-[#8a8882] hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+              {error && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md">
+                  {error}
+                </div>
+              )}
+
+              {/* Section 1: Seller Details */}
+              <div className="bg-[#f6f6f4] p-3 rounded-md border border-[#e5e4de] space-y-3">
+                <div className="font-semibold text-[#141413] text-[0.8rem] flex items-center gap-1.5">
+                  <span>1. Seller Information</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Seller Full Name *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Rameshwar Sahu"
+                      value={formData.sellerName}
+                      onChange={(e) => setFormData({ ...formData, sellerName: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none focus:border-[#c81e1e]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Mobile Number</label>
+                    <input
+                      type="tel"
+                      placeholder="e.g. 9827100000"
+                      value={formData.sellerPhone}
+                      onChange={(e) => setFormData({ ...formData, sellerPhone: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none focus:border-[#c81e1e]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Address / City</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Raipur, CG"
+                      value={formData.sellerAddress}
+                      onChange={(e) => setFormData({ ...formData, sellerAddress: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none focus:border-[#c81e1e]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 2: Vehicle Specs */}
+              <div className="bg-[#f6f6f4] p-3 rounded-md border border-[#e5e4de] space-y-3">
+                <div className="font-semibold text-[#141413] text-[0.8rem]">2. Vehicle Identity & Specifications</div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Registration No. *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. CG-04-MB-1234"
+                      value={formData.registrationNumber}
+                      onChange={(e) => setFormData({ ...formData, registrationNumber: e.target.value.toUpperCase() })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded font-mono font-semibold text-[#c81e1e] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Make / Brand *</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Hero, Honda, Bajaj, Maruti"
+                      value={formData.make}
+                      onChange={(e) => setFormData({ ...formData, make: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Model & Variant *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Splendor Plus i3S"
+                      value={formData.model}
+                      onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Manufacturing Year</label>
+                    <input
+                      type="number"
+                      value={formData.year}
+                      onChange={(e) => setFormData({ ...formData, year: Number(e.target.value) })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Odometer Reading (KM)</label>
+                    <input
+                      type="number"
+                      value={formData.odometer_km}
+                      onChange={(e) => setFormData({ ...formData, odometer_km: Number(e.target.value) })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Chassis / Engine No</label>
+                    <input
+                      type="text"
+                      placeholder="Optional"
+                      value={formData.chassisNo}
+                      onChange={(e) => setFormData({ ...formData, chassisNo: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 3: Costing & Repairs */}
+              <div className="bg-[#f6f6f4] p-3 rounded-md border border-[#e5e4de] space-y-3">
+                <div className="font-semibold text-[#141413] text-[0.8rem]">3. Costing & Landed Price Calculation</div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Purchase Buying Price (₹) *</label>
+                    <input
+                      type="number"
+                      required
+                      value={formData.purchasePrice}
+                      onChange={(e) => setFormData({ ...formData, purchasePrice: Number(e.target.value) })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded font-semibold focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Estimated Repairs (₹)</label>
+                    <input
+                      type="number"
+                      value={formData.estimatedRepairCost}
+                      onChange={(e) => setFormData({ ...formData, estimatedRepairCost: Number(e.target.value) })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Actual Incurred Repairs (₹)</label>
+                    <input
+                      type="number"
+                      value={formData.actualRepairCost}
+                      onChange={(e) => setFormData({ ...formData, actualRepairCost: Number(e.target.value) })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Required Repairs</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Brake pad, Carburetor cleaning, Paint touch-up"
+                      value={formData.requiredRepairs}
+                      onChange={(e) => setFormData({ ...formData, requiredRepairs: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Required Spare Parts</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Brake Shoes, Engine Oil 10W-30"
+                      value={formData.requiredSpareParts}
+                      onChange={(e) => setFormData({ ...formData, requiredSpareParts: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Auto Calculated Landed Cost Badge */}
+                <div className="p-3 bg-white rounded border border-[#e5e4de] flex items-center justify-between">
+                  <span className="font-semibold text-[#141413]">Total Dealership Landed Cost:</span>
+                  <span className="text-sm font-bold text-[#c81e1e]">₹{calculatedTotal.toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+
+              {/* Section 4: Document Checklist */}
+              <div className="bg-[#f6f6f4] p-3 rounded-md border border-[#e5e4de] space-y-3">
+                <div className="font-semibold text-[#141413] text-[0.8rem]">4. RTO Documents Handover Checklist</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Documents Received</label>
+                    <input
+                      type="text"
+                      value={formData.documentsReceived}
+                      onChange={(e) => setFormData({ ...formData, documentsReceived: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Documents Pending</label>
+                    <input
+                      type="text"
+                      value={formData.documentsPending}
+                      onChange={(e) => setFormData({ ...formData, documentsPending: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#e5e4de]">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 border border-[#e5e4de] rounded text-[#75736d] hover:bg-[#f6f6f4] transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white rounded font-semibold transition-colors"
+                >
+                  {submitting ? 'Saving...' : (selectedPurchase ? 'Update Purchase' : 'Save & Inward Vehicle')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

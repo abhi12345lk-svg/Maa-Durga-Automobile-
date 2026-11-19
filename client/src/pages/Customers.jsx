@@ -1,252 +1,566 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  Users, 
-  Plus, 
-  Search, 
-  Phone, 
-  Mail, 
-  MapPin, 
-  Car, 
-  Edit2, 
-  Trash2, 
-  CalendarClock,
-  Calculator,
-  History
+  Users, UserCheck, ShoppingBag, Plus, Search, Filter, 
+  Phone, MapPin, FileText, Edit, Trash2, Eye, ChevronRight, 
+  X, Car, Clock, CheckCircle2, Building
 } from 'lucide-react';
+import { api } from '../api';
 
-export default function Customers({ 
-  customers = [], 
-  onAddCustomer, 
-  onEditCustomer, 
-  onDeleteCustomer,
-  onBookTestDrive,
-  onNewEstimate,
-  onViewHistory
-}) {
+export default function Customers({ onViewHistory }) {
+  const [activePartyTab, setActivePartyTab] = useState('CUSTOMERS'); // 'CUSTOMERS' or 'SELLERS'
+  const [parties, setParties] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedParty, setSelectedParty] = useState(null);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [historyData, setHistoryData] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const filtered = customers.filter(c => {
-    const matchSearch = 
-      `${c.name} ${c.email} ${c.phone} ${c.interestedVehicle || ''}`
-        .toLowerCase()
-        .includes(search.toLowerCase());
-    const matchStatus = statusFilter === 'All' || c.status === statusFilter;
-    return matchSearch && matchStatus;
+  const [formData, setFormData] = useState({
+    name: '',
+    mobile: '',
+    alternateNumber: '',
+    address: '',
+    city: 'Raipur',
+    state: 'Chhattisgarh',
+    pincode: '492001',
+    partyType: 'CUSTOMER',
+    remarks: ''
   });
 
-  const getStatusBadge = (status) => {
-    if (status === 'VIP') return 'badge badge-vip';
-    if (status === 'Active Buyer') return 'badge badge-available';
-    if (status === 'Hot Lead') return 'badge badge-blue';
-    return 'badge badge-purple';
+  const fetchParties = async () => {
+    try {
+      setLoading(true);
+      const res = await api.getCustomers();
+      const list = res?.data || (Array.isArray(res) ? res : []);
+      setParties(list);
+    } catch (err) {
+      console.error('Failed to load customers/sellers:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
+  useEffect(() => {
+    fetchParties();
+  }, []);
+
+  const filteredParties = useMemo(() => {
+    return parties.filter(p => {
+      const isSeller = p.partyType === 'SELLER' || p.partyType === 'BOTH';
+      const isCustomer = p.partyType === 'CUSTOMER' || p.partyType === 'BOTH' || !p.partyType;
+      
+      const tabMatch = activePartyTab === 'SELLERS' ? isSeller : isCustomer;
+      const q = search.toLowerCase();
+      const searchMatch = !q ||
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.mobile || p.phone || '').toLowerCase().includes(q) ||
+        (p.alternateNumber || '').toLowerCase().includes(q) ||
+        (p.city || '').toLowerCase().includes(q) ||
+        (p.customerId || '').toLowerCase().includes(q);
+
+      return tabMatch && searchMatch;
+    });
+  }, [parties, activePartyTab, search]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.name || !formData.mobile) {
+      setError('Please provide Name and Mobile Number.');
+      return;
+    }
+    setError('');
+    setSubmitting(true);
+    try {
+      if (selectedParty && selectedParty._id) {
+        await api.updateCustomer(selectedParty._id, formData);
+      } else {
+        await api.createCustomer({
+          ...formData,
+          partyType: activePartyTab === 'SELLERS' ? 'SELLER' : 'CUSTOMER'
+        });
+      }
+      setIsModalOpen(false);
+      setSelectedParty(null);
+      await fetchParties();
+    } catch (err) {
+      setError(err.message || 'Failed to save party record');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEdit = (p) => {
+    setSelectedParty(p);
+    setFormData({
+      name: p.name || '',
+      mobile: p.mobile || p.phone || '',
+      alternateNumber: p.alternateNumber || '',
+      address: p.address || '',
+      city: p.city || 'Raipur',
+      state: p.state || 'Chhattisgarh',
+      pincode: p.pincode || '492001',
+      partyType: p.partyType || (activePartyTab === 'SELLERS' ? 'SELLER' : 'CUSTOMER'),
+      remarks: p.remarks || p.notes || ''
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Delete this stakeholder profile?')) {
+      try {
+        await api.deleteCustomer(id);
+        await fetchParties();
+      } catch (err) {
+        alert(err.message || 'Failed to delete');
+      }
+    }
+  };
+
+  const handleViewHistory = async (party) => {
+    try {
+      const fullProfile = await api.get(`/customers/${party._id || party.customerId}`);
+      setHistoryData(fullProfile);
+      setIsHistoryOpen(true);
+    } catch {
+      setHistoryData(party);
+      setIsHistoryOpen(true);
+    }
+  };
+
+  const customersCount = parties.filter(p => p.partyType === 'CUSTOMER' || p.partyType === 'BOTH' || !p.partyType).length;
+  const sellersCount = parties.filter(p => p.partyType === 'SELLER' || p.partyType === 'BOTH').length;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Search and Action Bar */}
-      <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px' }}>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
-            <div style={{ position: 'relative', flex: '1 1 160px', minWidth: '140px' }}>
-              <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-              <input
-                type="text"
-                placeholder="Search customers..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="form-input"
-                style={{ paddingLeft: '32px', height: '36px', fontSize: '0.85rem' }}
-              />
-            </div>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="form-select"
-              style={{ flex: '0 1 150px', minWidth: '120px', height: '36px', fontSize: '0.85rem' }}
-            >
-              <option value="All">All Customers</option>
-              <option value="VIP">VIP</option>
-              <option value="Active Buyer">Active Buyer</option>
-              <option value="Hot Lead">Hot Lead</option>
-              <option value="Warm Lead">Warm Lead</option>
-            </select>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#262523]">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8a8882]">
+            <span>CRM & Stakeholders</span>
+            <ChevronRight size={12} />
+            <span className="text-[#c81e1e]">Directory</span>
           </div>
+          <h1 className="text-2xl font-semibold text-[#141413] tracking-tight mt-1">
+            Customer & Seller Management
+          </h1>
+          <p className="text-xs text-[#75736d] mt-0.5">
+            Maintain reusable profiles for Vehicle Buyers (Customers) and Vehicle Providers (Sellers) with vehicle transaction histories.
+          </p>
+        </div>
 
-          <button onClick={onAddCustomer} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ height: '36px', fontSize: '0.85rem', flexShrink: 0 }}>
-            <Plus size={15} />
-            <span>Add Customer</span>
-          </button>
+        <button
+          onClick={() => {
+            setSelectedParty(null);
+            setFormData({
+              name: '',
+              mobile: '',
+              alternateNumber: '',
+              address: '',
+              city: 'Raipur',
+              state: 'Chhattisgarh',
+              pincode: '492001',
+              partyType: activePartyTab === 'SELLERS' ? 'SELLER' : 'CUSTOMER',
+              remarks: ''
+            });
+            setIsModalOpen(true);
+          }}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-semibold rounded-md shadow-sm transition-colors"
+        >
+          <Plus size={15} />
+          <span>{activePartyTab === 'SELLERS' ? '+ Add New Seller' : '+ Add New Customer'}</span>
+        </button>
+      </div>
+
+      {/* Tabs Switcher: Customers vs Sellers */}
+      <div className="flex items-center gap-3 border-b border-[#e5e4de] pb-1">
+        <button
+          onClick={() => setActivePartyTab('CUSTOMERS')}
+          className={`pb-2 px-3 text-xs font-semibold transition-colors relative flex items-center gap-2 ${
+            activePartyTab === 'CUSTOMERS'
+              ? 'text-[#c81e1e] border-b-2 border-[#c81e1e]'
+              : 'text-[#75736d] hover:text-[#141413]'
+          }`}
+        >
+          <UserCheck size={15} />
+          <span>Customers (Buyers)</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[0.68rem] bg-[#f6f6f4] text-[#141413] font-bold">
+            {customersCount}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActivePartyTab('SELLERS')}
+          className={`pb-2 px-3 text-xs font-semibold transition-colors relative flex items-center gap-2 ${
+            activePartyTab === 'SELLERS'
+              ? 'text-[#c81e1e] border-b-2 border-[#c81e1e]'
+              : 'text-[#75736d] hover:text-[#141413]'
+          }`}
+        >
+          <ShoppingBag size={15} />
+          <span>Vehicle Sellers (Suppliers)</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[0.68rem] bg-[#f6f6f4] text-[#141413] font-bold">
+            {sellersCount}
+          </span>
+        </button>
+      </div>
+
+      {/* Search and Filters */}
+      <div className="bg-white border border-[#e5e4de] rounded-lg p-3 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+          <input
+            type="text"
+            placeholder={`Search ${activePartyTab === 'SELLERS' ? 'sellers' : 'customers'} by name, mobile, city...`}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md focus:outline-none focus:border-[#c81e1e]"
+          />
+        </div>
+
+        <div className="text-xs text-[#75736d]">
+          Showing {filteredParties.length} {activePartyTab === 'SELLERS' ? 'registered sellers' : 'registered customers'}
         </div>
       </div>
 
-      {/* Customer Cards Grid */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))',
-        gap: '20px'
-      }}>
-        {filtered.map((customer) => (
-          <div 
-            key={customer.id} 
-            className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden"
-            style={{
-              padding: '20px',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
-          >
-            {/* Top row */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '50%',
-                  background: '#eff6ff',
-                  border: '1px solid #bfdbfe',
-                  color: '#2563eb',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: '1rem'
-                }}>
-                  {customer.name.charAt(0)}
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#0f172a' }}>
-                    {customer.name}
-                  </h3>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#64748b', fontSize: '0.75rem', marginTop: '1px' }}>
-                    <MapPin size={12} />
-                    <span>{customer.city || 'Verified Location'}</span>
-                  </div>
-                </div>
-              </div>
+      {/* Data Table */}
+      <div className="bg-white border border-[#e5e4de] rounded-lg shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-[#f6f6f4] border-b border-[#e5e4de] text-[#75736d] uppercase font-semibold">
+                <th className="py-3 px-3.5">ID / Code</th>
+                <th className="py-3 px-3.5">Full Name</th>
+                <th className="py-3 px-3.5">Primary Mobile</th>
+                <th className="py-3 px-3.5">Alternate Mobile</th>
+                <th className="py-3 px-3.5">Address & City</th>
+                <th className="py-3 px-3.5">Category</th>
+                <th className="py-3 px-3.5">Remarks / KYC</th>
+                <th className="py-3 px-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e5e4de]">
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="text-center py-8 text-[#8a8882]">
+                    Loading directory from MongoDB Atlas...
+                  </td>
+                </tr>
+              ) : filteredParties.length === 0 ? (
+                <tr>
+                  <td colSpan="8" className="text-center py-8 text-[#8a8882]">
+                    No {activePartyTab === 'SELLERS' ? 'sellers' : 'customers'} found. Click "+ Add" to create a profile.
+                  </td>
+                </tr>
+              ) : (
+                filteredParties.map(p => {
+                  const partyType = p.partyType || 'CUSTOMER';
+                  return (
+                    <tr key={p._id || p.customerId} className="hover:bg-[#faf9f6] transition-colors">
+                      <td className="py-3 px-3.5 font-semibold text-[#141413]">
+                        {p.customerId || 'MDA-ID'}
+                      </td>
+                      <td className="py-3 px-3.5">
+                        <div className="font-semibold text-[#141413]">{p.name}</div>
+                        <div className="text-[0.68rem] text-[#8a8882]">{p.email || ''}</div>
+                      </td>
+                      <td className="py-3 px-3.5 font-mono text-[#141413] font-medium">
+                        {p.mobile || p.phone || 'N/A'}
+                      </td>
+                      <td className="py-3 px-3.5 font-mono text-[#75736d]">
+                        {p.alternateNumber || 'None'}
+                      </td>
+                      <td className="py-3 px-3.5 text-[#75736d]">
+                        <div>{p.address || 'Raipur'}</div>
+                        <div className="text-[0.68rem] text-[#8a8882]">{p.city || 'Raipur'}, {p.state || 'Chhattisgarh'}</div>
+                      </td>
+                      <td className="py-3 px-3.5">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold border ${
+                          partyType === 'SELLER' 
+                            ? 'bg-amber-50 text-amber-700 border-amber-200' 
+                            : partyType === 'BOTH'
+                            ? 'bg-purple-50 text-purple-700 border-purple-200'
+                            : 'bg-blue-50 text-blue-700 border-blue-200'
+                        }`}>
+                          {partyType === 'BOTH' ? 'Buyer & Seller' : (partyType === 'SELLER' ? 'Vehicle Seller' : 'Customer (Buyer)')}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3.5 text-[#75736d] max-w-xs truncate">
+                        {p.remarks || p.notes || 'KYC Verified'}
+                      </td>
+                      <td className="py-3 px-3.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleViewHistory(p)}
+                            title="View Vehicle History"
+                            className="p-1 rounded bg-[#f6f6f4] hover:bg-red-50 hover:text-[#c81e1e] text-[#141413] transition-colors"
+                          >
+                            <Eye size={13} />
+                          </button>
+                          <button
+                            onClick={() => handleEdit(p)}
+                            title="Edit Profile"
+                            className="p-1 rounded bg-[#f6f6f4] hover:bg-[#e5e4de] text-[#141413] transition-colors"
+                          >
+                            <Edit size={13} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(p._id || p.customerId)}
+                            title="Delete Profile"
+                            className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-              <span className={getStatusBadge(customer.status)}>
-                {customer.status}
-              </span>
+      {/* Profile Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg shadow-2xl border border-[#262523] w-full max-w-lg my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#141413] text-white">
+              <div className="flex items-center gap-2">
+                <Users size={17} className="text-[#c81e1e]" />
+                <h2 className="text-sm font-semibold tracking-wide">
+                  {selectedParty ? 'Edit Profile' : `Add New ${activePartyTab === 'SELLERS' ? 'Vehicle Seller' : 'Customer (Buyer)'}`}
+                </h2>
+              </div>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="text-[#8a8882] hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
             </div>
 
-            {/* Inquiry & Budget */}
-            <div style={{
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '6px',
-              padding: '10px 12px',
-              marginBottom: '14px'
-            }}>
-              <div style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
-                Interested In
-              </div>
-              <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#2563eb', marginTop: '2px' }}>
-                {customer.interestedVehicle || 'General Inquiry'}
-              </div>
-              {customer.budget && (
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
-                  Budget: <strong style={{ color: '#16a34a' }}>₹{Number(customer.budget).toLocaleString('en-IN')}</strong>
+            <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+              {error && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md">
+                  {error}
                 </div>
               )}
+
+              <div>
+                <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Full Legal Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Rameshwar Sahu"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none focus:border-[#c81e1e]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Primary Mobile *</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="e.g. 9827100000"
+                    value={formData.mobile}
+                    onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Alternate Mobile</label>
+                  <input
+                    type="tel"
+                    placeholder="Optional"
+                    value={formData.alternateNumber}
+                    onChange={(e) => setFormData({ ...formData, alternateNumber: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Street Address</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Pachpedi Naka / Fafadih"
+                  value={formData.address}
+                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">City</label>
+                  <input
+                    type="text"
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">State</label>
+                  <input
+                    type="text"
+                    value={formData.state}
+                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Pincode</label>
+                  <input
+                    type="text"
+                    value={formData.pincode}
+                    onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Remarks / Documents Checklist</label>
+                <textarea
+                  rows="2"
+                  placeholder="e.g. Aadhaar copy received, PAN verified"
+                  value={formData.remarks}
+                  onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
+                  className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#e5e4de]">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 border border-[#e5e4de] rounded text-[#75736d] hover:bg-[#f6f6f4] transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white rounded font-semibold transition-colors"
+                >
+                  {submitting ? 'Saving...' : 'Save Profile'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Vehicle History Drawer / Modal */}
+      {isHistoryOpen && historyData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg shadow-2xl border border-[#262523] w-full max-w-xl my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#141413] text-white">
+              <div className="flex items-center gap-2">
+                <Car size={17} className="text-[#c81e1e]" />
+                <h2 className="text-sm font-semibold tracking-wide">
+                  Vehicle History: {historyData.name} ({historyData.customerId})
+                </h2>
+              </div>
+              <button 
+                onClick={() => setIsHistoryOpen(false)}
+                className="text-[#8a8882] hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
             </div>
 
-            {/* Contact Details */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '0.78rem', color: '#475569', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Phone size={13} color="#94a3b8" />
-                <span>{customer.phone}</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Mail size={13} color="#94a3b8" />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {customer.email}
+            <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+              {/* Profile Card */}
+              <div className="bg-[#f6f6f4] p-3 rounded border border-[#e5e4de] flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-[#141413] text-sm">{historyData.name}</div>
+                  <div className="text-[#75736d] text-[0.72rem] mt-0.5">
+                    📱 {historyData.mobile || historyData.phone} | 📍 {historyData.address}, {historyData.city}
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 rounded text-[0.68rem] font-bold bg-[#141413] text-white">
+                  {historyData.partyType || 'CUSTOMER'}
                 </span>
               </div>
-            </div>
 
-            {customer.notes && (
-              <p style={{
-                fontSize: '0.75rem',
-                color: '#64748b',
-                background: '#f8fafc',
-                padding: '6px 8px',
-                borderRadius: '4px',
-                marginBottom: '14px',
-                lineHeight: 1.4
-              }}>
-                "{customer.notes}"
-              </p>
-            )}
-
-            {/* Footer buttons */}
-            <div style={{
-              marginTop: 'auto',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingTop: '10px',
-              borderTop: '1px solid #f1f5f9'
-            }}>
-              <div style={{ display: 'flex', gap: '5px' }}>
-                <button 
-                  onClick={() => onEditCustomer(customer)} 
-                  className="btn btn-secondary btn-icon"
-                  style={{ width: '28px', height: '28px' }}
-                  title="Edit"
-                >
-                  <Edit2 size={12} />
-                </button>
-                <button 
-                  onClick={() => onDeleteCustomer(customer.id)} 
-                  className="btn btn-danger btn-icon"
-                  style={{ width: '28px', height: '28px' }}
-                  title="Delete"
-                >
-                  <Trash2 size={12} />
-                </button>
-                <button 
-                  onClick={() => onViewHistory && onViewHistory(customer)} 
-                  className="btn btn-secondary btn-icon"
-                  style={{ width: '28px', height: '28px' }}
-                  title="View History"
-                >
-                  <History size={12} />
-                </button>
+              {/* Vehicles Sold to Dealership (If Seller) */}
+              <div>
+                <h3 className="font-bold text-[#141413] uppercase tracking-wider text-[0.72rem] mb-2 flex items-center gap-1.5">
+                  <ShoppingBag size={14} className="text-[#c81e1e]" />
+                  <span>Vehicles Sold to Dealership (Inward Purchases)</span>
+                </h3>
+                {historyData.vehicleHistory?.soldToDealership?.length > 0 ? (
+                  <div className="space-y-2">
+                    {historyData.vehicleHistory.soldToDealership.map(pur => (
+                      <div key={pur._id || pur.purchaseId} className="p-2.5 bg-white border border-[#e5e4de] rounded flex items-center justify-between">
+                        <div>
+                          <div className="font-semibold text-[#141413]">{pur.vehicleName || pur.model}</div>
+                          <div className="text-[0.68rem] font-mono text-[#c81e1e] font-bold">{pur.registrationNumber || pur.registration_no}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-bold text-[#141413]">₹{(pur.purchasePrice || pur.purchase_cost || 0).toLocaleString('en-IN')}</div>
+                          <div className="text-[0.68rem] text-[#8a8882]">{pur.purchaseDate ? new Date(pur.purchaseDate).toLocaleDateString('en-IN') : ''}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-3 bg-[#faf9f6] border border-[#e5e4de] rounded text-[#8a8882] text-center">
+                    No vehicles recorded as sold by this party.
+                  </div>
+                )}
               </div>
 
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <button 
-                  onClick={() => onBookTestDrive({ customerName: customer.name, customerPhone: customer.phone, interestedVehicle: customer.interestedVehicle })} 
-                  className="btn btn-secondary btn-sm"
-                  title="Book Test Drive for Customer"
-                >
-                  <CalendarClock size={12} />
-                  <span>Drive</span>
-                </button>
-                {onNewEstimate && (
-                  <button 
-                    onClick={() => onNewEstimate({ customerId: customer.id, customerName: customer.name, customerPhone: customer.phone, vehicleInterest: customer.interestedVehicle })} 
-                    className="btn btn-primary btn-sm"
-                    title="Generate Vehicle Cost Estimate"
-                    style={{ background: '#2563eb', borderColor: '#2563eb' }}
-                  >
-                    <Calculator size={12} />
-                    <span>Estimate</span>
-                  </button>
+              {/* Vehicles Purchased from Dealership (If Buyer) */}
+              <div>
+                <h3 className="font-bold text-[#141413] uppercase tracking-wider text-[0.72rem] mb-2 flex items-center gap-1.5">
+                  <Car size={14} className="text-[#c81e1e]" />
+                  <span>Vehicles Purchased from Dealership</span>
+                </h3>
+                {historyData.vehicleHistory?.purchasedFromDealership?.length > 0 ? (
+                  <div className="space-y-2">
+                    {historyData.vehicleHistory.purchasedFromDealership.map(s => (
+                      <div key={s._id || s.saleId} className="p-2.5 bg-white border border-[#e5e4de] rounded flex items-center justify-between">
+                        <div>
+                          <div className="font-semibold text-[#141413]">{s.vehicleName || s.model}</div>
+                          <div className="text-[0.68rem] font-mono text-[#c81e1e] font-bold">{s.registrationNumber || s.registration_no}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-bold text-[#141413]">₹{(s.salePrice || s.finalPrice || 0).toLocaleString('en-IN')}</div>
+                          <div className="text-[0.68rem] text-[#8a8882]">{s.saleDate ? new Date(s.saleDate).toLocaleDateString('en-IN') : ''}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-3 bg-[#faf9f6] border border-[#e5e4de] rounded text-[#8a8882] text-center">
+                    No showroom purchases recorded for this customer yet.
+                  </div>
                 )}
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsHistoryOpen(false)}
+                  className="px-4 py-1.5 bg-[#141413] text-white rounded font-medium hover:bg-[#262523] transition-colors"
+                >
+                  Close
+                </button>
               </div>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

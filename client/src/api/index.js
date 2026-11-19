@@ -1048,6 +1048,39 @@ export const api = {
   getBackupDownloadUrl: (filename) => `${API_BASE}/backup/download/${encodeURIComponent(filename)}`,
   getBackupExportJsonUrl: () => `${API_BASE}/backup/export-json`,
 
+  // Core Business Module 1: Auth & User Management
+  getUsers: () => request('/auth/users'),
+  createUser: (data) => request('/auth/users', { method: 'POST', body: JSON.stringify(data) }),
+  updateUser: (id, data) => request(`/auth/users/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteUser: (id) => request(`/auth/users/${id}`, { method: 'DELETE' }),
+
+  // Core Business Module 2: Dashboard Real Stats
+  getRealDashboardStats: () => request('/dashboard-stats/stats'),
+
+  // Core Business Module 3: Customer & Seller Management
+  getSellers: (params = '') => request(`/sellers${params ? '?' + new URLSearchParams(params) : ''}`),
+
+  // Core Business Module 4: Vehicle Purchase Management & Landed Cost
+  getPurchases: (params = '') => request(`/purchases${params ? '?' + new URLSearchParams(params) : ''}`),
+  createPurchase: (data) => request('/purchases', { method: 'POST', body: JSON.stringify(data) }),
+  updatePurchase: (id, data) => request(`/purchases/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deletePurchase: (id) => request(`/purchases/${id}`, { method: 'DELETE' }),
+
+  // Core Business Module 5: Ownership Transfer Management
+  getTransfers: (params = '') => request(`/transfers${params ? '?' + new URLSearchParams(params) : ''}`),
+  createTransfer: (data) => request('/transfers', { method: 'POST', body: JSON.stringify(data) }),
+  updateTransfer: (id, data) => request(`/transfers/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteTransfer: (id) => request(`/transfers/${id}`, { method: 'DELETE' }),
+
+  // Core Business Module 6: Auto Parts & Inventory Stock Movement
+  recordPartMovement: (id, data) => request(`/parts/${id}/stock-movement`, { method: 'POST', body: JSON.stringify(data) }),
+
+  // Core Business Module 7: RTO Management
+  getRtoRecords: (params = '') => request(`/rto${params ? '?' + new URLSearchParams(params) : ''}`),
+  createRtoRecord: (data) => request('/rto', { method: 'POST', body: JSON.stringify(data) }),
+  updateRtoRecord: (id, data) => request(`/rto/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteRtoRecord: (id) => request(`/rto/${id}`, { method: 'DELETE' }),
+
   // Generic Request Handlers
   get: (endpoint) => request(endpoint, {}),
   post: (endpoint, body) => request(endpoint, { method: 'POST', body: JSON.stringify(body) }),

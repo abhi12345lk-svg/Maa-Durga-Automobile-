@@ -28,28 +28,29 @@ const Sidebar = React.memo(function Sidebar({
       ]
     },
     {
-      group: 'INVENTORY & STOCK',
+      group: 'VEHICLE OPERATIONS',
       items: [
-        { id: 'inventory', label: 'Vehicle Inventory', icon: Car, badge: counts.vehicles },
-        { id: 'parts', label: 'Spare Parts', icon: Package, badge: counts.parts },
-        { id: 'vehicle-purchase', label: 'Purchases & Trade-Ins', icon: ShoppingBag, badge: counts.tradeins },
-        { id: 'vehicle-inspection', label: 'Vehicle Inspection (PDI)', icon: CheckCircle2, badge: counts.pdi },
+        { id: 'purchases', label: 'Vehicle Purchases', icon: ShoppingBag, badge: counts.purchases },
+        { id: 'inventory', label: 'Vehicle Fleet Stock', icon: Car, badge: counts.vehicles },
+        { id: 'transfers', label: 'Ownership Transfers', icon: ClipboardCheck, badge: counts.transfers },
+        { id: 'rto', label: 'RTO Management', icon: CheckCircle2, badge: counts.rto },
+        { id: 'parts', label: 'Auto Parts & Stock', icon: Package, badge: counts.parts },
       ]
     },
     {
       group: 'SALES & CRM',
       items: [
-        { id: 'leads', label: 'Leads & Enquiries', icon: Users, badge: counts.enquiries },
-        { id: 'customers', label: 'Customers', icon: UserCheck, badge: counts.customers },
-        { id: 'sales', label: 'Sales & GST Invoices', icon: Receipt, badge: counts.sales },
+        { id: 'customers', label: 'Customers & Sellers', icon: Users, badge: counts.customers },
+        { id: 'leads', label: 'Leads & Enquiries', icon: UserCheck, badge: counts.enquiries },
+        { id: 'sales', label: 'Vehicle Sales & Deals', icon: Receipt, badge: counts.sales },
       ]
     },
     {
       group: 'FINANCE & ACCOUNTS',
       items: [
-        { id: 'paper-finance', label: 'Vehicle & Cash Finance', icon: Landmark, badge: counts.financeApps },
+        { id: 'paper-finance', label: 'Refinance & Cash Loans', icon: Landmark, badge: counts.financeApps },
         { id: 'collections', label: 'Payments & Receipts', icon: CreditCard, badge: counts.payments },
-        { id: 'expenses', label: 'Expenses', icon: Banknote },
+        { id: 'expenses', label: 'Showroom Expenses', icon: Banknote },
         { id: 'emi-calculator', label: 'EMI Calculator', icon: Calculator },
       ]
     },
@@ -63,9 +64,9 @@ const Sidebar = React.memo(function Sidebar({
     {
       group: 'ADMINISTRATION',
       items: [
-        { id: 'reports', label: 'Reports & Ledger', icon: BarChart3 },
+        { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
         { id: 'vendors', label: 'Vendors & Suppliers', icon: Building, badge: counts.vendors },
-        { id: 'staff', label: 'Staff Directory', icon: UserCheck, badge: counts.staff },
+        { id: 'staff', label: 'Staff & User Access', icon: UserCheck, badge: counts.staff },
         { id: 'payroll', label: 'Staff Payroll', icon: FileSpreadsheet },
         { id: 'settings', label: 'Showroom Settings', icon: Settings },
       ]

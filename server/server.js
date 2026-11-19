@@ -8,7 +8,7 @@ const connectDB = require('./config/db');
 // Initialize MongoDB Connection
 connectDB();
 
-const apiRouter = require('./routes/api_mongo');
+const apiRouter = require('./routes/apiRouter');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
