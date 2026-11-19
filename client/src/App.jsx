@@ -18,6 +18,10 @@ import TradeIns from './pages/TradeIns';
 import Purchases from './pages/Purchases';
 import OwnershipTransfer from './pages/OwnershipTransfer';
 import RTOManagement from './pages/RTOManagement';
+import RepairManagement from './pages/RepairManagement';
+import FinanceManagement from './pages/FinanceManagement';
+import LoanManagement from './pages/LoanManagement';
+import CustomerLedger from './pages/CustomerLedger';
 import FinanceApps from './pages/FinanceApps';
 import Appointments from './pages/Appointments';
 import Vendors from './pages/Vendors';
@@ -1228,44 +1232,35 @@ export default function App() {
                 />
               )}
 
-              {/* 9. Vehicle & Cash Finance */}
-              {(activeTab === 'paper-finance' || activeTab === 'finance-apps') && (
-                <FinanceApps 
-                  activeTab={activeTab}
-                  financeApps={financeApps}
-                  customers={customers}
-                  vehicles={vehicles}
-                  onAddFinanceApp={handleAddFinanceApp}
-                  onUpdateFinanceApp={handleUpdateFinanceApp}
-                />
+              {/* Step 3 Module 2: Institutional & Showroom Finance */}
+              {(activeTab === 'finance-accounts' || activeTab === 'finance-management') && (
+                <FinanceManagement />
               )}
 
-              {/* 10. Payments & Receipts */}
+              {/* Step 3 Module 3: Refinance & Cash Loans */}
+              {(activeTab === 'paper-finance' || activeTab === 'loans' || activeTab === 'loan-management' || activeTab === 'finance-apps') && (
+                <LoanManagement />
+              )}
+
+              {/* Step 3 Module 4: Customer Ledger */}
+              {(activeTab === 'customer-ledger' || activeTab === 'ledger') && (
+                <CustomerLedger />
+              )}
+
+              {/* Step 3 Module 5: Centralized Payments & Cashbook */}
               {(activeTab === 'collections' || activeTab === 'payments') && (
                 <Payments 
                   activeTab={activeTab}
-                  payments={payments}
                   sales={sales}
                   settings={settings}
-                  onAddPayment={handleAddPayment}
-                  onUpdatePayment={handleUpdatePayment}
                   initialPaymentData={initialPaymentData}
                   onClearInitialPaymentData={() => setInitialPaymentData(null)}
                 />
               )}
 
-              {/* 11. Service & Job Cards */}
-              {activeTab === 'service' && (
-                <Service 
-                  services={services}
-                  parts={parts}
-                  customers={customers}
-                  vehicles={vehicles}
-                  onAddService={() => setIsServiceModalOpen(true)}
-                  onUpdateStatus={handleUpdateServiceStatus}
-                  onDeleteService={handleDeleteService}
-                  onAllocateParts={handleAllocateServiceParts}
-                />
+              {/* Step 3 Module 1: Vehicle Repair Management & Job Cards */}
+              {(activeTab === 'service' || activeTab === 'repairs') && (
+                <RepairManagement />
               )}
 
               {/* 12. Service Appointments */}

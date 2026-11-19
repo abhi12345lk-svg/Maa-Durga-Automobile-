@@ -48,8 +48,10 @@ const Sidebar = React.memo(function Sidebar({
     {
       group: 'FINANCE & ACCOUNTS',
       items: [
-        { id: 'paper-finance', label: 'Refinance & Cash Loans', icon: Landmark, badge: counts.financeApps },
-        { id: 'collections', label: 'Payments & Receipts', icon: CreditCard, badge: counts.payments },
+        { id: 'finance-accounts', label: 'Institutional Finance', icon: Landmark, badge: counts.finance },
+        { id: 'paper-finance', label: 'Refinance & Cash Loans', icon: Building, badge: counts.loans },
+        { id: 'customer-ledger', label: 'Customer Ledger', icon: FileSpreadsheet },
+        { id: 'collections', label: 'Cashbook & Payments', icon: CreditCard, badge: counts.payments },
         { id: 'expenses', label: 'Showroom Expenses', icon: Banknote },
         { id: 'emi-calculator', label: 'EMI Calculator', icon: Calculator },
       ]
@@ -57,7 +59,7 @@ const Sidebar = React.memo(function Sidebar({
     {
       group: 'WORKSHOP & SERVICE',
       items: [
-        { id: 'service', label: 'Service & Job Cards', icon: Wrench, badge: counts.services },
+        { id: 'service', label: 'Repair & Job Cards', icon: Wrench, badge: counts.services },
         { id: 'appointments', label: 'Service Appointments', icon: CalendarCheck, badge: counts.appointments },
       ]
     },

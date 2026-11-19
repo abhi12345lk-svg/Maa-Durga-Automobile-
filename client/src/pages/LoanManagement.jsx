@@ -1,0 +1,949 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  Building, Search, Filter, Plus, Calendar, DollarSign, 
+  CheckCircle2, Clock, AlertTriangle, ShieldCheck, ArrowRight, 
+  Printer, X, ChevronRight, User, Car, FileText, Check, Unlock, Lock
+} from 'lucide-react';
+import { api } from '../api';
+
+export default function LoanManagement() {
+  const [loans, setLoans] = useState([]);
+  const [stats, setStats] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('ALL'); // 'ALL' | 'Refinance' | 'Cash Loan'
+  const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'Active' | 'Closed'
+
+  // Modals & Drawers
+  const [selectedLoan, setSelectedLoan] = useState(null);
+  const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCollectModalOpen, setIsCollectModalOpen] = useState(false);
+  const [isReleaseModalOpen, setIsReleaseModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Collect Form
+  const [collectData, setCollectData] = useState({
+    amount: '',
+    paymentMode: 'Cash',
+    referenceNumber: '',
+    notes: 'EMI installment collection'
+  });
+
+  // Release Form
+  const [releaseNotes, setReleaseNotes] = useState('Original RC Smart Card and Form 29/30 handed over in person after full settlement.');
+
+  // Create Form
+  const [newLoan, setNewLoan] = useState({
+    loanType: 'Cash Loan',
+    registrationNumber: '',
+    vehicleName: '',
+    customer: '',
+    customerPhone: '',
+    loanDate: new Date().toISOString().substring(0, 10),
+    loanAmount: 150000,
+    interestRate: 2, // 2% per month
+    totalEMI: 6,
+    emiDueDate: 10,
+    emiSource: 'Maa Durga Cash Finance Desk',
+    documentsHeld: 'Original RC Smart Card, 2 Signed Blank Cheques, Form 29/30',
+    remarks: ''
+  });
+
+  const fetchLoans = async () => {
+    try {
+      setLoading(true);
+      const res = await api.getLoans();
+      const list = res?.data || (Array.isArray(res) ? res : []);
+      setLoans(list);
+      if (res?.stats) setStats(res.stats);
+    } catch (err) {
+      console.error('Failed to load loans:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchLoans();
+  }, []);
+
+  const filteredLoans = useMemo(() => {
+    return loans.filter(l => {
+      const q = search.toLowerCase();
+      const matchesSearch = !q ||
+        (l.loanId || '').toLowerCase().includes(q) ||
+        (l.customer || l.customerName || '').toLowerCase().includes(q) ||
+        (l.registrationNumber || '').toLowerCase().includes(q) ||
+        (l.vehicleName || '').toLowerCase().includes(q) ||
+        (l.customerPhone || '').toLowerCase().includes(q);
+
+      const matchesType = typeFilter === 'ALL' || l.loanType === typeFilter;
+      const matchesStatus = statusFilter === 'ALL' || l.accountClosedStatus === statusFilter;
+
+      return matchesSearch && matchesType && matchesStatus;
+    });
+  }, [loans, search, typeFilter, statusFilter]);
+
+  // Aggregate Metrics
+  const totalPrincipal = useMemo(() => loans.reduce((acc, l) => acc + Number(l.loanAmount || 0), 0), [loans]);
+  const totalOutstanding = useMemo(() => loans.reduce((acc, l) => acc + Number(l.outstandingAmount || 0), 0), [loans]);
+  const activeCount = useMemo(() => loans.filter(l => l.accountClosedStatus === 'Active').length, [loans]);
+  const rcHeldCount = useMemo(() => loans.filter(l => l.accountClosedStatus === 'Active' && l.documentsHeld).length, [loans]);
+
+  // Handle Open Collect
+  const handleOpenCollect = (loan) => {
+    setSelectedLoan(loan);
+    const nextPending = (loan.emiSchedule || []).find(i => i.status !== 'Paid');
+    const defaultAmount = nextPending ? (nextPending.installmentAmount - (nextPending.paidAmount || 0)) : (loan.emiAmount || 0);
+    setCollectData({
+      amount: defaultAmount,
+      paymentMode: 'Cash',
+      referenceNumber: `REC-${Date.now().toString().slice(-6)}`,
+      notes: `Installment for ${loan.registrationNumber} (${loan.loanType})`
+    });
+    setErrorMsg('');
+    setIsCollectModalOpen(true);
+  };
+
+  // Submit Collect
+  const handleCollectSubmit = async (e) => {
+    e.preventDefault();
+    if (!collectData.amount || Number(collectData.amount) <= 0) {
+      setErrorMsg('Please enter a valid payment amount.');
+      return;
+    }
+    try {
+      setSubmitting(true);
+      await api.collectLoanEmi(selectedLoan._id || selectedLoan.loanId, {
+        amount: Number(collectData.amount),
+        paymentMode: collectData.paymentMode,
+        transactionRef: collectData.referenceNumber,
+        note: collectData.notes
+      });
+      setIsCollectModalOpen(false);
+      await fetchLoans();
+      if (isScheduleOpen) {
+        const updated = await api.getLoans();
+        const found = (updated?.data || []).find(l => l._id === selectedLoan._id);
+        if (found) setSelectedLoan(found);
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to collect payment.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Handle Open Release
+  const handleOpenRelease = (loan) => {
+    setSelectedLoan(loan);
+    setReleaseNotes('Original RC Smart Card and Form 29/30 handed over in person after full settlement.');
+    setErrorMsg('');
+    setIsReleaseModalOpen(true);
+  };
+
+  // Submit Release Documents
+  const handleReleaseSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      setSubmitting(true);
+      await api.releaseLoanDocuments(selectedLoan._id || selectedLoan.loanId, { releaseNotes });
+      setIsReleaseModalOpen(false);
+      await fetchLoans();
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to release documents.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Submit Create Loan
+  const handleCreateSubmit = async (e) => {
+    e.preventDefault();
+    if (!newLoan.registrationNumber || !newLoan.customer || !newLoan.loanAmount) {
+      setErrorMsg('Registration Number, Customer Name, and Loan Amount are required.');
+      return;
+    }
+    try {
+      setSubmitting(true);
+      await api.createLoan(newLoan);
+      setIsCreateModalOpen(false);
+      setNewLoan({
+        loanType: 'Cash Loan',
+        registrationNumber: '',
+        vehicleName: '',
+        customer: '',
+        customerPhone: '',
+        loanDate: new Date().toISOString().substring(0, 10),
+        loanAmount: 150000,
+        interestRate: 2,
+        totalEMI: 6,
+        emiDueDate: 10,
+        emiSource: 'Maa Durga Cash Finance Desk',
+        documentsHeld: 'Original RC Smart Card, 2 Signed Blank Cheques, Form 29/30',
+        remarks: ''
+      });
+      await fetchLoans();
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to disburse loan.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl font-semibold text-[#141413] tracking-tight">Refinance & Cash Loan Management</h1>
+            <span className="px-2 py-0.5 text-[0.7rem] font-medium bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+              Module 3
+            </span>
+          </div>
+          <p className="text-xs text-[#7a7872] mt-1">
+            Collateralized vehicle refinancing & emergency cash loans with RC vault holding and EMI collections.
+          </p>
+        </div>
+        <button
+          onClick={() => { setErrorMsg(''); setIsCreateModalOpen(true); }}
+          className="inline-flex items-center justify-center gap-2 bg-[#141413] hover:bg-[#2b2a27] text-white px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors"
+        >
+          <Plus size={15} />
+          New Loan / Refinance
+        </button>
+      </div>
+
+      {/* KPI Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Disbursed Capital</span>
+          <span className="text-lg font-bold text-[#141413] mt-1 block">₹{totalPrincipal.toLocaleString('en-IN')}</span>
+          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">{loans.length} Total Loans</span>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Outstanding</span>
+          <span className="text-lg font-bold text-[#c81e1e] mt-1 block">₹{totalOutstanding.toLocaleString('en-IN')}</span>
+          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Principal & Interest Receivable</span>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Active Accounts</span>
+          <span className="text-lg font-bold text-[#2563eb] mt-1 block">{activeCount}</span>
+          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Active repayment cycle</span>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">RCs in Vault</span>
+          <span className="text-lg font-bold text-[#137333] mt-1 block">{rcHeldCount}</span>
+          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Collateralized security</span>
+        </div>
+      </div>
+
+      {/* Filters & Search */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#e6e5e1]">
+        <div className="relative flex-1">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+          <input
+            type="text"
+            placeholder="Search by loan ref, customer name, vehicle, phone or reg no.."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          {/* Loan Type Tabs */}
+          <div className="flex items-center bg-[#f0efe9] p-0.5 rounded-lg border border-[#e0dfd8]">
+            {['ALL', 'Refinance', 'Cash Loan'].map(t => (
+              <button
+                key={t}
+                onClick={() => setTypeFilter(t)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+                  typeFilter === t ? 'bg-white text-[#141413] shadow-xs' : 'text-[#7a7872] hover:text-[#141413]'
+                }`}
+              >
+                {t === 'ALL' ? 'All Types' : t}
+              </button>
+            ))}
+          </div>
+
+          {/* Status Tabs */}
+          <div className="flex items-center bg-[#f0efe9] p-0.5 rounded-lg border border-[#e0dfd8]">
+            {['ALL', 'Active', 'Closed'].map(s => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+                  statusFilter === s ? 'bg-white text-[#141413] shadow-xs' : 'text-[#7a7872] hover:text-[#141413]'
+                }`}
+              >
+                {s === 'ALL' ? 'All Status' : s}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Table */}
+      <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] uppercase tracking-wider font-semibold text-[0.68rem]">
+                <th className="py-3 px-4">Loan Ref / Type</th>
+                <th className="py-3 px-4">Customer & Contact</th>
+                <th className="py-3 px-4">Vehicle & Reg No</th>
+                <th className="py-3 px-4">Disbursed (₹)</th>
+                <th className="py-3 px-4">EMI / Tenure</th>
+                <th className="py-3 px-4">Outstanding Bal</th>
+                <th className="py-3 px-4">RC / Vault Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#f0efe9]">
+              {loading ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-[#8a8882]">Loading loan records...</td>
+                </tr>
+              ) : filteredLoans.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-[#8a8882]">
+                    No loan or refinance records found. Click "New Loan / Refinance" to create an entry.
+                  </td>
+                </tr>
+              ) : (
+                filteredLoans.map((l) => {
+                  const isClosed = l.accountClosedStatus === 'Closed';
+                  const isRefinance = l.loanType === 'Refinance';
+                  return (
+                    <tr key={l._id} className="hover:bg-[#fbfbfa] transition-colors">
+                      <td className="py-3.5 px-4 font-mono">
+                        <div className="font-semibold text-[#141413]">{l.loanId}</div>
+                        <span className={`inline-block mt-0.5 px-1.5 py-0.2 rounded text-[0.62rem] font-semibold ${
+                          isRefinance ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-800'
+                        }`}>
+                          {l.loanType}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-[#141413]">{l.customer || l.customerName}</div>
+                        <div className="text-[0.68rem] text-[#7a7872]">{l.customerPhone || 'N/A'}</div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-medium text-[#141413]">{l.vehicleName || 'Vehicle'}</div>
+                        <div className="text-[0.68rem] font-mono text-[#8a8882]">{l.registrationNumber}</div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-[#141413]">₹{(l.loanAmount || 0).toLocaleString('en-IN')}</div>
+                        <div className="text-[0.68rem] text-[#7a7872]">{l.interestRate}% / mo</div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-[#141413]">₹{(l.emiAmount || 0).toLocaleString('en-IN')}</div>
+                        <div className="text-[0.68rem] text-[#8a8882]">Due Day: {l.emiDueDate}th ({l.totalEMI} Mo)</div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-[#c81e1e]">₹{(l.outstandingAmount || 0).toLocaleString('en-IN')}</div>
+                        <div className="text-[0.68rem] text-[#7a7872]">
+                          Paid: ₹{(l.totalPaid || 0).toLocaleString('en-IN')}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {isClosed ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-[#e6f4ea] text-[#137333]">
+                            <Unlock size={11} /> RC Released
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                            <Lock size={11} /> RC Held in Vault
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => { setSelectedLoan(l); setIsScheduleOpen(true); }}
+                            className="px-2.5 py-1 text-[0.7rem] font-medium bg-[#f0efe9] hover:bg-[#e6e5e1] text-[#141413] rounded-md transition-colors"
+                          >
+                            Schedule
+                          </button>
+                          {!isClosed && (
+                            <button
+                              onClick={() => handleOpenCollect(l)}
+                              className="px-2.5 py-1 text-[0.7rem] font-semibold bg-[#141413] hover:bg-[#2b2a27] text-white rounded-md transition-colors"
+                            >
+                              Collect EMI
+                            </button>
+                          )}
+                          {!isClosed && (
+                            <button
+                              onClick={() => handleOpenRelease(l)}
+                              className="px-2 py-1 text-[0.7rem] font-medium text-[#7a7872] hover:text-[#137333] hover:bg-[#f0efe9] rounded-md transition-colors"
+                              title="Release RC & Close Loan"
+                            >
+                              Release RC
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ================= DRAWER: REPAYMENT SCHEDULE ================= */}
+      {isScheduleOpen && selectedLoan && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs">
+          <div className="w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+            <div className="p-4 border-b border-[#e6e5e1] flex items-center justify-between bg-[#fbfbfa]">
+              <div>
+                <h3 className="text-sm font-bold text-[#141413] flex items-center gap-2">
+                  <Building size={16} className="text-[#c81e1e]" />
+                  Repayment Schedule · {selectedLoan.loanId} ({selectedLoan.loanType})
+                </h3>
+                <p className="text-xs text-[#7a7872] mt-0.5">
+                  {selectedLoan.customer} · {selectedLoan.vehicleName} ({selectedLoan.registrationNumber})
+                </p>
+              </div>
+              <button onClick={() => setIsScheduleOpen(false)} className="p-1 rounded text-[#7a7872] hover:bg-[#e6e5e1]">
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Quick Metrics */}
+            <div className="p-3 bg-[#f5f4ef] border-b border-[#e6e5e1] grid grid-cols-4 gap-2 text-center text-xs">
+              <div>
+                <span className="text-[#8a8882] text-[0.65rem] uppercase block">Principal</span>
+                <span className="font-semibold text-[#141413]">₹{selectedLoan.loanAmount.toLocaleString('en-IN')}</span>
+              </div>
+              <div>
+                <span className="text-[#8a8882] text-[0.65rem] uppercase block">Monthly EMI</span>
+                <span className="font-semibold text-[#141413]">₹{selectedLoan.emiAmount.toLocaleString('en-IN')}</span>
+              </div>
+              <div>
+                <span className="text-[#8a8882] text-[0.65rem] uppercase block">Total Paid</span>
+                <span className="font-semibold text-[#2563eb]">₹{(selectedLoan.totalPaid || 0).toLocaleString('en-IN')}</span>
+              </div>
+              <div>
+                <span className="text-[#8a8882] text-[0.65rem] uppercase block">Outstanding</span>
+                <span className="font-bold text-[#c81e1e]">₹{selectedLoan.outstandingAmount.toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+
+            {/* Table of Installments */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] font-semibold text-[0.68rem] uppercase">
+                    <th className="py-2 px-3">#</th>
+                    <th className="py-2 px-3">Due Date</th>
+                    <th className="py-2 px-3">Installment</th>
+                    <th className="py-2 px-3">Paid Amount</th>
+                    <th className="py-2 px-3">Status</th>
+                    <th className="py-2 px-3 text-right">Payment Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f0efe9]">
+                  {(selectedLoan.emiSchedule || []).map((inst) => {
+                    const isPaid = inst.status === 'Paid';
+                    const isPartial = inst.status === 'Partial';
+                    const isOverdue = inst.status === 'Overdue';
+                    return (
+                      <tr key={inst.installmentNo}>
+                        <td className="py-2.5 px-3 font-medium text-[#7a7872]">{inst.installmentNo}</td>
+                        <td className="py-2.5 px-3 font-mono text-[#141413]">
+                          {new Date(inst.dueDate).toLocaleDateString('en-IN')}
+                        </td>
+                        <td className="py-2.5 px-3 font-semibold text-[#141413]">
+                          ₹{inst.installmentAmount.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2.5 px-3 font-semibold text-[#2563eb]">
+                          ₹{(inst.paidAmount || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          {isPaid ? (
+                            <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-[#e6f4ea] text-[#137333]">
+                              Paid
+                            </span>
+                          ) : isPartial ? (
+                            <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-amber-100 text-amber-800">
+                              Partial (Due ₹{(inst.installmentAmount - (inst.paidAmount || 0)).toLocaleString('en-IN')})
+                            </span>
+                          ) : isOverdue ? (
+                            <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-red-100 text-red-700">
+                              Overdue
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-medium bg-[#f0efe9] text-[#55534e]">
+                              Pending
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right text-[0.7rem] text-[#7a7872]">
+                          {inst.paidDate ? new Date(inst.paidDate).toLocaleDateString('en-IN') : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+
+              {/* Documents Held Checklist */}
+              <div className="mt-4 p-3 bg-[#fbfbfa] rounded-lg border border-[#e6e5e1]">
+                <h4 className="text-xs font-semibold text-[#141413] flex items-center gap-1.5 mb-1">
+                  <ShieldCheck size={14} className="text-[#137333]" /> Collateral Security Held in Vault
+                </h4>
+                <p className="text-xs text-[#7a7872]">
+                  {selectedLoan.documentsHeld || 'Original RC Smart Card'}
+                </p>
+                {selectedLoan.releaseNotes && (
+                  <p className="text-[0.7rem] text-[#137333] mt-1 font-medium">
+                    Released on: {new Date(selectedLoan.releaseDate).toLocaleDateString('en-IN')} — {selectedLoan.releaseNotes}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-[#e6e5e1] bg-[#fbfbfa] flex items-center justify-between">
+              <button
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#141413] border border-[#e6e5e1] rounded-lg hover:bg-white"
+              >
+                <Printer size={13} /> Print Schedule
+              </button>
+              {selectedLoan.accountClosedStatus !== 'Closed' && (
+                <button
+                  onClick={() => handleOpenCollect(selectedLoan)}
+                  className="px-4 py-2 bg-[#141413] hover:bg-[#2b2a27] text-white text-xs font-semibold rounded-lg"
+                >
+                  Collect Payment Now
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: COLLECT EMI PAYMENT ================= */}
+      {isCollectModalOpen && selectedLoan && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden border border-[#e6e5e1]">
+            <div className="p-4 border-b border-[#e6e5e1] flex items-center justify-between bg-[#fbfbfa]">
+              <div>
+                <h3 className="text-sm font-bold text-[#141413]">Collect Loan Installment</h3>
+                <p className="text-[0.7rem] text-[#7a7872] mt-0.5">
+                  {selectedLoan.loanId} · {selectedLoan.customer}
+                </p>
+              </div>
+              <button onClick={() => setIsCollectModalOpen(false)} className="p-1 rounded text-[#7a7872] hover:bg-[#e6e5e1]">
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCollectSubmit} className="p-4 space-y-3.5">
+              {errorMsg && (
+                <div className="p-2.5 bg-red-50 text-red-700 text-xs rounded-md border border-red-200">
+                  {errorMsg}
+                </div>
+              )}
+
+              <div className="p-3 bg-[#f5f4ef] rounded-lg border border-[#e6e5e1] space-y-1">
+                <div className="flex justify-between text-xs text-[#7a7872]">
+                  <span>Total Outstanding Balance:</span>
+                  <span className="font-bold text-[#c81e1e]">₹{selectedLoan.outstandingAmount.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between text-xs text-[#7a7872]">
+                  <span>Monthly EMI:</span>
+                  <span className="font-semibold text-[#141413]">₹{selectedLoan.emiAmount.toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#141413] mb-1">
+                  Collection Amount (INR) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  max={selectedLoan.outstandingAmount}
+                  value={collectData.amount}
+                  onChange={(e) => setCollectData({ ...collectData, amount: e.target.value })}
+                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs font-semibold text-[#141413] focus:outline-none focus:border-[#141413]"
+                  placeholder="Enter collected amount"
+                />
+                <p className="text-[0.65rem] text-[#8a8882] mt-1">
+                  Allocates to oldest pending installment. Partial payments remain tracked automatically.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#141413] mb-1">
+                  Payment Mode *
+                </label>
+                <select
+                  value={collectData.paymentMode}
+                  onChange={(e) => setCollectData({ ...collectData, paymentMode: e.target.value })}
+                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                >
+                  <option value="Cash">Cash (Showroom Cashier)</option>
+                  <option value="UPI">UPI / Google Pay / PhonePe</option>
+                  <option value="Bank Transfer">Bank Transfer (NEFT / RTGS)</option>
+                  <option value="Cheque">Bank Cheque</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#141413] mb-1">
+                  Receipt / Transaction Ref #
+                </label>
+                <input
+                  type="text"
+                  value={collectData.referenceNumber}
+                  onChange={(e) => setCollectData({ ...collectData, referenceNumber: e.target.value })}
+                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  placeholder="e.g. REC-88392 or UPI Ref"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#141413] mb-1">
+                  Notes
+                </label>
+                <input
+                  type="text"
+                  value={collectData.notes}
+                  onChange={(e) => setCollectData({ ...collectData, notes: e.target.value })}
+                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#e6e5e1]">
+                <button
+                  type="button"
+                  onClick={() => setIsCollectModalOpen(false)}
+                  className="px-3 py-1.5 text-xs text-[#7a7872] hover:bg-[#f0efe9] rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-2 bg-[#141413] hover:bg-[#2b2a27] text-white text-xs font-semibold rounded-lg disabled:opacity-50"
+                >
+                  {submitting ? 'Recording...' : 'Collect & Record Payment'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: RELEASE DOCUMENTS & CLOSE LOAN ================= */}
+      {isReleaseModalOpen && selectedLoan && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden border border-[#e6e5e1]">
+            <div className="p-4 border-b border-[#e6e5e1] flex items-center justify-between bg-[#fbfbfa]">
+              <div className="flex items-center gap-2">
+                <Unlock size={16} className="text-[#137333]" />
+                <h3 className="text-sm font-bold text-[#141413]">Release Collateral & Close Loan</h3>
+              </div>
+              <button onClick={() => setIsReleaseModalOpen(false)} className="text-[#7a7872] hover:bg-[#e6e5e1] p-1 rounded">
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleReleaseSubmit} className="p-4 space-y-3.5">
+              {errorMsg && (
+                <div className="p-2.5 bg-red-50 text-red-700 text-xs rounded-md border border-red-200">
+                  {errorMsg}
+                </div>
+              )}
+
+              {selectedLoan.outstandingAmount > 0 ? (
+                <div className="p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <AlertTriangle size={15} /> Outstanding Balance Pending
+                  </div>
+                  <p>
+                    This loan has an uncleared balance of <strong>₹{selectedLoan.outstandingAmount.toLocaleString('en-IN')}</strong>. 
+                    Documents cannot be released until the loan is fully collected.
+                  </p>
+                </div>
+              ) : (
+                <div className="p-3 bg-emerald-50 text-emerald-800 text-xs rounded-lg border border-emerald-200 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <CheckCircle2 size={15} /> Zero Balance Verified
+                  </div>
+                  <p>
+                    Full loan repayment has been received. You may now release the original RC Smart Card, cheques, and Form 29/30 to the owner.
+                  </p>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-[#141413] mb-1">
+                  Handover & Release Remarks *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={releaseNotes}
+                  onChange={(e) => setReleaseNotes(e.target.value)}
+                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  placeholder="e.g. Handed over to owner in person with sign on register"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#e6e5e1]">
+                <button
+                  type="button"
+                  onClick={() => setIsReleaseModalOpen(false)}
+                  className="px-3 py-1.5 text-xs text-[#7a7872] hover:bg-[#f0efe9] rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || selectedLoan.outstandingAmount > 0}
+                  className="px-4 py-2 bg-[#137333] hover:bg-[#0f5c29] text-white text-xs font-semibold rounded-lg disabled:opacity-50"
+                >
+                  {submitting ? 'Releasing...' : 'Confirm Handover & Settle Loan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: CREATE NEW LOAN / REFINANCE ================= */}
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="w-full max-w-xl bg-white rounded-xl shadow-xl overflow-hidden border border-[#e6e5e1] my-8">
+            <div className="p-4 border-b border-[#e6e5e1] flex items-center justify-between bg-[#fbfbfa]">
+              <div className="flex items-center gap-2">
+                <Building size={18} className="text-[#141413]" />
+                <h3 className="text-sm font-bold text-[#141413]">Disburse Refinance or Cash Loan</h3>
+              </div>
+              <button onClick={() => setIsCreateModalOpen(false)} className="text-[#7a7872] hover:bg-[#e6e5e1] p-1 rounded">
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateSubmit} className="p-5 space-y-4">
+              {errorMsg && (
+                <div className="p-2.5 bg-red-50 text-red-700 text-xs rounded-md border border-red-200">
+                  {errorMsg}
+                </div>
+              )}
+
+              {/* Loan Type Selection */}
+              <div>
+                <label className="block text-xs font-medium text-[#141413] mb-1.5">
+                  Select Loan Classification *
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className={`p-3 rounded-lg border text-xs cursor-pointer flex items-center gap-2.5 ${
+                    newLoan.loanType === 'Cash Loan' ? 'border-[#141413] bg-[#fbfbfa] font-semibold text-[#141413]' : 'border-[#e6e5e1] text-[#7a7872]'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="loanType"
+                      value="Cash Loan"
+                      checked={newLoan.loanType === 'Cash Loan'}
+                      onChange={() => setNewLoan({ ...newLoan, loanType: 'Cash Loan' })}
+                      className="accent-[#141413]"
+                    />
+                    <div>
+                      <div>Cash Loan (Pawn / RC Pledge)</div>
+                      <div className="text-[0.65rem] text-[#8a8882] font-normal">Collateral backed by vehicle RC</div>
+                    </div>
+                  </label>
+                  <label className={`p-3 rounded-lg border text-xs cursor-pointer flex items-center gap-2.5 ${
+                    newLoan.loanType === 'Refinance' ? 'border-[#141413] bg-[#fbfbfa] font-semibold text-[#141413]' : 'border-[#e6e5e1] text-[#7a7872]'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="loanType"
+                      value="Refinance"
+                      checked={newLoan.loanType === 'Refinance'}
+                      onChange={() => setNewLoan({ ...newLoan, loanType: 'Refinance' })}
+                      className="accent-[#141413]"
+                    />
+                    <div>
+                      <div>Refinance</div>
+                      <div className="text-[0.65rem] text-[#8a8882] font-normal">Used vehicle refinancing</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Customer Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newLoan.customer}
+                    onChange={(e) => setNewLoan({ ...newLoan, customer: e.target.value })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                    placeholder="e.g. Vikas Sharma"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Customer Mobile *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newLoan.customerPhone}
+                    onChange={(e) => setNewLoan({ ...newLoan, customerPhone: e.target.value })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                    placeholder="e.g. 9425200000"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Vehicle Model / Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newLoan.vehicleName}
+                    onChange={(e) => setNewLoan({ ...newLoan, vehicleName: e.target.value })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                    placeholder="e.g. Maruti Swift Dzire"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Vehicle Registration Number *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newLoan.registrationNumber}
+                    onChange={(e) => setNewLoan({ ...newLoan, registrationNumber: e.target.value.toUpperCase() })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs font-mono text-[#141413] focus:outline-none focus:border-[#141413]"
+                    placeholder="e.g. CG-04-KA-9900"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Loan Amount (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="10000"
+                    value={newLoan.loanAmount}
+                    onChange={(e) => setNewLoan({ ...newLoan, loanAmount: Number(e.target.value) })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs font-semibold text-[#141413] focus:outline-none focus:border-[#141413]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Interest Rate (% / month) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    step="0.1"
+                    value={newLoan.interestRate}
+                    onChange={(e) => setNewLoan({ ...newLoan, interestRate: Number(e.target.value) })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Tenure (Months) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    max="60"
+                    value={newLoan.totalEMI}
+                    onChange={(e) => setNewLoan({ ...newLoan, totalEMI: Number(e.target.value) })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    EMI Due Day of Month
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="28"
+                    value={newLoan.emiDueDate}
+                    onChange={(e) => setNewLoan({ ...newLoan, emiDueDate: Number(e.target.value) })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Loan Disbursal Date
+                  </label>
+                  <input
+                    type="date"
+                    value={newLoan.loanDate}
+                    onChange={(e) => setNewLoan({ ...newLoan, loanDate: e.target.value })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#141413] mb-1">
+                  Documents Held in Vault (Checklist)
+                </label>
+                <input
+                  type="text"
+                  value={newLoan.documentsHeld}
+                  onChange={(e) => setNewLoan({ ...newLoan, documentsHeld: e.target.value })}
+                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  placeholder="e.g. Original RC Smart Card, 2 Signed Blank Cheques, Form 29/30"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#e6e5e1]">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateModalOpen(false)}
+                  className="px-3 py-1.5 text-xs text-[#7a7872] hover:bg-[#f0efe9] rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-2 bg-[#141413] hover:bg-[#2b2a27] text-white text-xs font-semibold rounded-lg disabled:opacity-50"
+                >
+                  {submitting ? 'Disbursing...' : 'Disburse Loan & Generate Schedule'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

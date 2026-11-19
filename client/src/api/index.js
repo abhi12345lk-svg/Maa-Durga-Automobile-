@@ -1081,6 +1081,36 @@ export const api = {
   updateRtoRecord: (id, data) => request(`/rto/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteRtoRecord: (id) => request(`/rto/${id}`, { method: 'DELETE' }),
 
+  // Step 3 Module 1: Vehicle Repair Management
+  getRepairs: (params = '') => request(`/repairs${params ? '?' + new URLSearchParams(params) : ''}`),
+  createRepair: (data) => request('/repairs', { method: 'POST', body: JSON.stringify(data) }),
+  updateRepair: (id, data) => request(`/repairs/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteRepair: (id) => request(`/repairs/${id}`, { method: 'DELETE' }),
+
+  // Step 3 Module 2: Institutional & Showroom Finance
+  getFinanceAccounts: (params = '') => request(`/finance-accounts${params ? '?' + new URLSearchParams(params) : ''}`),
+  createFinanceAccount: (data) => request('/finance-accounts', { method: 'POST', body: JSON.stringify(data) }),
+  collectFinanceEmi: (id, data) => request(`/finance-accounts/${id}/collect-emi`, { method: 'POST', body: JSON.stringify(data) }),
+  updateFinanceStatus: (id, data) => request(`/finance-accounts/${id}/status`, { method: 'PUT', body: JSON.stringify(data) }),
+
+  // Step 3 Module 3: Refinance & Cash Loan Management
+  getLoans: (params = '') => request(`/loans${params ? '?' + new URLSearchParams(params) : ''}`),
+  createLoan: (data) => request('/loans', { method: 'POST', body: JSON.stringify(data) }),
+  collectLoanEmi: (id, data) => request(`/loans/${id}/collect-emi`, { method: 'POST', body: JSON.stringify(data) }),
+  releaseLoanDocuments: (id, data) => request(`/loans/${id}/release-documents`, { method: 'PUT', body: JSON.stringify(data) }),
+
+  // Step 3 Module 4: Customer Ledger
+  getAllLedgerEntries: (params = '') => request(`/ledger${params ? '?' + new URLSearchParams(params) : ''}`),
+  getCustomerLedger: (customerId, params = '') => request(`/ledger/customer/${customerId}${params ? '?' + new URLSearchParams(params) : ''}`),
+  createLedgerEntry: (data) => request('/ledger/entry', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Step 3 Module 5: Centralized Payment & Cashbook
+  getCashbookPayments: (params = '') => request(`/payments${params ? '?' + new URLSearchParams(params) : ''}`),
+  createCentralPayment: (data) => request('/payments', { method: 'POST', body: JSON.stringify(data) }),
+  getExpensesList: (params = '') => request(`/payments/expenses${params ? '?' + new URLSearchParams(params) : ''}`),
+  createCentralExpense: (data) => request('/payments/expenses', { method: 'POST', body: JSON.stringify(data) }),
+  deleteCentralExpense: (id) => request(`/payments/expenses/${id}`, { method: 'DELETE' }),
+
   // Generic Request Handlers
   get: (endpoint) => request(endpoint, {}),
   post: (endpoint, body) => request(endpoint, { method: 'POST', body: JSON.stringify(body) }),
