@@ -14,6 +14,9 @@ const financeRoutes = require('./financeRoutes');
 const loanRoutes = require('./loanRoutes');
 const ledgerRoutes = require('./ledgerRoutes');
 const paymentRoutes = require('./paymentRoutes');
+const salesRoutes = require('./salesRoutes');
+const reportRoutes = require('./reportRoutes');
+const notificationRoutes = require('./notificationRoutes');
 
 // Mount modular sub-routes
 router.use('/auth', authRoutes);
@@ -21,6 +24,8 @@ router.use('/customers', customerRoutes);
 router.use('/sellers', customerRoutes);
 router.use('/purchases', purchaseRoutes);
 router.use('/vehicle-purchases', purchaseRoutes);
+router.use('/sales', salesRoutes);
+router.use('/vehicle-sales', salesRoutes);
 router.use('/transfers', transferRoutes);
 router.use('/ownership-transfers', transferRoutes);
 router.use('/parts', partsRoutes);
@@ -34,7 +39,10 @@ router.use('/loan-records', loanRoutes);
 router.use('/ledger', ledgerRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/expenses', paymentRoutes);
+router.use('/dashboard', dashboardRoutes);
 router.use('/dashboard-stats', dashboardRoutes);
+router.use('/reports', reportRoutes);
+router.use('/notifications', notificationRoutes);
 
 // Fallback to legacy master router for full backward compatibility
 const legacyRouter = require('./api_mongo');

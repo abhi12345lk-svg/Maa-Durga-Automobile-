@@ -21,14 +21,18 @@ import StatCard from '../components/StatCard';
 import Modal from '../components/Modal';
 
 const EXPENSE_CATEGORIES = [
+  'Vehicle-related Expenses',
+  'Repair Expenses',
+  'Labour Charges',
+  'Spare Parts Expenses',
+  'RTO Expenses',
+  'Agent Payments / Commission',
   'Showroom Rent',
   'Electricity & Utilities',
-  'Marketing & Ads',
   'Logistics & Fuel',
-  'Workshop Consumables',
-  'Office & IT Supplies',
+  'Marketing & Ads',
   'Staff Welfare',
-  'Miscellaneous'
+  'Other Business Expenses'
 ];
 
 export default function Expenses({
@@ -474,6 +478,17 @@ export default function Expenses({
                     <option value="Pending">Pending</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="form-label">Vehicle Registration No (Optional - links to vehicle landed cost)</label>
+                <input
+                  type="text"
+                  value={formData.vehicleRegNo || ''}
+                  onChange={(e) => setFormData({ ...formData, vehicleRegNo: e.target.value.toUpperCase() })}
+                  className="form-input"
+                  placeholder="e.g. CG-04-MB-1234"
+                />
               </div>
 
               <div>

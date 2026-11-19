@@ -1111,6 +1111,17 @@ export const api = {
   createCentralExpense: (data) => request('/payments/expenses', { method: 'POST', body: JSON.stringify(data) }),
   deleteCentralExpense: (id) => request(`/payments/expenses/${id}`, { method: 'DELETE' }),
 
+  // Step 4 Module 1: Vehicle Selling & Costing
+  getVehicleLandedCost: (regNo) => request(`/sales/vehicle-costing/${encodeURIComponent(regNo)}`),
+  createVehicleSale: (data) => request('/sales', { method: 'POST', body: JSON.stringify(data) }),
+  deleteVehicleSale: (id) => request(`/sales/${id}`, { method: 'DELETE' }),
+
+  // Step 4 Module 4: 12 Business Reports Engine
+  getUnifiedReport: (params = {}) => request(`/reports/all-reports?${new URLSearchParams(params)}`),
+
+  // Step 4 Module 6: Dealership Operational Notifications
+  getDealershipNotifications: () => request('/notifications'),
+
   // Generic Request Handlers
   get: (endpoint) => request(endpoint, {}),
   post: (endpoint, body) => request(endpoint, { method: 'POST', body: JSON.stringify(body) }),

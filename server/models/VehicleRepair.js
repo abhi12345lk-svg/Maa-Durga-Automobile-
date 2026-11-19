@@ -54,7 +54,7 @@ vehicleRepairSchema.pre('save', function () {
   if (this.status && !this.repairStatus) this.repairStatus = this.status;
 
   // Auto calculate parts cost
-  if (Array.isArray(this.sparePartsUsed)) {
+  if (Array.isArray(this.sparePartsUsed) && this.sparePartsUsed.length > 0) {
     this.partsCost = this.sparePartsUsed.reduce((sum, p) => {
       const lineCost = Number(p.totalCost || (p.quantity * (p.unitCost || 0)));
       return sum + lineCost;

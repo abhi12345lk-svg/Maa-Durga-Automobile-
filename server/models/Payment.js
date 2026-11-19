@@ -24,7 +24,7 @@ const paymentSchema = new mongoose.Schema({
   },
   
   amount:          { type: Number, required: true, min: 1 },
-  paymentMode:     { type: String, enum: ['Cash', 'Bank', 'UPI', 'Cheque', 'Net Banking'], default: 'Cash' },
+  paymentMode:     { type: String, enum: ['Cash', 'Bank', 'UPI', 'Cheque', 'Net Banking', 'Bank Transfer', 'Online', 'Card', 'Other'], default: 'Cash' },
   
   partyId:         { type: String, default: '' },
   partyName:       { type: String, required: true, trim: true },

@@ -195,7 +195,7 @@ export default function InvoiceModal({ isOpen, onClose, sale, settings = {}, onR
               Sales Advisor & Delivery
             </div>
             <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
-              {sale.salesAgent || 'Julian Vance'}
+              {sale.salesAgent || 'Maa Durga Sales Advisor'}
             </div>
             <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
               Estimated Delivery: {sale.deliveryDate || sale.expected_delivery_date || 'Prompt'}

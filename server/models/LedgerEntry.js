@@ -13,6 +13,7 @@ const ledgerEntrySchema = new mongoose.Schema({
     type: String,
     enum: [
       'VEHICLE_SALE',
+      'SALE',
       'DOWN_PAYMENT',
       'REPAIR_BILL',
       'FINANCE_DISBURSEMENT',

@@ -67,6 +67,7 @@ const Sidebar = React.memo(function Sidebar({
       group: 'ADMINISTRATION',
       items: [
         { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
+        { id: 'documents', label: 'Document Vault', icon: FolderOpen },
         { id: 'vendors', label: 'Vendors & Suppliers', icon: Building, badge: counts.vendors },
         { id: 'staff', label: 'Staff & User Access', icon: UserCheck, badge: counts.staff },
         { id: 'payroll', label: 'Staff Payroll', icon: FileSpreadsheet },

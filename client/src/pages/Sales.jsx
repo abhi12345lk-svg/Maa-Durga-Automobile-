@@ -1,16 +1,7 @@
 import React, { useState } from 'react';
 import { 
-  Plus, 
-  Search, 
-  Eye, 
-  FileText, 
-  Trash2,
-  CreditCard,
-  CheckCircle2,
-  Clock,
-  DollarSign,
-  TrendingUp,
-  Receipt
+  Plus, Search, Eye, FileText, Trash2, CreditCard, 
+  CheckCircle2, Clock, DollarSign, TrendingUp, TrendingDown, Receipt, X
 } from 'lucide-react';
 
 export default function Sales({ 
@@ -30,280 +21,237 @@ export default function Sales({
     else setStatusFilter('All');
   }, [activeTab]);
 
-  const filtered = sales.filter(s => {
+  const safeSales = Array.isArray(sales) ? sales : (Array.isArray(sales?.data) ? sales.data : []);
+
+  const filtered = safeSales.filter(s => {
     const q = search.toLowerCase();
     const matchSearch = 
-      `${s.invoiceNo || s.invoice_number || ''} ${s.saleOrderNumber || s.sale_order_number || ''} ${s.customerName || s.customer_name || ''} ${s.vehicleName || s.vehicle_name || ''} ${s.registration_no || ''} ${s.vin || ''}`
+      `${s.invoiceNo || s.invoice_number || ''} ${s.saleId || s.saleOrderNumber || ''} ${s.customerName || s.customer_name || ''} ${s.vehicleName || s.vehicle_name || ''} ${s.registrationNumber || s.registrationNo || s.registration_no || ''}`
         .toLowerCase()
         .includes(q);
     
     if (!matchSearch) return false;
     if (statusFilter === 'All') return true;
-    if (statusFilter === 'Paid') return (s.balanceDue ?? s.balance_due) <= 0;
-    if (statusFilter === 'Pending') return (s.balanceDue ?? s.balance_due) > 0;
+    if (statusFilter === 'Paid') return Number(s.balanceDue ?? s.balance_due ?? 0) <= 0.01;
+    if (statusFilter === 'Pending') return Number(s.balanceDue ?? s.balance_due ?? 0) > 0.01;
     return s.status === statusFilter || s.invoiceStatus === statusFilter;
   });
 
-  const totalGross = sales.reduce((sum, s) => sum + Number(s.totalAmount || s.total_amount || 0), 0);
-  const totalCollected = sales.reduce((sum, s) => sum + Number(s.paidAmount || s.paid_amount || s.amount_received || 0), 0);
-  const totalOutstanding = sales.reduce((sum, s) => sum + Math.max(0, Number(s.balanceDue ?? s.balance_due ?? (Number(s.totalAmount || 0) - Number(s.paidAmount || 0)))), 0);
-  const totalProfit = sales.reduce((sum, s) => sum + Number(s.profit || (Number(s.totalAmount || s.total_amount || 0) * 0.12)), 0);
+  const totalGross = safeSales.reduce((sum, s) => sum + Number(s.sellingPrice || s.totalAmount || s.total_amount || 0), 0);
+  const totalInvestment = safeSales.reduce((sum, s) => sum + Number(s.totalInvestment || s.totalCost || s.total_cost || 0), 0);
+  const totalCollected = safeSales.reduce((sum, s) => sum + Number(s.paidAmount || s.paid_amount || s.downPayment || 0), 0);
+  const totalOutstanding = safeSales.reduce((sum, s) => sum + Math.max(0, Number(s.balanceDue ?? (Number(s.sellingPrice || s.totalAmount || 0) - Number(s.paidAmount || 0)))), 0);
+  const totalProfit = safeSales.reduce((sum, s) => sum + Number(s.netProfit !== undefined ? s.netProfit : (s.profit !== undefined ? s.profit : (Number(s.sellingPrice || 0) - Number(s.totalInvestment || 0)))), 0);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Dynamic Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <div style={{ background: '#0ea5e9', color: '#fff', padding: '6px', borderRadius: '8px', display: 'flex' }}>
-          <FileText size={22} />
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl font-semibold text-[#141413] tracking-tight">Vehicle Selling & Profit/Loss Management</h1>
+            <span className="px-2 py-0.5 text-[0.7rem] font-medium bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+              Module 1
+            </span>
+          </div>
+          <p className="text-xs text-[#7a7872] mt-1">
+            Automated landed investment calculation, net profit/loss realization, sales billing, and inventory status synchronization.
+          </p>
         </div>
-        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-          {activeTab === 'outstanding-ledger' ? 'Outstanding & Pending Receivables' : 
-           activeTab === 'sales-receipts' ? 'Sales Invoices & Receipts' : 
-           activeTab === 'workshop-receipts' ? 'Service & Workshop Receipts' : 
-           'Sales & Service Billing'}
-        </h2>
+        <button
+          onClick={onAddSale}
+          className="inline-flex items-center justify-center gap-2 bg-[#141413] hover:bg-[#2b2a27] text-white px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors"
+        >
+          <Plus size={15} />
+          Execute Vehicle Sale
+        </button>
       </div>
 
-      {/* Sales Counters */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-        gap: '14px'
-      }}>
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px' }}>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-            Total Contracted Sales
-          </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
-            ₹{totalGross.toLocaleString('en-IN', { minimumFractionDigits: 0 })}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#2563eb', marginTop: '2px' }}>
-            {sales.length} Deals closed
-          </div>
+      {/* KPI Counters */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Contracted Sales</span>
+          <span className="text-lg font-bold text-[#141413] mt-1 block">₹{totalGross.toLocaleString('en-IN')}</span>
+          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">{sales.length} Deals Executed</span>
         </div>
 
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px' }}>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-            Total Amount Received
-          </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#16a34a', marginTop: '4px' }}>
-            ₹{totalCollected.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
-            Realized cash & bank receipts
-          </div>
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Landed Investment</span>
+          <span className="text-lg font-bold text-[#141413] mt-1 block">₹{totalInvestment.toLocaleString('en-IN')}</span>
+          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Purchase, Spares, RTO, Labour</span>
         </div>
 
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px' }}>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-            Outstanding Balance Due
-          </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: totalOutstanding > 0 ? '#ea580c' : '#16a34a', marginTop: '4px' }}>
-            ₹{totalOutstanding.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
-            Customer receivables
-          </div>
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Net Profit / Margin</span>
+          <span className={`text-lg font-bold mt-1 block ${totalProfit >= 0 ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
+            {totalProfit >= 0 ? `+₹${totalProfit.toLocaleString('en-IN')}` : `-₹${Math.abs(totalProfit).toLocaleString('en-IN')}`}
+          </span>
+          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">
+            {totalGross > 0 ? `${((totalProfit / totalGross) * 100).toFixed(1)}% Realized Margin` : 'Net Landed Margin'}
+          </span>
         </div>
 
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px' }}>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-            Cumulative Deal Profit
-          </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#16a34a', marginTop: '4px' }}>
-            +₹{totalProfit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#16a34a', marginTop: '2px' }}>
-            Landed cost gross profit
-          </div>
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Amount Received</span>
+          <span className="text-lg font-bold text-[#2563eb] mt-1 block">₹{totalCollected.toLocaleString('en-IN')}</span>
+          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Cash & Bank Inflow</span>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Outstanding Balance</span>
+          <span className={`text-lg font-bold mt-1 block ${totalOutstanding > 0 ? 'text-[#c81e1e]' : 'text-[#137333]'}`}>
+            ₹{totalOutstanding.toLocaleString('en-IN')}
+          </span>
+          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Receivable Invoices</span>
         </div>
       </div>
 
       {/* Control Bar */}
-      <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px' }}>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
-            <div style={{ position: 'relative', flex: '1 1 200px', minWidth: '160px' }}>
-              <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-              <input
-                type="text"
-                placeholder="Search Sale ID, invoice, customer, reg no..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="form-input"
-                style={{ paddingLeft: '32px', height: '36px', fontSize: '0.85rem' }}
-              />
-            </div>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="form-select"
-              style={{ flex: '0 1 150px', minWidth: '130px', height: '36px', fontSize: '0.85rem' }}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#e6e5e1]">
+        <div className="relative flex-1">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+          <input
+            type="text"
+            placeholder="Search invoice #, customer name, vehicle, or reg no.."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          {['All', 'Paid', 'Pending'].map(s => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
+                statusFilter === s
+                  ? 'bg-[#141413] text-white'
+                  : 'bg-[#fbfbfa] text-[#7a7872] hover:bg-[#f0efe9] border border-[#e6e5e1]'
+              }`}
             >
-              <option value="All">All Invoices</option>
-              <option value="Paid">Fully Paid</option>
-              <option value="Pending">Pending Balance</option>
-              <option value="Booked">Order Booked</option>
-              <option value="Delivered">Delivered</option>
-            </select>
-          </div>
-
-          <button onClick={onAddSale} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ height: '36px', fontSize: '0.85rem', flexShrink: 0 }}>
-            <Plus size={15} />
-            <span>Execute Vehicle Sale</span>
-          </button>
+              {s === 'All' ? 'All Invoices' : s === 'Paid' ? 'Fully Paid' : 'Pending Balance'}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Sales Table */}
-      <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '0', overflowX: 'auto', maxWidth: '100%' }}>
-        <div className="w-full overflow-x-auto bg-white rounded-xl" style={{ border: 'none' }}>
-          <table className="w-full text-left border-collapse whitespace-nowrap min-w-[600px]">
+      <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr>
-                <th>Sale ID & Date</th>
-                <th>Vehicle & Reg No</th>
-                <th>Customer</th>
-                <th>Total Cost</th>
-                <th>Selling Price</th>
-                <th>Final & Received</th>
-                <th>Due</th>
-                <th>Deal Profit</th>
-                <th>Finance & Docs</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
+              <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] uppercase tracking-wider font-semibold text-[0.68rem]">
+                <th className="py-3 px-4">Invoice # & Date</th>
+                <th className="py-3 px-4">Vehicle & Reg No</th>
+                <th className="py-3 px-4">Purchaser Customer</th>
+                <th className="py-3 px-4 text-right">Total Investment</th>
+                <th className="py-3 px-4 text-right">Selling Price</th>
+                <th className="py-3 px-4 text-right">Net Profit / Loss</th>
+                <th className="py-3 px-4 text-right">Paid / Balance Due</th>
+                <th className="py-3 px-4">Status & Docs</th>
+                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#f0efe9]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan="10" style={{ textAlign: 'center', padding: '35px', color: '#64748b' }}>
-                    No sales orders found matching criteria.
+                  <td colSpan={9} className="py-12 text-center text-[#8a8882]">
+                    No vehicle sales orders found matching criteria. Click "Execute Vehicle Sale" to record a deal.
                   </td>
                 </tr>
               ) : (
                 filtered.map((sale) => {
-                  const total = Number(sale.totalAmount || sale.total_amount || sale.final_price || 0);
-                  const paid = Number(sale.paidAmount || sale.paid_amount || sale.amount_received || 0);
-                  const balance = Number(sale.balanceDue ?? sale.balance_due ?? sale.due ?? (total - paid));
-                  const isPaid = balance <= 0.01;
-                  const isPartiallyPaid = paid > 0 && balance > 0.01;
-                  const landedCost = Number(sale.total_cost || (total * 0.85));
-                  const profit = Number(sale.profit || (total - landedCost));
+                  const sPrice = Number(sale.sellingPrice || sale.totalAmount || sale.final_price || 0);
+                  const inv = Number(sale.totalInvestment || sale.totalCost || sale.total_cost || (sPrice * 0.85));
+                  const profit = Number(sale.netProfit !== undefined ? sale.netProfit : (sale.profit !== undefined ? sale.profit : (sPrice - inv)));
+                  const paid = Number(sale.paidAmount || sale.paid_amount || sale.downPayment || 0);
+                  const balance = Math.max(0, Number(sale.balanceDue ?? (sPrice - paid)));
+                  const isSettled = balance <= 0.01;
+                  const reg = sale.registrationNumber || sale.registrationNo || sale.registration_no || 'N/A';
 
                   return (
-                    <tr key={sale.id}>
-                      <td>
+                    <tr key={sale._id || sale.id} className="hover:bg-[#fbfbfa] transition-colors">
+                      <td className="py-3.5 px-4 font-mono">
                         <div 
-                          onClick={() => onViewInvoice(sale)}
-                          style={{
-                            fontWeight: 700,
-                            color: '#2563eb',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '5px'
-                          }}
+                          onClick={() => onViewInvoice && onViewInvoice(sale)}
+                          className="font-semibold text-[#141413] hover:text-[#2563eb] cursor-pointer flex items-center gap-1.5"
                         >
-                          <Receipt size={14} />
-                          <span>{sale.invoiceNo || sale.invoice_number || `INV-${sale.id}`}</span>
+                          <Receipt size={13} className="text-[#c81e1e]" />
+                          {sale.invoiceNo || sale.saleId}
                         </div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                          {sale.saleDate || sale.booking_date || '2026-10-05'}
-                        </div>
-                      </td>
-                      <td>
-                        <div style={{ color: '#0f172a', fontWeight: 600 }}>
-                          {sale.vehicleName || sale.vehicle_name}
-                        </div>
-                        <div style={{ fontSize: '0.72rem', color: '#2563eb', fontFamily: 'monospace', fontWeight: 600 }}>
-                          {sale.registration_no || sale.vin?.slice(0, 10) || 'REG-MH-02'}
+                        <div className="text-[0.68rem] text-[#8a8882] mt-0.5">
+                          {sale.saleDate || sale.sellingDate || (sale.createdAt ? new Date(sale.createdAt).toLocaleDateString('en-IN') : '—')}
                         </div>
                       </td>
-                      <td>
-                        <div style={{ fontWeight: 600, color: '#0f172a' }}>
-                          {sale.customerName || sale.customer_name}
-                        </div>
-                        {sale.customerPhone && (
-                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                            {sale.customerPhone}
-                          </div>
-                        )}
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-[#141413]">{sale.vehicleName || 'Vehicle'}</div>
+                        <div className="text-[0.68rem] font-mono text-[#8a8882]">{reg}</div>
                       </td>
-                      <td style={{ color: '#dc2626', fontWeight: 600 }}>
-                        ₹{landedCost.toLocaleString('en-IN')}
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-[#141413]">{sale.customerName || 'Valued Customer'}</div>
+                        <div className="text-[0.68rem] text-[#7a7872]">{sale.customerPhone || 'N/A'}</div>
                       </td>
-                      <td style={{ color: '#0f172a', fontWeight: 600 }}>
-                        ₹{Number(sale.basePrice || sale.base_price || total).toLocaleString('en-IN')}
-                        {Number(sale.discount || 0) > 0 && (
-                          <div style={{ fontSize: '0.68rem', color: '#ea580c' }}>
-                            Disc: -₹{Number(sale.discount).toLocaleString('en-IN')}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 800, color: '#0f172a' }}>
-                          ₹{total.toLocaleString('en-IN')}
-                        </div>
-                        <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 600 }}>
-                          Rec: ₹{paid.toLocaleString('en-IN')}
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="font-semibold text-[#141413]">₹{inv.toLocaleString('en-IN')}</div>
+                        <div className="text-[0.65rem] text-[#8a8882]" title="Includes Purchase, Repairs, RTO & Expenses">
+                          Landed Cost
                         </div>
                       </td>
-                      <td>
-                        <div style={{ fontSize: '0.85rem', color: balance <= 0 ? '#16a34a' : '#dc2626', fontWeight: 700 }}>
-                          {balance <= 0 ? '₹0 (Clear)' : `₹${balance.toLocaleString('en-IN')}`}
-                        </div>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="font-bold text-[#141413]">₹{sPrice.toLocaleString('en-IN')}</div>
+                        <div className="text-[0.65rem] text-[#8a8882]">{sale.paymentMode || 'Cash'}</div>
                       </td>
-                      <td>
-                        <span style={{ fontSize: '0.82rem', fontWeight: 800, color: profit >= 0 ? '#16a34a' : '#dc2626' }}>
-                          +₹{profit.toLocaleString('en-IN')}
+                      <td className="py-3.5 px-4 text-right">
+                        <span className={`inline-block font-bold text-xs ${profit >= 0 ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
+                          {profit >= 0 ? `+₹${profit.toLocaleString('en-IN')}` : `-₹${Math.abs(profit).toLocaleString('en-IN')}`}
                         </span>
-                      </td>
-                      <td>
-                        <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#2563eb' }}>
-                          {sale.finance_status || sale.financeStatus || 'Self-Funded'}
-                        </div>
-                        <div style={{ fontSize: '0.68rem', color: '#64748b', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={sale.documents_handover || 'RC, Insurance, Keys'}>
-                          {sale.documents_handover || 'Handover Done'}
+                        <div className="text-[0.65rem] text-[#8a8882]">
+                          {sPrice > 0 ? `${((profit / sPrice) * 100).toFixed(1)}%` : '0%'} Margin
                         </div>
                       </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
-                          <button 
-                            onClick={() => onViewInvoice(sale)} 
-                            className="btn btn-secondary btn-sm"
-                            title="View Formal Bill of Sale & Invoice"
-                          >
-                            <Eye size={13} />
-                            <span>Invoice</span>
-                          </button>
-
-                          {balance > 0 && onRecordPayment && (
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="font-semibold text-[#137333]">Paid: ₹{paid.toLocaleString('en-IN')}</div>
+                        <div className={`text-[0.68rem] font-bold ${isSettled ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
+                          {isSettled ? 'Settled (₹0 Due)' : `Due: ₹${balance.toLocaleString('en-IN')}`}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className={`px-2 py-0.5 rounded-full text-[0.65rem] font-semibold ${
+                          isSettled ? 'bg-[#e6f4ea] text-[#137333]' : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {isSettled ? 'Settled' : 'Pending Due'}
+                        </span>
+                        <div className="text-[0.65rem] text-[#8a8882] max-w-[120px] truncate mt-0.5" title={sale.documentsHandover || ''}>
+                          {sale.documentsHandover ? 'Handover Checklist Done' : 'Keys & Docs'}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {onViewInvoice && (
                             <button
-                              onClick={() => onRecordPayment(sale)}
-                              className="btn btn-primary btn-sm"
-                              style={{ background: '#16a34a', borderColor: '#16a34a' }}
-                              title="Record Customer Payment"
+                              onClick={() => onViewInvoice(sale)}
+                              className="px-2 py-1 text-[0.7rem] font-medium bg-[#f0efe9] hover:bg-[#e6e5e1] text-[#141413] rounded-md transition-colors"
+                              title="Print Invoice"
                             >
-                              <CreditCard size={13} />
-                              <span>Collect</span>
+                              Invoice
                             </button>
                           )}
-
-                          {onDeleteSale && (
-                            <button 
-                              onClick={() => onDeleteSale(sale.id)} 
-                              className="btn btn-danger btn-icon"
-                              style={{ width: '28px', height: '28px' }}
-                              title="Delete Invoice"
+                          {!isSettled && onRecordPayment && (
+                            <button
+                              onClick={() => onRecordPayment(sale)}
+                              className="px-2 py-1 text-[0.7rem] font-semibold bg-[#137333] hover:bg-[#0f5c29] text-white rounded-md transition-colors"
+                              title="Collect Balance"
                             >
-                              <Trash2 size={12} />
+                              Collect
+                            </button>
+                          )}
+                          {onDeleteSale && (
+                            <button
+                              onClick={() => onDeleteSale(sale._id || sale.id)}
+                              className="p-1 text-[#7a7872] hover:text-[#c81e1e] transition-colors"
+                              title="Cancel / Revert Deal"
+                            >
+                              <Trash2 size={13} />
                             </button>
                           )}
                         </div>

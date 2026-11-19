@@ -22,6 +22,7 @@ import RepairManagement from './pages/RepairManagement';
 import FinanceManagement from './pages/FinanceManagement';
 import LoanManagement from './pages/LoanManagement';
 import CustomerLedger from './pages/CustomerLedger';
+import BusinessReports from './pages/BusinessReports';
 import FinanceApps from './pages/FinanceApps';
 import Appointments from './pages/Appointments';
 import Vendors from './pages/Vendors';
@@ -29,6 +30,7 @@ import Payments from './pages/Payments';
 import Payroll from './pages/Payroll';
 import Expenses from './pages/Expenses';
 import Leads from './pages/Leads';
+import Documents from './pages/Documents';
 
 import InvoiceModal from './components/InvoiceModal';
 import VehicleModal from './components/modals/VehicleModal';
@@ -94,6 +96,7 @@ export default function App() {
   const [expenses, setExpenses] = useState([]);
   const [remindersCount, setRemindersCount] = useState(0);
   const [campaignsCount, setCampaignsCount] = useState(0);
+  const [notificationsList, setNotificationsList] = useState([]);
 
   const [loading, setLoading] = useState(true);
 
@@ -198,7 +201,7 @@ export default function App() {
       const [
         dash, vehs, custs, sls, enqs,
         pdis, trades, finApps, apts, pays,
-        srvs, stf, stgs, prts, vends, payr, exps
+        srvs, stf, stgs, prts, vends, payr, exps, notifs
       ] = await Promise.all([
         api.getDashboard().catch(() => null),
         api.getVehicles().catch(() => []),
@@ -216,26 +219,30 @@ export default function App() {
         api.getParts().catch(() => []),
         api.getVendors().catch(() => []),
         api.getPayroll().catch(() => []),
-        api.getExpenses().catch(() => [])
+        api.getExpenses().catch(() => []),
+        api.getDealershipNotifications().catch(() => ({ alerts: [] }))
       ]);
 
-      if (dash) setDashboardData(dash);
-      setVehicles(vehs || []);
-      setCustomers(custs || []);
-      setSales(sls || []);
-      setEnquiries(enqs || []);
-      setPdiList(pdis || []);
-      setTradeIns(trades || []);
-      setFinanceApps(finApps || []);
-      setAppointments(apts || []);
-      setPayments(pays || []);
-      setServices(srvs || []);
-      setStaff(stf || []);
-      setSettings(stgs || {});
-      setParts(prts || []);
-      setVendors(vends || []);
-      setPayroll(payr || []);
-      setExpenses(exps || []);
+      const toArr = (val) => Array.isArray(val) ? val : (Array.isArray(val?.data) ? val.data : []);
+
+      if (dash) setDashboardData(dash?.data || dash);
+      setVehicles(toArr(vehs));
+      setCustomers(toArr(custs));
+      setSales(toArr(sls));
+      setEnquiries(toArr(enqs));
+      setPdiList(toArr(pdis));
+      setTradeIns(toArr(trades));
+      setFinanceApps(toArr(finApps));
+      setAppointments(toArr(apts));
+      setPayments(toArr(pays));
+      setServices(toArr(srvs));
+      setStaff(toArr(stf));
+      setSettings(stgs?.data || stgs || {});
+      setParts(toArr(prts));
+      setVendors(toArr(vends));
+      setPayroll(toArr(payr));
+      setExpenses(toArr(exps));
+      if (notifs?.alerts || notifs?.data?.alerts) setNotificationsList(notifs?.alerts || notifs?.data?.alerts || []);
     } catch (err) {
       console.error('Failed to load showroom datasets:', err);
     } finally {
@@ -338,9 +345,10 @@ export default function App() {
   // Sales (Connected Workflow)
   const handleSaveSale = async (data) => {
     try {
-      const created = await api.createSale(data);
-      setSales(prev => [created, ...prev]);
-      showToast(`Sale Order #${created.saleOrderNumber || created.invoiceNo} executed! Vehicle marked SOLD.`);
+      const res = await api.createSale(data);
+      const created = res?.data || res;
+      setSales(prev => [created, ...(Array.isArray(prev) ? prev : [])]);
+      showToast(`Sale Order #${created.saleOrderNumber || created.invoiceNo || 'Recorded'} executed! Vehicle marked SOLD.`);
       setIsSaleModalOpen(false);
       await loadAllData();
       setSelectedInvoiceSale(created);
@@ -1098,7 +1106,7 @@ export default function App() {
           vehicles={vehicles}
           customers={customers}
           sales={sales}
-          alerts={[
+          alerts={notificationsList.length > 0 ? notificationsList : [
             ...vehicles.filter(v => Number(v.stock_quantity ?? v.stock ?? 1) <= 1 && v.status !== 'Sold').slice(0, 3).map(v => ({
               title: `Low Stock: ${v.brand || v.make || ''} ${v.model || ''}`.trim(),
               desc: `Only ${v.stock_quantity ?? v.stock ?? 0} unit(s) remaining in showroom.`,
@@ -1329,13 +1337,17 @@ export default function App() {
 
               {/* 18. Reports & Ledger */}
               {activeTab === 'reports' && (
-                <Reports 
-                  activeTab={activeTab}
-                  currentUser={currentUser}
-                  dashboardData={dashboardData}
-                  sales={sales}
-                  vehicles={vehicles}
+                <BusinessReports 
                   settings={settings}
+                />
+              )}
+
+              {/* Document Management Vault */}
+              {activeTab === 'documents' && (
+                <Documents 
+                  customers={customers}
+                  vehicles={vehicles}
+                  sales={sales}
                 />
               )}
 

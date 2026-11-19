@@ -26,10 +26,10 @@ async function seed() {
   const staffCount = await Staff.countDocuments();
   if (staffCount === 0) {
     await Staff.insertMany([
-      { staffId: 'STF-101', name: 'Julian Vance', role: 'Sales General Manager', department: 'Sales & Client Advisory', email: 'julian@apexmotors.com', phone: '+91 98201 11223', salesClosed: 14, revenueGenerated: 18500000, salary: 85000 },
-      { staffId: 'STF-102', name: 'Vikram Malhotra', role: 'Lead Technical Inspector', department: 'Quality & Inspection', email: 'vikram@apexmotors.com', phone: '+91 98202 22334', salesClosed: 0, revenueGenerated: 0, salary: 55000 },
-      { staffId: 'STF-103', name: 'Suresh Kumar', role: 'Chief Service Advisor', department: 'Workshop & Repairs', email: 'suresh@apexmotors.com', phone: '+91 98203 33445', salesClosed: 0, revenueGenerated: 450000, salary: 60000 },
-      { staffId: 'STF-104', name: 'Priya Sharma', role: 'Senior Accounts Officer', department: 'Finance & Accounts', email: 'priya@apexmotors.com', phone: '+91 98204 44556', salesClosed: 0, revenueGenerated: 0, salary: 50000 }
+      { staffId: 'STF-101', name: 'Rajesh Sharma', role: 'Sales General Manager', department: 'Sales & Client Advisory', email: 'rajesh@maadurgaauto.in', phone: '+91 98201 11223', salesClosed: 14, revenueGenerated: 18500000, salary: 85000 },
+      { staffId: 'STF-102', name: 'Vikram Malhotra', role: 'Lead Technical Inspector', department: 'Quality & Inspection', email: 'vikram@maadurgaauto.in', phone: '+91 98202 22334', salesClosed: 0, revenueGenerated: 0, salary: 55000 },
+      { staffId: 'STF-103', name: 'Suresh Kumar', role: 'Chief Service Advisor', department: 'Workshop & Repairs', email: 'suresh@maadurgaauto.in', phone: '+91 98203 33445', salesClosed: 0, revenueGenerated: 450000, salary: 60000 },
+      { staffId: 'STF-104', name: 'Priya Sharma', role: 'Senior Accounts Officer', department: 'Finance & Accounts', email: 'priya@maadurgaauto.in', phone: '+91 98204 44556', salesClosed: 0, revenueGenerated: 0, salary: 50000 }
     ]);
     console.log('Seeded Staff members.');
   }
@@ -92,8 +92,8 @@ async function seed() {
   const tdCount = await TestDrive.countDocuments();
   if (tdCount === 0) {
     await TestDrive.insertMany([
-      { testDriveId: 'TD-701', customerName: 'Aakash Verma', customerPhone: '+91 97111 88990', vehicleName: 'Skoda Slavia 1.5 TSI Monte Carlo', executiveName: 'Julian Vance', scheduledDate: '2026-10-07', timeSlot: '04:00 PM', drivingLicenseNo: 'DL-0420190012345', status: 'Completed', feedback: 'Extremely impressed with suspension and high-speed stability. Discussing loan terms.', rating: 5 },
-      { testDriveId: 'TD-702', customerName: 'Sanjay Rawat', customerPhone: '+91 97112 99001', vehicleName: 'Kia Seltos GTX+ Dark Edition', executiveName: 'Julian Vance', scheduledDate: '2026-10-09', timeSlot: '11:30 AM', drivingLicenseNo: 'MH-0220200054321', status: 'Scheduled', feedback: '', rating: 5 }
+      { testDriveId: 'TD-701', customerName: 'Aakash Verma', customerPhone: '+91 97111 88990', vehicleName: 'Skoda Slavia 1.5 TSI Monte Carlo', executiveName: 'Rajesh Sharma', scheduledDate: '2026-10-07', timeSlot: '04:00 PM', drivingLicenseNo: 'DL-0420190012345', status: 'Completed', feedback: 'Extremely impressed with suspension and high-speed stability. Discussing loan terms.', rating: 5 },
+      { testDriveId: 'TD-702', customerName: 'Sanjay Rawat', customerPhone: '+91 97112 99001', vehicleName: 'Kia Seltos GTX+ Dark Edition', executiveName: 'Rajesh Sharma', scheduledDate: '2026-10-09', timeSlot: '11:30 AM', drivingLicenseNo: 'MH-0220200054321', status: 'Scheduled', feedback: '', rating: 5 }
     ]);
     console.log('Seeded Test Drives.');
   }
@@ -126,7 +126,7 @@ async function seed() {
   const fbCount = await Feedback.countDocuments();
   if (fbCount === 0) {
     await Feedback.insertMany([
-      { feedbackId: 'FB-1001', customerName: 'Vikram Mehta', customerPhone: '+91 98765 43210', serviceType: 'Vehicle Purchase', rating: 5, comments: 'Flawless delivery ceremony, vehicle polished to perfection and RC transfer explained clearly.', executiveName: 'Julian Vance' },
+      { feedbackId: 'FB-1001', customerName: 'Vikram Mehta', customerPhone: '+91 98765 43210', serviceType: 'Vehicle Purchase', rating: 5, comments: 'Flawless delivery ceremony, vehicle polished to perfection and RC transfer explained clearly.', executiveName: 'Rajesh Sharma' },
       { feedbackId: 'FB-1002', customerName: 'Sunita Roy', customerPhone: '+91 98765 54321', serviceType: 'Periodic Service', rating: 5, comments: 'On-time delivery from workshop and genuine parts fitted without unnecessary billing.', executiveName: 'Suresh Kumar' }
     ]);
     console.log('Seeded Feedback.');

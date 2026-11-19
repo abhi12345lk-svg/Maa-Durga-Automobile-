@@ -1,15 +1,8 @@
 import React from 'react';
 import {
-  Plus,
-  Car,
-  Wrench,
-  ArrowUpRight,
-  Receipt,
-  Users,
-  AlertTriangle,
-  FileText,
-  IndianRupee,
-  Clock
+  Car, ShoppingBag, CheckCircle2, TrendingUp, TrendingDown,
+  Wrench, FileText, Landmark, Clock, AlertTriangle, Package,
+  ArrowUpRight, ArrowDownRight, Layers, Users, Plus, ShieldAlert
 } from 'lucide-react';
 
 export default function Dashboard({
@@ -18,623 +11,331 @@ export default function Dashboard({
   sales = [],
   services = [],
   customers = [],
-  enquiries = [],
-  expenses = [],
   onNavigate,
   onViewInvoice,
-  onOpenAddSale,
-  onOpenAddVehicle,
-  onOpenAddService,
-  onOpenAddLead
+  onOpenAddSale
 }) {
-  // 100% Real live figures computed directly from MongoDB datasets (zero mock/demo fallbacks)
-  const kpi = dashboardData?.kpi || {};
+  const d = dashboardData?.data || dashboardData || {};
 
-  const totalVehicles = vehicles.length;
-  const readyForSaleCount = vehicles.filter(
-    v => v.status === 'Available' || v.status === 'READY_FOR_SALE' || v.lifecycle_stage === 'READY_FOR_SALE'
-  ).length;
-  const underRepairCount = vehicles.filter(
-    v => v.lifecycle_stage === 'UNDER_REPAIR' || v.status === 'Under Repair'
-  ).length;
-  const purchasedCount = vehicles.filter(
-    v => v.lifecycle_stage === 'PURCHASED' || v.status === 'In Transit'
-  ).length;
-  const soldCount = sales.length;
+  const safeVehicles = Array.isArray(vehicles) ? vehicles : [];
+  const safeSales = Array.isArray(sales) ? sales : [];
 
-  const inventoryValue = vehicles.reduce(
-    (sum, v) =>
-      sum +
-      Number(v.price || v.sellingPrice || v.ex_showroom_price || 0) *
-        Number(v.stock_quantity !== undefined ? v.stock_quantity : (v.stock ?? 1)),
-    0
-  );
+  // Core 16 Real Database Statistics (with fallback calculation from client state if initial load)
+  const totalVehicles = Number(d.totalVehicles ?? safeVehicles.length);
+  const purchasedVehicles = Number(d.purchasedVehicles ?? 0);
+  const availableVehicles = Number(d.availableVehicles ?? safeVehicles.filter(v => (v.status || '').toLowerCase() === 'available').length);
+  const soldVehicles = Number(d.soldVehicles ?? safeSales.length);
 
-  const salesRevenue = sales.reduce(
-    (sum, s) => sum + Number(s.totalAmount || s.total_amount || s.salePrice || 0),
-    0
-  );
+  const totalInvestment = Number(d.totalInvestment ?? 0);
+  const totalRepairExpenses = Number(d.totalRepairExpenses ?? 0);
+  const totalSales = Number(d.totalSales ?? safeSales.reduce((sum, s) => sum + Number(s.sellingPrice || s.totalAmount || 0), 0));
+  const totalProfitLoss = Number(d.totalProfitLoss ?? (totalSales - totalInvestment));
 
-  const pendingPayments = sales.reduce(
-    (sum, s) =>
-      sum +
-      Math.max(
-        0,
-        Number(s.totalAmount || s.total_amount || s.salePrice || 0) -
-          Number(s.paidAmount || s.paid_amount || s.downPayment || 0)
-      ),
-    0
-  );
+  const pendingOwnershipTransfers = Number(d.pendingOwnershipTransfers ?? 0);
+  const pendingRtoWork = Number(d.pendingRtoWork ?? 0);
 
-  const financeOutstanding = Number(kpi.financeOutstanding || 0);
-  const serviceRevenue = services.reduce(
-    (sum, s) => sum + Number(s.totalBill || s.totalAmount || s.estimatedCost || s.cost || 0),
-    0
-  );
-  const openServiceJobs = services.filter(
-    s => s.status !== 'Completed' && s.status !== 'Delivered'
-  );
-  const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
-
-  const lowStockVehicles = vehicles
-    .filter(
-      v =>
-        Number(v.stock_quantity !== undefined ? v.stock_quantity : (v.stock ?? 1)) <= 2 &&
-        v.status !== 'Sold'
-    )
-    .slice(0, 5);
-
-  const recentSales = sales.slice(0, 6);
-  const recentLeads = enquiries.slice(0, 5);
-
-  const todayFormatted = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
+  const emiCollections = Number(d.emiCollections ?? 0);
+  const emiOutstanding = Number(d.emiOutstanding ?? 0);
+  const overdueAccounts = Number(d.overdueAccounts ?? 0);
+  const activeLoans = Number(d.activeLoans ?? 0);
+  const closedLoans = Number(d.closedLoans ?? 0);
+  const lowStockItems = Number(d.lowStockItems ?? 0);
 
   const fmtINR = (val) => `₹${Number(val || 0).toLocaleString('en-IN')}`;
 
+  const recentSales = safeSales.slice(0, 5);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} className="animate-fade-in">
-      {/* Top Operational Command Bar */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'flex-end',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '14px',
-        paddingBottom: '14px',
-        borderBottom: '1px solid #e6e5e1'
-      }}>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
-          <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#7a7872', textTransform: 'uppercase', letterSpacing: '0.09em' }}>
-            Maa Durga Auto · Raipur, Chhattisgarh
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap', marginTop: '3px' }}>
-            <h2 style={{ fontFamily: 'Outfit, Inter, sans-serif', fontSize: '1.35rem', fontWeight: 600, color: '#171716', margin: 0, letterSpacing: '-0.02em' }}>
-              Daily Operations
-            </h2>
-            <span style={{ fontSize: '0.8rem', color: '#7a7872' }}>{todayFormatted}</span>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            onClick={onOpenAddSale}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: '6px',
-              padding: '8px 14px', borderRadius: '7px', border: 'none',
-              background: '#171716', color: '#ffffff',
-              fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer',
-              transition: 'background-color 0.15s ease'
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = '#c81e1e'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = '#171716'; }}
-          >
-            <Plus size={15} />
-            <span>New Sale Invoice</span>
-          </button>
-          <button
-            onClick={onOpenAddVehicle}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: '6px',
-              padding: '8px 13px', borderRadius: '7px',
-              border: '1px solid #d9d7d0', background: '#ffffff', color: '#171716',
-              fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer'
-            }}
-          >
-            <Car size={14} />
-            <span>Add Vehicle</span>
-          </button>
-          <button
-            onClick={onOpenAddService}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: '6px',
-              padding: '8px 13px', borderRadius: '7px',
-              border: '1px solid #d9d7d0', background: '#ffffff', color: '#171716',
-              fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer'
-            }}
-          >
-            <Wrench size={14} />
-            <span>New Job Card</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Low Stock Alert Strip (Only shown when real vehicles have low stock) */}
-      {lowStockVehicles.length > 0 && (
-        <div style={{
-          background: '#fffbeb',
-          border: '1px solid #f5e1a4',
-          borderRadius: '8px',
-          padding: '10px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          flexWrap: 'wrap'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.83rem', color: '#78350f' }}>
-            <AlertTriangle size={16} color="#b45309" />
-            <span>
-              <strong>Low Stock:</strong>{' '}
-              {lowStockVehicles.slice(0, 3).map(v => `${v.brand || v.make || ''} ${v.model || ''} (${v.stock_quantity ?? v.stock ?? 0})`).join(', ')}
-              {lowStockVehicles.length > 3 ? ` +${lowStockVehicles.length - 3} more` : ''}
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl font-semibold text-[#141413] tracking-tight">Showroom Overview &amp; Portfolio Analytics</h1>
+            <span className="px-2 py-0.5 text-[0.7rem] font-medium bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+              Live Atlas Sync
             </span>
           </div>
+          <p className="text-xs text-[#7a7872] mt-1">
+            Real-time dealership intelligence, portfolio investment valuation, sales profit/loss, and RTO &amp; loan tracking.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => onNavigate('inventory')}
-            style={{
-              background: 'transparent', border: 'none', color: '#92400e',
-              fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer'
-            }}
+            onClick={() => onNavigate && onNavigate('purchases')}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#141413] bg-white border border-[#e6e5e1] hover:bg-[#fbfbfa] rounded-lg transition-colors"
           >
-            Manage Stock →
+            <ShoppingBag size={14} /> Inward Vehicle
+          </button>
+          <button
+            onClick={onOpenAddSale}
+            className="inline-flex items-center gap-1.5 bg-[#141413] hover:bg-[#2b2a27] text-white px-3.5 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors"
+          >
+            <Plus size={14} /> Execute Sale Order
           </button>
         </div>
-      )}
-
-      {/* Primary 4-Column Live Business Ledger (Zero Duplication, 100% Real Data) */}
-      <div style={{
-        background: '#ffffff',
-        border: '1px solid #e6e5e1',
-        borderRadius: '10px',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-        overflow: 'hidden'
-      }}>
-        {[
-          {
-            label: 'Total Sales Revenue',
-            value: fmtINR(salesRevenue),
-            meta: `${soldCount} invoice${soldCount === 1 ? '' : 's'} recorded`,
-            tab: 'sales',
-            accent: '#171716'
-          },
-          {
-            label: 'Showroom Stock',
-            value: `${readyForSaleCount} Ready`,
-            meta: `${totalVehicles} total · ${fmtINR(inventoryValue)} value`,
-            tab: 'inventory',
-            accent: '#166534'
-          },
-          {
-            label: 'Workshop & Service',
-            value: `${openServiceJobs.length} Open`,
-            meta: `${services.length} total jobs · ${fmtINR(serviceRevenue)} billed`,
-            tab: 'service',
-            accent: '#171716'
-          },
-          {
-            label: 'Pending Receivables',
-            value: fmtINR(pendingPayments + financeOutstanding),
-            meta: `Invoices ${fmtINR(pendingPayments)} · Finance ${fmtINR(financeOutstanding)}`,
-            tab: 'collections',
-            accent: pendingPayments + financeOutstanding > 0 ? '#b91c1c' : '#171716'
-          }
-        ].map((item, idx) => (
-          <button
-            key={item.label}
-            onClick={() => onNavigate(item.tab)}
-            style={{
-              textAlign: 'left',
-              padding: '20px 22px',
-              background: 'transparent',
-              border: 'none',
-              borderRight: idx < 3 ? '1px solid #efeee9' : 'none',
-              cursor: 'pointer',
-              transition: 'background-color 0.14s ease',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px'
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = '#faf9f7'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#7a7872' }}>{item.label}</span>
-              <ArrowUpRight size={14} color="#a19f98" />
-            </div>
-            <div style={{
-              fontFamily: 'Outfit, Inter, sans-serif',
-              fontSize: '1.65rem',
-              fontWeight: 600,
-              color: item.accent,
-              letterSpacing: '-0.025em',
-              fontVariantNumeric: 'tabular-nums',
-              lineHeight: 1.15
-            }}>
-              {item.value}
-            </div>
-            <div style={{ fontSize: '0.75rem', color: '#7a7872', fontVariantNumeric: 'tabular-nums' }}>
-              {item.meta}
-            </div>
-          </button>
-        ))}
       </div>
 
-      {/* Main Asymmetric Workspace: Recent Sales Register (8 cols) + Floor & Accounts Summary (4 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left 8 Columns: Recent Sales & GST Invoices Register */}
-        <div
-          className="lg:col-span-8"
-          style={{
-            background: '#ffffff',
-            border: '1px solid #e6e5e1',
-            borderRadius: '10px',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden'
-          }}
-        >
-          <div style={{
-            padding: '16px 20px',
-            borderBottom: '1px solid #efeee9',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px'
-          }}>
-            <div>
-              <h3 style={{ fontSize: '0.96rem', fontWeight: 600, color: '#171716', margin: 0 }}>
-                Recent Sales &amp; GST Invoices
-              </h3>
-              <p style={{ fontSize: '0.76rem', color: '#7a7872', margin: '2px 0 0 0' }}>
-                Latest vehicle deliveries and billing entries
-              </p>
-            </div>
-            <button
-              onClick={() => onNavigate('sales')}
-              style={{
-                background: 'transparent', border: '1px solid #e6e5e1',
-                borderRadius: '6px', padding: '5px 10px',
-                fontSize: '0.76rem', fontWeight: 500, color: '#52514d', cursor: 'pointer'
-              }}
-            >
-              View All Sales →
-            </button>
-          </div>
-
-          {recentSales.length === 0 ? (
-            <div style={{
-              padding: '44px 24px',
-              textAlign: 'center',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '10px'
-            }}>
-              <div style={{
-                width: '40px', height: '40px', borderRadius: '8px',
-                background: '#f6f6f4', border: '1px solid #e6e5e1',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7a7872'
-              }}>
-                <Receipt size={18} />
-              </div>
-              <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#171716' }}>
-                No sales invoices recorded yet
-              </div>
-              <div style={{ fontSize: '0.8rem', color: '#7a7872', maxWidth: '340px', lineHeight: 1.5 }}>
-                Once you add vehicles to stock and create a sale, live GST invoices and revenue totals will appear here.
-              </div>
-              <button
-                onClick={onOpenAddSale}
-                style={{
-                  marginTop: '6px', padding: '7px 14px', borderRadius: '7px',
-                  border: '1px solid #d9d7d0', background: '#ffffff', color: '#171716',
-                  fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer'
-                }}
-              >
-                + Record First Sale
-              </button>
-            </div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem' }}>
-                <thead>
-                  <tr style={{ background: '#faf9f7', borderBottom: '1px solid #efeee9', textAlign: 'left' }}>
-                    <th style={{ padding: '10px 16px', fontSize: '0.72rem', fontWeight: 600, color: '#7a7872', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Invoice</th>
-                    <th style={{ padding: '10px 16px', fontSize: '0.72rem', fontWeight: 600, color: '#7a7872', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Customer</th>
-                    <th style={{ padding: '10px 16px', fontSize: '0.72rem', fontWeight: 600, color: '#7a7872', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Vehicle</th>
-                    <th style={{ padding: '10px 16px', fontSize: '0.72rem', fontWeight: 600, color: '#7a7872', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right' }}>Amount</th>
-                    <th style={{ padding: '10px 16px', fontSize: '0.72rem', fontWeight: 600, color: '#7a7872', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Status</th>
-                    <th style={{ padding: '10px 16px', width: '70px' }}></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentSales.map((s) => {
-                    const total = Number(s.totalAmount || s.total_amount || s.salePrice || 0);
-                    const paid = Number(s.paidAmount || s.paid_amount || 0);
-                    const isPaid = paid >= total && total > 0;
-                    return (
-                      <tr key={s.id || s._id} style={{ borderBottom: '1px solid #f2f1ed' }}>
-                        <td style={{ padding: '12px 16px', fontWeight: 600, color: '#171716', fontVariantNumeric: 'tabular-nums' }}>
-                          {s.invoiceNo || s.invoice_number || 'INV'}
-                        </td>
-                        <td style={{ padding: '12px 16px', color: '#2c2c29' }}>
-                          {s.customerName || s.customer_name || '—'}
-                        </td>
-                        <td style={{ padding: '12px 16px', color: '#52514d' }}>
-                          {s.vehicleName || s.vehicle_model || '—'}
-                        </td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 600, color: '#171716', fontVariantNumeric: 'tabular-nums' }}>
-                          {fmtINR(total)}
-                        </td>
-                        <td style={{ padding: '12px 16px' }}>
-                          <span style={{
-                            display: 'inline-block',
-                            padding: '2px 8px',
-                            borderRadius: '4px',
-                            fontSize: '0.72rem',
-                            fontWeight: 600,
-                            background: isPaid ? '#f0fdf4' : '#fffbeb',
-                            color: isPaid ? '#166534' : '#92400e',
-                            border: `1px solid ${isPaid ? '#bbf7d0' : '#fde68a'}`
-                          }}>
-                            {s.paymentStatus || (isPaid ? 'Paid' : 'Pending')}
-                          </span>
-                        </td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                          <button
-                            onClick={() => onViewInvoice && onViewInvoice(s)}
-                            style={{
-                              background: 'transparent', border: 'none',
-                              color: '#c81e1e', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer'
-                            }}
-                          >
-                            Bill
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+      {/* SECTION 1: VEHICLE FLEET & INVENTORY (4 KPIs) */}
+      <div>
+        <div className="text-xs font-bold text-[#7a7872] uppercase tracking-wider mb-2.5">
+          1. Fleet Stock &amp; Inventory Volume
         </div>
-
-        {/* Right 4 Columns: Showroom Floor & Accounts Snapshot (Hairline Spec Table) */}
-        <div
-          className="lg:col-span-4"
-          style={{
-            background: '#ffffff',
-            border: '1px solid #e6e5e1',
-            borderRadius: '10px',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden'
-          }}
-        >
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid #efeee9' }}>
-            <h3 style={{ fontSize: '0.96rem', fontWeight: 600, color: '#171716', margin: 0 }}>
-              Showroom Summary
-            </h3>
-            <p style={{ fontSize: '0.76rem', color: '#7a7872', margin: '2px 0 0 0' }}>
-              Live stock stages &amp; directory counts
-            </p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div 
+            onClick={() => onNavigate && onNavigate('inventory')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Total Vehicles</span>
+              <Car size={16} className="text-[#141413]" />
+            </div>
+            <span className="text-2xl font-bold text-[#141413] mt-2 block">{totalVehicles}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Showroom registered fleet</span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {[
-              { label: 'Vehicles Ready for Sale', val: readyForSaleCount, tab: 'inventory' },
-              { label: 'Under Repair / Workshop', val: underRepairCount, tab: 'service' },
-              { label: 'Inward / Purchases', val: purchasedCount, tab: 'vehicle-purchase' },
-              { label: 'Registered Customers', val: customers.length, tab: 'customers' },
-              { label: 'Active Leads & Enquiries', val: enquiries.length, tab: 'leads' },
-              { label: 'Recorded Expenses', val: fmtINR(totalExpenses), tab: 'expenses' }
-            ].map((row, idx, arr) => (
-              <button
-                key={row.label}
-                onClick={() => onNavigate(row.tab)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '13px 20px',
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom: idx < arr.length - 1 ? '1px solid #f2f1ed' : 'none',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.14s ease'
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = '#faf9f7'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-              >
-                <span style={{ fontSize: '0.83rem', color: '#52514d', fontWeight: 500 }}>{row.label}</span>
-                <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#171716', fontVariantNumeric: 'tabular-nums' }}>
-                  {row.val}
-                </span>
-              </button>
-            ))}
+          <div 
+            onClick={() => onNavigate && onNavigate('purchases')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Purchased Vehicles</span>
+              <ShoppingBag size={16} className="text-[#2563eb]" />
+            </div>
+            <span className="text-2xl font-bold text-[#2563eb] mt-2 block">{purchasedVehicles}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Inward purchase agreements</span>
+          </div>
+
+          <div 
+            onClick={() => onNavigate && onNavigate('inventory')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Available Stock</span>
+              <CheckCircle2 size={16} className="text-[#137333]" />
+            </div>
+            <span className="text-2xl font-bold text-[#137333] mt-2 block">{availableVehicles}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Ready on showroom floor</span>
+          </div>
+
+          <div 
+            onClick={() => onNavigate && onNavigate('sales')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Sold Vehicles</span>
+              <ArrowUpRight size={16} className="text-[#c81e1e]" />
+            </div>
+            <span className="text-2xl font-bold text-[#c81e1e] mt-2 block">{soldVehicles}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Delivered &amp; closed deals</span>
           </div>
         </div>
       </div>
 
-      {/* Bottom Operational Queues: Workshop Job Cards + Customer Enquiries */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Active Workshop Queue */}
-        <div style={{
-          background: '#ffffff',
-          border: '1px solid #e6e5e1',
-          borderRadius: '10px',
-          overflow: 'hidden'
-        }}>
-          <div style={{
-            padding: '15px 20px',
-            borderBottom: '1px solid #efeee9',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Wrench size={15} color="#52514d" />
-              <h3 style={{ fontSize: '0.92rem', fontWeight: 600, color: '#171716', margin: 0 }}>
-                Open Workshop Job Cards
-              </h3>
-            </div>
-            <button
-              onClick={() => onNavigate('service')}
-              style={{
-                background: 'transparent', border: 'none',
-                fontSize: '0.76rem', fontWeight: 600, color: '#52514d', cursor: 'pointer'
-              }}
-            >
-              Open Workshop →
-            </button>
+      {/* SECTION 2: SALES, INVESTMENT & PROFIT/LOSS (4 KPIs) */}
+      <div>
+        <div className="text-xs font-bold text-[#7a7872] uppercase tracking-wider mb-2.5">
+          2. Financial Performance &amp; Landed Profit/Loss
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Sales Revenue</span>
+            <span className="text-xl font-bold text-[#141413] mt-2 block">{fmtINR(totalSales)}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Executed customer deal value</span>
           </div>
 
-          {openServiceJobs.length === 0 ? (
-            <div style={{ padding: '32px 20px', textAlign: 'center', color: '#7a7872', fontSize: '0.82rem' }}>
-              <div>No active service job cards in workshop bays.</div>
-              <button
-                onClick={onOpenAddService}
-                style={{
-                  marginTop: '10px', padding: '6px 12px', borderRadius: '6px',
-                  border: '1px solid #e6e5e1', background: '#faf9f7', color: '#171716',
-                  fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer'
-                }}
-              >
-                + Create Job Card
-              </button>
-            </div>
-          ) : (
-            <div>
-              {openServiceJobs.slice(0, 5).map((job, idx, arr) => (
-                <div
-                  key={job.id || job._id || idx}
-                  style={{
-                    padding: '12px 20px',
-                    borderBottom: idx < arr.length - 1 ? '1px solid #f2f1ed' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px'
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#171716' }}>
-                      {job.vehicleName || job.vehicle_model || 'Vehicle'}
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: '#7a7872', marginTop: '2px' }}>
-                      {job.customerName || job.customer_name || 'Customer'} · {job.jobCardNumber || job.ticket_number || 'RO'}
-                    </div>
-                  </div>
-                  <span style={{
-                    fontSize: '0.72rem', fontWeight: 600, padding: '3px 8px', borderRadius: '4px',
-                    background: '#f6f6f4', border: '1px solid #e6e5e1', color: '#52514d', whiteSpace: 'nowrap'
-                  }}>
-                    {job.status || 'In Progress'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Recent Customer Leads & Enquiries */}
-        <div style={{
-          background: '#ffffff',
-          border: '1px solid #e6e5e1',
-          borderRadius: '10px',
-          overflow: 'hidden'
-        }}>
-          <div style={{
-            padding: '15px 20px',
-            borderBottom: '1px solid #efeee9',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Users size={15} color="#52514d" />
-              <h3 style={{ fontSize: '0.92rem', fontWeight: 600, color: '#171716', margin: 0 }}>
-                Recent Enquiries &amp; Leads
-              </h3>
-            </div>
-            <button
-              onClick={() => onNavigate('leads')}
-              style={{
-                background: 'transparent', border: 'none',
-                fontSize: '0.76rem', fontWeight: 600, color: '#52514d', cursor: 'pointer'
-              }}
-            >
-              View Pipeline →
-            </button>
+          <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Landed Investment</span>
+            <span className="text-xl font-bold text-[#141413] mt-2 block">{fmtINR(totalInvestment)}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Purchase, Spares, RTO &amp; Labour</span>
           </div>
 
-          {recentLeads.length === 0 ? (
-            <div style={{ padding: '32px 20px', textAlign: 'center', color: '#7a7872', fontSize: '0.82rem' }}>
-              <div>No walk-in enquiries or leads added yet.</div>
-              <button
-                onClick={onOpenAddLead || (() => onNavigate('leads'))}
-                style={{
-                  marginTop: '10px', padding: '6px 12px', borderRadius: '6px',
-                  border: '1px solid #e6e5e1', background: '#faf9f7', color: '#171716',
-                  fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer'
-                }}
-              >
-                + Add Customer Enquiry
-              </button>
-            </div>
-          ) : (
-            <div>
-              {recentLeads.map((lead, idx, arr) => (
-                <div
-                  key={lead.id || lead._id || idx}
-                  style={{
-                    padding: '12px 20px',
-                    borderBottom: idx < arr.length - 1 ? '1px solid #f2f1ed' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px'
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#171716' }}>
-                      {lead.name || lead.customerName || 'Walk-in Lead'}
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: '#7a7872', marginTop: '2px' }}>
-                      {lead.vehicleInterest || 'Vehicle Inquiry'} {lead.phone ? `· ${lead.phone}` : ''}
-                    </div>
-                  </div>
-                  <span style={{
-                    fontSize: '0.72rem', fontWeight: 600, padding: '3px 8px', borderRadius: '4px',
-                    background: lead.status === 'Hot' ? '#fef2f2' : '#f6f6f4',
-                    border: `1px solid ${lead.status === 'Hot' ? '#fecaca' : '#e6e5e1'}`,
-                    color: lead.status === 'Hot' ? '#991b1b' : '#52514d',
-                    whiteSpace: 'nowrap'
-                  }}>
-                    {lead.status || 'New'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Net Realized Profit / Loss</span>
+            <span className={`text-xl font-bold mt-2 block ${totalProfitLoss >= 0 ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
+              {totalProfitLoss >= 0 ? `+${fmtINR(totalProfitLoss)}` : `-${fmtINR(Math.abs(totalProfitLoss))}`}
+            </span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">
+              {totalSales > 0 ? `${((totalProfitLoss / totalSales) * 100).toFixed(1)}% Realized Margin` : 'Net Bottomline'}
+            </span>
+          </div>
+
+          <div 
+            onClick={() => onNavigate && onNavigate('service')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Repair Expenses</span>
+            <span className="text-xl font-bold text-[#b45309] mt-2 block">{fmtINR(totalRepairExpenses)}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Workshop labour &amp; refurbishment</span>
+          </div>
         </div>
+      </div>
+
+      {/* SECTION 3: FINANCE, LOANS & DELINQUENCY (4 KPIs) */}
+      <div>
+        <div className="text-xs font-bold text-[#7a7872] uppercase tracking-wider mb-2.5">
+          3. Institutional Finance &amp; Loan Book
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div 
+            onClick={() => onNavigate && onNavigate('finance-accounts')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">EMI Collections</span>
+            <span className="text-lg font-bold text-[#137333] mt-2 block">{fmtINR(emiCollections)}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Realized EMI payments</span>
+          </div>
+
+          <div 
+            onClick={() => onNavigate && onNavigate('finance-accounts')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">EMI Outstanding</span>
+            <span className="text-lg font-bold text-[#c81e1e] mt-2 block">{fmtINR(emiOutstanding)}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Uncollected principal &amp; interest</span>
+          </div>
+
+          <div 
+            onClick={() => onNavigate && onNavigate('finance-accounts')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Overdue Accounts</span>
+            <span className="text-lg font-bold text-[#b45309] mt-2 block">{overdueAccounts}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Delinquent accounts</span>
+          </div>
+
+          <div 
+            onClick={() => onNavigate && onNavigate('paper-finance')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Active / Closed Loans</span>
+            <div className="text-lg font-bold text-[#141413] mt-2">
+              <span className="text-[#2563eb]">{activeLoans} Active</span>
+              <span className="text-[#8a8882] text-xs font-normal"> / {closedLoans} Closed</span>
+            </div>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Refinance &amp; Cash Loans</span>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 4: TRANSFERS, RTO & INVENTORY ALERTS (4 KPIs) */}
+      <div>
+        <div className="text-xs font-bold text-[#7a7872] uppercase tracking-wider mb-2.5">
+          4. Operational Compliance &amp; Spare Stock Alerts
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div 
+            onClick={() => onNavigate && onNavigate('transfers')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Pending Transfers</span>
+            <span className="text-lg font-bold text-[#141413] mt-2 block">{pendingOwnershipTransfers}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Form 29/30 RTO files</span>
+          </div>
+
+          <div 
+            onClick={() => onNavigate && onNavigate('rto')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Pending RTO Work</span>
+            <span className="text-lg font-bold text-[#141413] mt-2 block">{pendingRtoWork}</span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Tax, PUC, NOC, Challans</span>
+          </div>
+
+          <div 
+            onClick={() => onNavigate && onNavigate('parts')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Low Stock Spares</span>
+            <span className={`text-lg font-bold mt-2 block ${lowStockItems > 0 ? 'text-[#c81e1e]' : 'text-[#137333]'}`}>
+              {lowStockItems} SKUs
+            </span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Below reorder threshold</span>
+          </div>
+
+          <div 
+            onClick={() => onNavigate && onNavigate('collections')}
+            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+          >
+            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Cashbook Liquidity</span>
+            <span className="text-lg font-bold text-[#137333] mt-2 block">
+              {fmtINR(d.cashbook?.netPosition || 0)}
+            </span>
+            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Net liquid funds in hand</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Sales Orders Feed */}
+      <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs p-5">
+        <div className="flex items-center justify-between border-b border-[#e6e5e1] pb-3 mb-4">
+          <div>
+            <h3 className="text-sm font-bold text-[#141413]">Recent Vehicle Sales Deals</h3>
+            <p className="text-xs text-[#7a7872]">Latest executed showroom sales and deal profits</p>
+          </div>
+          <button
+            onClick={() => onNavigate && onNavigate('sales')}
+            className="text-xs font-semibold text-[#2563eb] hover:underline"
+          >
+            View All Deals &rarr;
+          </button>
+        </div>
+
+        {recentSales.length === 0 ? (
+          <div className="py-8 text-center text-xs text-[#8a8882]">
+            No sales executed yet. Click "Execute Sale Order" to log a vehicle handover.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-[#e6e5e1] text-[#7a7872] font-semibold text-[0.68rem] uppercase">
+                  <th className="py-2.5 px-3">Invoice #</th>
+                  <th className="py-2.5 px-3">Vehicle &amp; Reg</th>
+                  <th className="py-2.5 px-3">Customer</th>
+                  <th className="py-2.5 px-3 text-right">Selling Price</th>
+                  <th className="py-2.5 px-3 text-right">Landed Profit</th>
+                  <th className="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f0efe9]">
+                {recentSales.map(s => {
+                  const sp = Number(s.sellingPrice || s.totalAmount || 0);
+                  const prof = Number(s.netProfit !== undefined ? s.netProfit : (s.profit || 0));
+                  return (
+                    <tr key={s._id || s.id} className="hover:bg-[#fbfbfa]">
+                      <td className="py-2.5 px-3 font-mono font-semibold text-[#141413]">
+                        {s.invoiceNo || s.saleId}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <div className="font-semibold text-[#141413]">{s.vehicleName}</div>
+                        <div className="text-[0.68rem] font-mono text-[#8a8882]">{s.registrationNumber || s.registrationNo}</div>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <div className="font-medium text-[#141413]">{s.customerName}</div>
+                        <div className="text-[0.68rem] text-[#7a7872]">{s.customerPhone}</div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-bold text-[#141413]">
+                        {fmtINR(sp)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-bold text-[#137333]">
+                        +{fmtINR(prof)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right">
+                        <button
+                          onClick={() => onViewInvoice && onViewInvoice(s)}
+                          className="px-2 py-1 text-[0.7rem] font-medium bg-[#f0efe9] hover:bg-[#e6e5e1] text-[#141413] rounded-md transition-colors"
+                        >
+                          Invoice
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../Modal';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
-import { calculateActualProfit } from '../../utils/costingCalculator';
+import { CheckCircle2, AlertCircle, Wrench, ShieldAlert, ArrowUpRight, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { api } from '../../api';
 
 export default function SaleModal({
   isOpen,
@@ -13,9 +13,12 @@ export default function SaleModal({
   settings = {},
   preselectedVehicle
 }) {
-  const availableVehicles = vehicles.filter(
-    v => v.status !== 'Sold' && v.lifecycle_stage !== 'SOLD' && Number(v.stock ?? v.stock_quantity ?? 1) > 0
-  );
+  const availableVehicles = vehicles.filter(v => {
+    const st = (v.status || '').toLowerCase();
+    const lc = (v.lifecycle_stage || '').toLowerCase();
+    const qty = Number(v.stock ?? v.stock_quantity ?? 1);
+    return st !== 'sold' && lc !== 'sold' && qty > 0;
+  });
 
   const [entryMode, setEntryMode] = useState('inventory'); // 'inventory' | 'manual'
   const [selectedVehicleId, setSelectedVehicleId] = useState('');
@@ -29,10 +32,46 @@ export default function SaleModal({
   const [amountReceived, setAmountReceived] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [financeStatus, setFinanceStatus] = useState('Self-Funded');
-  const [documentsHandover, setDocumentsHandover] = useState('Tax Invoice, Insurance Copy, Form 21/22, Delivery Challan, 2 Keys');
+  const [documentsHandover, setDocumentsHandover] = useState('RC Smart Card, Valid Insurance, Form 29/30, Delivery Challan, 2 Keys');
   const [salesAgent, setSalesAgent] = useState('Maa Durga Auto Admin');
   const [deliveryDate, setDeliveryDate] = useState(new Date().toISOString().split('T')[0]);
   const [formError, setFormError] = useState('');
+
+  // Landed Cost State
+  const [costing, setCosting] = useState({
+    purchasePrice: 0,
+    repairCost: 0,
+    sparePartsCost: 0,
+    labourCharges: 0,
+    rtoExpenses: 0,
+    otherExpenses: 0,
+    totalInvestment: 0
+  });
+  const [loadingCosting, setLoadingCosting] = useState(false);
+
+  // Fetch Landed Cost from original modules
+  const fetchLandedCost = async (regNo) => {
+    if (!regNo) return;
+    try {
+      setLoadingCosting(true);
+      const res = await api.getVehicleLandedCost(regNo);
+      if (res?.data) {
+        setCosting({
+          purchasePrice: res.data.purchasePrice || 0,
+          repairCost: res.data.repairCost || 0,
+          sparePartsCost: res.data.sparePartsCost || 0,
+          labourCharges: res.data.labourCharges || 0,
+          rtoExpenses: res.data.rtoExpenses || 0,
+          otherExpenses: res.data.otherExpenses || 0,
+          totalInvestment: res.data.totalInvestment || 0
+        });
+      }
+    } catch (err) {
+      console.warn('Could not fetch landed cost:', err);
+    } finally {
+      setLoadingCosting(false);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -43,25 +82,31 @@ export default function SaleModal({
 
     if (preselectedVehicle) {
       setEntryMode('inventory');
-      setSelectedVehicleId(preselectedVehicle.id || preselectedVehicle.vehicleId);
+      const vId = preselectedVehicle.id || preselectedVehicle._id || preselectedVehicle.vehicleId;
+      setSelectedVehicleId(vId);
       const pr = Number(preselectedVehicle.price || preselectedVehicle.sellingPrice || preselectedVehicle.selling_price || 0);
       setBasePrice(pr);
       const totalWithTax = +(pr + pr * (defaultTax / 100)).toFixed(2);
       setAmountReceived(totalWithTax);
       setCustomerName(preselectedVehicle.customerName || preselectedVehicle.customer_name || '');
       setCustomerPhone(preselectedVehicle.customerPhone || '');
+      
+      const reg = preselectedVehicle.registrationNumber || preselectedVehicle.registration_no;
+      if (reg) fetchLandedCost(reg);
     } else if (availableVehicles.length > 0) {
       setEntryMode('inventory');
       const first = availableVehicles[0];
-      setSelectedVehicleId(first.id);
+      const vId = first.id || first._id || first.vehicleId;
+      setSelectedVehicleId(vId);
       const pr = Number(first.price || first.sellingPrice || first.selling_price || 0);
       setBasePrice(pr);
       const totalWithTax = +(pr + pr * (defaultTax / 100)).toFixed(2);
       setAmountReceived(totalWithTax);
       setCustomerName('');
       setCustomerPhone('');
+      const reg = first.registrationNumber || first.registration_no;
+      if (reg) fetchLandedCost(reg);
     } else {
-      // No stock in inventory yet: automatically allow clean manual vehicle billing
       setEntryMode('manual');
       setSelectedVehicleId('');
       setManualVehicleName('');
@@ -70,25 +115,40 @@ export default function SaleModal({
       setAmountReceived(0);
       setCustomerName('');
       setCustomerPhone('');
+      setCosting({
+        purchasePrice: 0,
+        repairCost: 0,
+        sparePartsCost: 0,
+        labourCharges: 0,
+        rtoExpenses: 0,
+        otherExpenses: 0,
+        totalInvestment: 0
+      });
     }
 
-    if (staff.length > 0) {
-      setSalesAgent(staff[0].name || 'Maa Durga Auto Admin');
+    if (staff.length > 0 && staff[0].name && !staff[0].name.includes('Julian')) {
+      setSalesAgent(staff[0].name);
     } else {
-      setSalesAgent('Maa Durga Auto Admin');
+      setSalesAgent('Rajesh Sharma (Sales Manager)');
     }
   }, [preselectedVehicle, vehicles.length, settings, isOpen]);
 
-  const selectedVehicle = vehicles.find(item => item.id === selectedVehicleId);
+  const selectedVehicle = vehicles.find(item => 
+    item.id === selectedVehicleId || item._id === selectedVehicleId || item.vehicleId === selectedVehicleId
+  );
 
   const handleVehicleChange = (id) => {
     setSelectedVehicleId(id);
-    const v = vehicles.find(item => item.id === id);
+    const v = vehicles.find(item => 
+      item.id === id || item._id === id || item.vehicleId === id
+    );
     if (v) {
       const pr = Number(v.price || v.sellingPrice || v.selling_price || 0);
       setBasePrice(pr);
       const totalWithTax = +(pr + pr * (Number(taxRate || 0) / 100)).toFixed(2);
       setAmountReceived(totalWithTax);
+      const reg = v.registrationNumber || v.registration_no;
+      if (reg) fetchLandedCost(reg);
     }
   };
 
@@ -106,10 +166,12 @@ export default function SaleModal({
   const totalAmount = +(taxableAmount + taxAmount).toFixed(2);
   const dueAmount = Math.max(0, +(totalAmount - Number(amountReceived || 0)).toFixed(2));
 
-  const vehicleLandedCost = entryMode === 'inventory'
-    ? Number(selectedVehicle?.totalCost || selectedVehicle?.total_cost || selectedVehicle?.purchaseCost || selectedVehicle?.purchase_price || 0)
-    : 0;
-  const calculatedProfit = vehicleLandedCost > 0 ? calculateActualProfit(totalAmount, vehicleLandedCost) : 0;
+  // Landed Cost & Net Profit / Loss Calculation
+  const totalInvestment = costing.totalInvestment > 0 
+    ? costing.totalInvestment 
+    : (entryMode === 'inventory' ? Number(selectedVehicle?.totalCost || selectedVehicle?.purchaseCost || 0) : 0);
+
+  const netProfitLoss = taxableAmount - totalInvestment;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -133,31 +195,46 @@ export default function SaleModal({
     }
 
     const matchedCustomer = customers.find(c => (c.name || '').toLowerCase() === customerName.trim().toLowerCase());
+    const regNo = entryMode === 'inventory' 
+      ? (selectedVehicle.registrationNumber || selectedVehicle.registration_no || '')
+      : manualRegNo.trim().toUpperCase();
 
     const salePayload = {
       vehicleId: entryMode === 'inventory' ? selectedVehicle.id : '',
       vehicleName: entryMode === 'inventory'
         ? `${selectedVehicle.brand || selectedVehicle.make} ${selectedVehicle.model}${selectedVehicle.year ? ` (${selectedVehicle.year})` : ''}`
         : manualVehicleName.trim(),
-      vin: entryMode === 'inventory' ? (selectedVehicle.vin || '') : '',
-      registrationNo: entryMode === 'inventory'
-        ? (selectedVehicle.registrationNumber || selectedVehicle.registration_no || '')
-        : manualRegNo.trim().toUpperCase(),
-      customerId: matchedCustomer ? matchedCustomer.id : '',
+      registrationNumber: regNo,
+      registrationNo: regNo,
+      customerId: matchedCustomer ? (matchedCustomer.customerId || matchedCustomer.id) : '',
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
+      
+      // Landed Investment Breakdown
+      purchasePrice: costing.purchasePrice,
+      repairCost: costing.repairCost,
+      sparePartsCost: costing.sparePartsCost,
+      labourCharges: costing.labourCharges,
+      rtoExpenses: costing.rtoExpenses,
+      otherExpenses: costing.otherExpenses,
+      totalInvestment,
+      
+      // Selling & Profit / Loss
       sellingPrice: Number(basePrice),
+      totalAmount,
       discount: Number(discount || 0),
       taxRate: Number(taxRate || 0),
       taxAmount,
-      totalAmount,
+      netProfit: netProfitLoss,
+      profit: netProfitLoss,
+      
+      // Payment & Handover
       paidAmount: Number(amountReceived || 0),
+      downPayment: Number(amountReceived || 0),
       balanceDue: dueAmount,
       paymentMode: paymentMethod,
       financeType: financeStatus,
       documentsHandover,
-      totalCost: vehicleLandedCost,
-      profit: calculatedProfit,
       salesAgent,
       saleDate: new Date().toISOString().split('T')[0],
       deliveryDate
@@ -171,9 +248,9 @@ export default function SaleModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="New Vehicle Sale & GST Invoice"
-      subtitle="Record vehicle sale, GST calculation, payment received, and automatic stock update"
-      maxWidth="720px"
+      title="Execute Vehicle Deal & Bill of Sale"
+      subtitle="Complete vehicle handover agreement, compute total landed investment and actual net profit/loss"
+      maxWidth="760px"
     >
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {formError && (
@@ -197,7 +274,7 @@ export default function SaleModal({
         {/* Vehicle Source Switcher */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', padding: '10px 12px', background: '#f6f6f4', borderRadius: '8px', border: '1px solid #e6e5e1' }}>
           <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#171716' }}>
-            Vehicle Source ({availableVehicles.length} in stock)
+            Vehicle Source ({availableVehicles.length} available in showroom)
           </span>
           <div style={{ display: 'flex', gap: '6px' }}>
             <button
@@ -212,7 +289,7 @@ export default function SaleModal({
                 opacity: availableVehicles.length === 0 ? 0.5 : 1
               }}
             >
-              From Inventory
+              From Fleet Inventory
             </button>
             <button
               type="button"
@@ -229,6 +306,47 @@ export default function SaleModal({
           </div>
         </div>
 
+        {/* Landed Cost Breakdown Card */}
+        {entryMode === 'inventory' && selectedVehicle && (
+          <div style={{
+            background: '#faf9f7',
+            border: '1px solid #e6e5e1',
+            borderRadius: '8px',
+            padding: '12px 14px'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#171716', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Landed Investment Breakdown (Original Modules)
+              </span>
+              <span style={{ fontSize: '0.72rem', color: '#7a7872' }}>
+                Reg: {selectedVehicle.registrationNumber || selectedVehicle.registration_no || 'N/A'}
+              </span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px', fontSize: '0.75rem', textAlign: 'center' }}>
+              <div style={{ background: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px solid #e6e5e1' }}>
+                <span style={{ color: '#7a7872', display: 'block', fontSize: '0.65rem' }}>Purchase</span>
+                <strong style={{ color: '#171716' }}>₹{costing.purchasePrice.toLocaleString('en-IN')}</strong>
+              </div>
+              <div style={{ background: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px solid #e6e5e1' }}>
+                <span style={{ color: '#7a7872', display: 'block', fontSize: '0.65rem' }}>Repairs & Spares</span>
+                <strong style={{ color: '#171716' }}>₹{costing.repairCost.toLocaleString('en-IN')}</strong>
+              </div>
+              <div style={{ background: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px solid #e6e5e1' }}>
+                <span style={{ color: '#7a7872', display: 'block', fontSize: '0.65rem' }}>RTO Charges</span>
+                <strong style={{ color: '#171716' }}>₹{costing.rtoExpenses.toLocaleString('en-IN')}</strong>
+              </div>
+              <div style={{ background: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px solid #e6e5e1' }}>
+                <span style={{ color: '#7a7872', display: 'block', fontSize: '0.65rem' }}>Other Expenses</span>
+                <strong style={{ color: '#171716' }}>₹{costing.otherExpenses.toLocaleString('en-IN')}</strong>
+              </div>
+              <div style={{ background: '#f5f4ef', padding: '6px', borderRadius: '6px', border: '1px solid #d9d7d0' }}>
+                <span style={{ color: '#171716', display: 'block', fontSize: '0.65rem', fontWeight: 700 }}>Total Investment</span>
+                <strong style={{ color: '#c81e1e', fontSize: '0.85rem' }}>₹{totalInvestment.toLocaleString('en-IN')}</strong>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
           {entryMode === 'inventory' ? (
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
@@ -239,77 +357,81 @@ export default function SaleModal({
                 onChange={(e) => handleVehicleChange(e.target.value)}
                 required
               >
-                <option value="">-- Choose available vehicle --</option>
-                {availableVehicles.map(v => (
-                  <option key={v.id} value={v.id}>
-                    {v.brand || v.make} {v.model} {v.year ? `(${v.year})` : ''} · {v.registrationNumber || v.registration_no || 'New'} · Stock: {v.stock ?? 1} · ₹{Number(v.price || v.sellingPrice || 0).toLocaleString('en-IN')}
-                  </option>
-                ))}
+                {availableVehicles.length === 0 ? (
+                  <option value="" disabled>⚠️ No vehicles currently in stock. Switch to "Direct / Walk-in Deal" mode above.</option>
+                ) : (
+                  availableVehicles.map(v => (
+                    <option key={v.id || v._id || v.vehicleId} value={v.id || v._id || v.vehicleId}>
+                      {v.brand || v.make} {v.model} {v.variant || ''} ({v.year || ''}) — Reg: {v.registrationNumber || v.registration_no || 'Unreg'} — Listed: ₹{(v.price || v.sellingPrice || 0).toLocaleString('en-IN')}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
           ) : (
             <>
               <div className="form-group">
-                <label className="form-label">Vehicle Make &amp; Model *</label>
+                <label className="form-label">Vehicle Brand & Model *</label>
                 <input
                   type="text"
-                  placeholder="e.g. Hero Splendor+ XTEC / Honda Activa 6G"
                   className="form-input"
+                  placeholder="e.g. Maruti Suzuki Swift Dzire VXI"
                   value={manualVehicleName}
                   onChange={(e) => setManualVehicleName(e.target.value)}
                   required
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">Registration / Chassis No.</label>
+                <label className="form-label">Registration Number</label>
                 <input
                   type="text"
-                  placeholder="e.g. CG-04-AB-1234"
                   className="form-input"
+                  placeholder="e.g. CG-04-MB-1234"
                   value={manualRegNo}
-                  onChange={(e) => setManualRegNo(e.target.value)}
+                  onChange={(e) => {
+                    setManualRegNo(e.target.value);
+                    if (e.target.value.length > 5) fetchLandedCost(e.target.value);
+                  }}
                 />
               </div>
             </>
           )}
 
-          {/* Customer Name & Phone */}
           <div className="form-group">
-            <label className="form-label">Customer Name *</label>
+            <label className="form-label">Purchaser / Customer Name *</label>
             <input
               type="text"
-              list="customer-datalist"
-              placeholder="Select existing or enter new customer"
               className="form-input"
+              list="customer-suggestions"
+              placeholder="Select or enter customer name"
               value={customerName}
               onChange={(e) => handleCustomerChange(e.target.value)}
               required
             />
-            <datalist id="customer-datalist">
-              {customers.map(c => (
-                <option key={c.id} value={c.name} />
+            <datalist id="customer-suggestions">
+              {customers.map((c, i) => (
+                <option key={i} value={c.name} />
               ))}
             </datalist>
           </div>
 
           <div className="form-group">
-            <label className="form-label">Customer Mobile Number</label>
+            <label className="form-label">Customer Mobile</label>
             <input
-              type="tel"
-              placeholder="e.g. +91 98261 00000"
+              type="text"
               className="form-input"
+              placeholder="10-digit mobile number"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
             />
           </div>
 
-          {/* Pricing & GST */}
           <div className="form-group">
-            <label className="form-label">Ex-Showroom / Base Price (₹) *</label>
+            <label className="form-label">Selling Listed Price (₹) *</label>
             <input
               type="number"
-              min="0"
               className="form-input"
+              min="1"
               value={basePrice}
               onChange={(e) => setBasePrice(Number(e.target.value))}
               required
@@ -317,43 +439,29 @@ export default function SaleModal({
           </div>
 
           <div className="form-group">
-            <label className="form-label">Discount / Concession (₹)</label>
+            <label className="form-label">Showroom Discount (₹)</label>
             <input
               type="number"
-              min="0"
               className="form-input"
+              min="0"
               value={discount}
               onChange={(e) => setDiscount(Number(e.target.value))}
             />
           </div>
 
           <div className="form-group">
-            <label className="form-label">GST Rate (%)</label>
-            <select
-              className="form-select"
-              value={taxRate}
-              onChange={(e) => setTaxRate(Number(e.target.value))}
-            >
-              <option value={0}>0% (Tax Exempt / Used Margin)</option>
-              <option value={5}>5% GST (Electric Vehicles)</option>
-              <option value={18}>18% GST (Standard)</option>
-              <option value={28}>28% GST (Automobiles)</option>
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Amount Received Today (₹) *</label>
+            <label className="form-label">Amount Received / Down Payment (₹) *</label>
             <input
               type="number"
-              min="0"
               className="form-input"
+              min="0"
+              max={totalAmount}
               value={amountReceived}
               onChange={(e) => setAmountReceived(Number(e.target.value))}
               required
             />
           </div>
 
-          {/* Payment & Finance */}
           <div className="form-group">
             <label className="form-label">Payment Mode</label>
             <select
@@ -361,46 +469,28 @@ export default function SaleModal({
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value)}
             >
-              <option value="Cash">Cash</option>
-              <option value="UPI">UPI / QR</option>
-              <option value="Bank Transfer / RTGS">Bank Transfer / RTGS / NEFT</option>
-              <option value="Finance Disbursal">Finance Disbursal</option>
-              <option value="Card">Debit / Credit Card</option>
-              <option value="Cheque">Cheque / DD</option>
+              <option value="Cash">Cash (Showroom Desk)</option>
+              <option value="UPI">UPI / QR Transfer</option>
+              <option value="Bank Transfer">Bank Transfer (NEFT / RTGS)</option>
+              <option value="Cheque">Cheque</option>
             </select>
           </div>
 
           <div className="form-group">
-            <label className="form-label">Financing Type</label>
+            <label className="form-label">Financing Status</label>
             <select
               className="form-select"
               value={financeStatus}
               onChange={(e) => setFinanceStatus(e.target.value)}
             >
-              <option value="Self-Funded">Cash / Self-Funded</option>
-              <option value="In-House Paper Finance">In-House Paper Finance</option>
-              <option value="Bank / NBFC Loan">Bank / NBFC Auto Loan</option>
+              <option value="Self-Funded">Self-Funded (Direct Settlement)</option>
+              <option value="In-House Finance">Maa Durga In-House Finance</option>
+              <option value="Bank Finance">Bank / External Finance</option>
             </select>
           </div>
 
           <div className="form-group">
-            <label className="form-label">Handled By</label>
-            <select
-              className="form-select"
-              value={salesAgent}
-              onChange={(e) => setSalesAgent(e.target.value)}
-            >
-              <option value="Maa Durga Auto Admin">Maa Durga Auto Admin</option>
-              {staff.map(s => (
-                <option key={s.id || s._id} value={s.name}>
-                  {s.name}{s.role ? ` (${s.role})` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Delivery Date</label>
+            <label className="form-label">Handover / Delivery Date</label>
             <input
               type="date"
               className="form-input"
@@ -410,8 +500,27 @@ export default function SaleModal({
             />
           </div>
 
+          <div className="form-group">
+            <label className="form-label">Assigned Sales Executive</label>
+            <select
+              className="form-select"
+              value={salesAgent}
+              onChange={(e) => setSalesAgent(e.target.value)}
+            >
+              <option value="Rajesh Sharma (Sales Manager)">Rajesh Sharma (Sales Manager)</option>
+              <option value="Amit Verma (Senior Advisor)">Amit Verma (Senior Advisor)</option>
+              <option value="Vikram Sahu (Client Executive)">Vikram Sahu (Client Executive)</option>
+              <option value="Maa Durga Auto Admin">Maa Durga Auto Admin</option>
+              {staff.filter(s => s.name && !s.name.includes('Julian')).map(s => (
+                <option key={s.id || s.staffId || s._id} value={`${s.name} (${s.role || 'Staff'})`}>
+                  {s.name} ({s.role || 'Sales'})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="form-group" style={{ gridColumn: 'span 2' }}>
-            <label className="form-label">Documents Handover Notes</label>
+            <label className="form-label">Documents &amp; Items Handover Checklist</label>
             <input
               type="text"
               className="form-input"
@@ -421,7 +530,7 @@ export default function SaleModal({
           </div>
         </div>
 
-        {/* Clean Live Billing Summary */}
+        {/* Financial Result Summary: Total Investment vs Selling Price vs Profit/Loss */}
         <div style={{
           background: '#faf9f7',
           border: '1px solid #e6e5e1',
@@ -434,32 +543,49 @@ export default function SaleModal({
           fontVariantNumeric: 'tabular-nums'
         }}>
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>GST ({taxRate}%)</div>
-            <div style={{ fontSize: '0.96rem', fontWeight: 600, color: '#171716', marginTop: '2px' }}>
-              ₹{taxAmount.toLocaleString('en-IN')}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Final Invoice Total</div>
+            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Vehicle Landed Cost</div>
             <div style={{ fontSize: '1.02rem', fontWeight: 700, color: '#171716', marginTop: '2px' }}>
-              ₹{totalAmount.toLocaleString('en-IN')}
+              ₹{totalInvestment.toLocaleString('en-IN')}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Received Today</div>
-            <div style={{ fontSize: '0.96rem', fontWeight: 600, color: '#166534', marginTop: '2px' }}>
-              ₹{Number(amountReceived || 0).toLocaleString('en-IN')}
+            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Final Sale Price</div>
+            <div style={{ fontSize: '1.02rem', fontWeight: 700, color: '#171716', marginTop: '2px' }}>
+              ₹{taxableAmount.toLocaleString('en-IN')}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Balance Due</div>
+            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Actual Deal Profit</div>
+            <div style={{ 
+              fontSize: '1.05rem', 
+              fontWeight: 800, 
+              color: netProfitLoss >= 0 ? '#166534' : '#b91c1c', 
+              marginTop: '2px' 
+            }}>
+              {netProfitLoss >= 0 ? `+₹${netProfitLoss.toLocaleString('en-IN')}` : `-₹${Math.abs(netProfitLoss).toLocaleString('en-IN')}`}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Customer Balance Due</div>
             <div style={{ fontSize: '1.02rem', fontWeight: 700, color: dueAmount > 0 ? '#b91c1c' : '#166534', marginTop: '2px' }}>
               ₹{dueAmount.toLocaleString('en-IN')}
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
+        {/* Sticky Action Footer */}
+        <div style={{
+          position: 'sticky',
+          bottom: '-20px',
+          background: '#ffffff',
+          padding: '12px 0 6px',
+          marginTop: '6px',
+          borderTop: '1px solid #f0efe9',
+          display: 'flex',
+          justifyContent: 'flex-end',
+          gap: '10px',
+          zIndex: 10
+        }}>
           <button type="button" onClick={onClose} className="btn btn-secondary">
             Cancel
           </button>
@@ -467,12 +593,12 @@ export default function SaleModal({
             type="submit"
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '8px',
-              padding: '9px 18px', borderRadius: '8px', border: 'none',
-              background: '#171716', color: '#ffffff', fontWeight: 600, fontSize: '0.86rem', cursor: 'pointer'
+              padding: '10px 22px', borderRadius: '8px', border: 'none',
+              background: '#171716', color: '#ffffff', fontWeight: 600, fontSize: '0.88rem', cursor: 'pointer'
             }}
           >
             <CheckCircle2 size={16} />
-            <span>Save Sale &amp; Generate Invoice</span>
+            <span>Execute Sale &amp; Mark Vehicle Sold</span>
           </button>
         </div>
       </form>

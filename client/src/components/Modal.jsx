@@ -53,7 +53,7 @@ export default function Modal({
         style={{ 
           maxWidth: maxWidth || '620px', 
           width: '100%',
-          maxHeight: 'min(90vh, 760px)',
+          maxHeight: 'min(94vh, 880px)',
           margin: 'auto',
           display: 'flex',
           flexDirection: 'column',

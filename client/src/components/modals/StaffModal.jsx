@@ -48,7 +48,7 @@ export default function StaffModal({ isOpen, onClose, onSave, staffMember }) {
             <label className="form-label">Full Name</label>
             <input
               type="text"
-              placeholder="e.g. Julian Vance"
+              placeholder="e.g. Rajesh Sharma"
               className="form-input"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
