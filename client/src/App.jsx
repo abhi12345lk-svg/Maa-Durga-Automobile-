@@ -35,17 +35,35 @@ import { api } from './api';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function App() {
-  // Authentication state (ADMIN or SALES_EXECUTIVE)
+  // Authentication state (persisted across page refresh via localStorage & sessionStorage)
   const [currentUser, setCurrentUser] = useState(() => {
     try {
-      const saved = sessionStorage.getItem('drivesync_user');
-      return saved ? JSON.parse(saved) : null;
+      const saved = localStorage.getItem('apex_user') || sessionStorage.getItem('drivesync_user');
+      const token = localStorage.getItem('apex_token') || sessionStorage.getItem('drivesync_token');
+      if (saved && token) {
+        return JSON.parse(saved);
+      }
+      return null;
     } catch {
       return null;
     }
   });
 
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTabState] = useState(() => {
+    try {
+      return localStorage.getItem('mda_active_tab') || 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  });
+
+  const setActiveTab = useCallback((tab) => {
+    setActiveTabState(tab);
+    try {
+      localStorage.setItem('mda_active_tab', tab);
+    } catch {}
+  }, []);
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState(null);
@@ -96,10 +114,15 @@ export default function App() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  const handleLogin = (user) => {
+  const handleLogin = (user, token) => {
     setCurrentUser(user);
     try {
+      localStorage.setItem('apex_user', JSON.stringify(user));
       sessionStorage.setItem('drivesync_user', JSON.stringify(user));
+      if (token) {
+        localStorage.setItem('apex_token', token);
+        sessionStorage.setItem('drivesync_token', token);
+      }
     } catch {}
     const role = (user.role || '').toUpperCase();
     if (role !== 'ADMIN' && ['staff', 'settings', 'reports', 'parts'].includes(activeTab)) {
@@ -118,6 +141,7 @@ export default function App() {
       sessionStorage.removeItem('drivesync_token');
       localStorage.removeItem('apex_user');
       localStorage.removeItem('apex_token');
+      localStorage.removeItem('mda_active_tab');
     } catch {}
     setActiveTab('dashboard');
     showToast('Logged out of dealership session.');

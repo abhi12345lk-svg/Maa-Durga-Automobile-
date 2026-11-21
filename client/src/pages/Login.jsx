@@ -20,7 +20,7 @@ export default function Login({ onLogin }) {
     setIsSubmitting(true);
     try {
       const res = await api.login(username.trim(), password);
-      onLogin(res.user);
+      onLogin(res.user, res.token);
     } catch (err) {
       setError(err.message || 'Invalid username or password.');
     } finally {

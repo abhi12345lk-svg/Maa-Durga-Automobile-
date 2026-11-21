@@ -11,7 +11,7 @@ let isOfflineMode = false;
 
 export function getToken() {
   try {
-    return localStorage.getItem('apex_token');
+    return localStorage.getItem('apex_token') || sessionStorage.getItem('drivesync_token');
   } catch {
     return null;
   }
@@ -21,8 +21,10 @@ export function setToken(token) {
   try {
     if (token) {
       localStorage.setItem('apex_token', token);
+      sessionStorage.setItem('drivesync_token', token);
     } else {
       localStorage.removeItem('apex_token');
+      sessionStorage.removeItem('drivesync_token');
     }
   } catch {}
 }
@@ -96,7 +98,6 @@ async function request(endpoint, options = {}, fallbackAction) {
         localStorage.removeItem('apex_user');
         sessionStorage.removeItem('drivesync_user');
         sessionStorage.removeItem('drivesync_token');
-        window.location.href = '/'; // Force reload to login screen
       }
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || 'Authentication required');
