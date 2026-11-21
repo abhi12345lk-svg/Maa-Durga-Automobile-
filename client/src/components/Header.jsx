@@ -14,7 +14,9 @@ const Header = React.memo(function Header({
   vehicles = [],
   customers = [],
   sales = [],
-  onOpenMobileMenu
+  onOpenMobileMenu,
+  sidebarOpen = true,
+  onToggleSidebar
 }) {
   const [bellOpen, setBellOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -78,12 +80,19 @@ const Header = React.memo(function Header({
 
   return (
     <header className="h-14 px-4 lg:px-7 flex items-center justify-between bg-white border-b border-[#e6e5e1] sticky top-0 z-30">
-      {/* Left Area (Mobile Menu Trigger & Title) */}
+      {/* Left Area (Mobile & Desktop Menu Trigger & Title) */}
       <div className="flex items-center gap-3 min-w-0">
         <button
-          onClick={onOpenMobileMenu}
-          className="lg:hidden flex items-center justify-center w-9 h-9 rounded-md bg-[#f6f6f4] border border-[#e6e5e1] text-[#52514d] hover:text-[#171716] transition-colors"
+          onClick={() => {
+            if (window.innerWidth < 1024) {
+              if (onOpenMobileMenu) onOpenMobileMenu();
+            } else {
+              if (onToggleSidebar) onToggleSidebar();
+            }
+          }}
+          className="flex items-center justify-center w-9 h-9 rounded-md bg-[#f6f6f4] hover:bg-[#eae8e1] border border-[#e6e5e1] text-[#52514d] hover:text-[#171716] transition-colors cursor-pointer"
           aria-label="Toggle Navigation"
+          title={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
         >
           <Menu size={18} />
         </button>
@@ -91,7 +100,7 @@ const Header = React.memo(function Header({
           <div className="text-[0.65rem] font-semibold text-[#8a8882] uppercase tracking-wider lg:hidden">
             Maa Durga Auto · Raipur
           </div>
-          <h1 className="text-[1.05rem] lg:text-[1.15rem] font-bold text-[#141413] tracking-tight leading-tight truncate">
+          <h1 className="text-[1.05rem] lg:text-[1.18rem] font-bold text-[#141413] tracking-tight leading-tight truncate">
             {getTabTitle(activeTab)}
           </h1>
         </div>

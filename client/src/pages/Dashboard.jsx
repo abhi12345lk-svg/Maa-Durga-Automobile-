@@ -51,25 +51,25 @@ export default function Dashboard({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-semibold text-[#141413] tracking-tight">Showroom Overview &amp; Portfolio Analytics</h1>
-            <span className="px-2 py-0.5 text-[0.7rem] font-medium bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Showroom Overview &amp; Portfolio Analytics</h1>
+            <span className="px-2.5 py-1 text-[0.75rem] font-semibold bg-[#f0efe9] text-[#44403c] rounded border border-[#d6d3d1]">
               Live Atlas Sync
             </span>
           </div>
-          <p className="text-xs text-[#7a7872] mt-1">
+          <p className="text-[0.875rem] sm:text-[0.925rem] text-[#4b5563] font-medium mt-1">
             Real-time dealership intelligence, portfolio investment valuation, sales profit/loss, and RTO &amp; loan tracking.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => onNavigate && onNavigate('purchases')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#141413] bg-white border border-[#e6e5e1] hover:bg-[#fbfbfa] rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#141413] bg-white border border-[#e6e5e1] hover:bg-[#fbfbfa] rounded-lg transition-colors shadow-2xs"
           >
             <ShoppingBag size={14} /> Inward Vehicle
           </button>
           <button
             onClick={onOpenAddSale}
-            className="inline-flex items-center gap-1.5 bg-[#141413] hover:bg-[#2b2a27] text-white px-3.5 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors"
+            className="inline-flex items-center gap-1.5 bg-[#141413] hover:bg-[#2b2a27] text-white px-4 py-2 rounded-lg text-xs font-bold tracking-wide transition-colors shadow-xs"
           >
             <Plus size={14} /> Execute Sale Order
           </button>
@@ -78,7 +78,7 @@ export default function Dashboard({
 
       {/* SECTION 1: VEHICLE FLEET & INVENTORY (4 KPIs) */}
       <div>
-        <div className="text-xs font-bold text-[#7a7872] uppercase tracking-wider mb-2.5">
+        <div className="text-[0.85rem] font-bold text-[#374151] uppercase tracking-wider mb-2.5">
           1. Fleet Stock &amp; Inventory Volume
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -87,11 +87,11 @@ export default function Dashboard({
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Total Vehicles</span>
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Vehicles</span>
               <Car size={16} className="text-[#141413]" />
             </div>
             <span className="text-2xl font-bold text-[#141413] mt-2 block">{totalVehicles}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Showroom registered fleet</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Showroom registered fleet</span>
           </div>
 
           <div 
@@ -99,11 +99,11 @@ export default function Dashboard({
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Purchased Vehicles</span>
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Purchased Vehicles</span>
               <ShoppingBag size={16} className="text-[#2563eb]" />
             </div>
             <span className="text-2xl font-bold text-[#2563eb] mt-2 block">{purchasedVehicles}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Inward purchase agreements</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Inward purchase agreements</span>
           </div>
 
           <div 
@@ -111,11 +111,11 @@ export default function Dashboard({
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Available Stock</span>
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Available Stock</span>
               <CheckCircle2 size={16} className="text-[#137333]" />
             </div>
             <span className="text-2xl font-bold text-[#137333] mt-2 block">{availableVehicles}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Ready on showroom floor</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Ready on showroom floor</span>
           </div>
 
           <div 
@@ -123,39 +123,39 @@ export default function Dashboard({
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Sold Vehicles</span>
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Sold Vehicles</span>
               <ArrowUpRight size={16} className="text-[#c81e1e]" />
             </div>
             <span className="text-2xl font-bold text-[#c81e1e] mt-2 block">{soldVehicles}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Delivered &amp; closed deals</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Delivered &amp; closed deals</span>
           </div>
         </div>
       </div>
 
       {/* SECTION 2: SALES, INVESTMENT & PROFIT/LOSS (4 KPIs) */}
       <div>
-        <div className="text-xs font-bold text-[#7a7872] uppercase tracking-wider mb-2.5">
+        <div className="text-[0.85rem] font-bold text-[#374151] uppercase tracking-wider mb-2.5">
           2. Financial Performance &amp; Landed Profit/Loss
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Sales Revenue</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Sales Revenue</span>
             <span className="text-xl font-bold text-[#141413] mt-2 block">{fmtINR(totalSales)}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Executed customer deal value</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Executed customer deal value</span>
           </div>
 
           <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Landed Investment</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Landed Investment</span>
             <span className="text-xl font-bold text-[#141413] mt-2 block">{fmtINR(totalInvestment)}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Purchase, Spares, RTO &amp; Labour</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Purchase, Spares, RTO &amp; Labour</span>
           </div>
 
           <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Net Realized Profit / Loss</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Net Realized Profit / Loss</span>
             <span className={`text-xl font-bold mt-2 block ${totalProfitLoss >= 0 ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
               {totalProfitLoss >= 0 ? `+${fmtINR(totalProfitLoss)}` : `-${fmtINR(Math.abs(totalProfitLoss))}`}
             </span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">
               {totalSales > 0 ? `${((totalProfitLoss / totalSales) * 100).toFixed(1)}% Realized Margin` : 'Net Bottomline'}
             </span>
           </div>
@@ -164,16 +164,16 @@ export default function Dashboard({
             onClick={() => onNavigate && onNavigate('service')}
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Repair Expenses</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Repair Expenses</span>
             <span className="text-xl font-bold text-[#b45309] mt-2 block">{fmtINR(totalRepairExpenses)}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Workshop labour &amp; refurbishment</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Workshop labour &amp; refurbishment</span>
           </div>
         </div>
       </div>
 
       {/* SECTION 3: FINANCE, LOANS & DELINQUENCY (4 KPIs) */}
       <div>
-        <div className="text-xs font-bold text-[#7a7872] uppercase tracking-wider mb-2.5">
+        <div className="text-[0.85rem] font-bold text-[#374151] uppercase tracking-wider mb-2.5">
           3. Institutional Finance &amp; Loan Book
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -181,46 +181,46 @@ export default function Dashboard({
             onClick={() => onNavigate && onNavigate('finance-accounts')}
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">EMI Collections</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">EMI Collections</span>
             <span className="text-lg font-bold text-[#137333] mt-2 block">{fmtINR(emiCollections)}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Realized EMI payments</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Realized EMI payments</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('finance-accounts')}
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">EMI Outstanding</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">EMI Outstanding</span>
             <span className="text-lg font-bold text-[#c81e1e] mt-2 block">{fmtINR(emiOutstanding)}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Uncollected principal &amp; interest</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Uncollected principal &amp; interest</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('finance-accounts')}
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Overdue Accounts</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Overdue Accounts</span>
             <span className="text-lg font-bold text-[#b45309] mt-2 block">{overdueAccounts}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Delinquent accounts</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Delinquent accounts</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('paper-finance')}
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Active / Closed Loans</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Active / Closed Loans</span>
             <div className="text-lg font-bold text-[#141413] mt-2">
               <span className="text-[#2563eb]">{activeLoans} Active</span>
-              <span className="text-[#8a8882] text-xs font-normal"> / {closedLoans} Closed</span>
+              <span className="text-[#64748b] text-xs font-semibold"> / {closedLoans} Closed</span>
             </div>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Refinance &amp; Cash Loans</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Refinance &amp; Cash Loans</span>
           </div>
         </div>
       </div>
 
       {/* SECTION 4: TRANSFERS, RTO & INVENTORY ALERTS (4 KPIs) */}
       <div>
-        <div className="text-xs font-bold text-[#7a7872] uppercase tracking-wider mb-2.5">
+        <div className="text-[0.85rem] font-bold text-[#374151] uppercase tracking-wider mb-2.5">
           4. Operational Compliance &amp; Spare Stock Alerts
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -228,40 +228,40 @@ export default function Dashboard({
             onClick={() => onNavigate && onNavigate('transfers')}
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Pending Transfers</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Pending Transfers</span>
             <span className="text-lg font-bold text-[#141413] mt-2 block">{pendingOwnershipTransfers}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Form 29/30 RTO files</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Form 29/30 RTO files</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('rto')}
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Pending RTO Work</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Pending RTO Work</span>
             <span className="text-lg font-bold text-[#141413] mt-2 block">{pendingRtoWork}</span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Tax, PUC, NOC, Challans</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Tax, PUC, NOC, Challans</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('parts')}
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Low Stock Spares</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Low Stock Spares</span>
             <span className={`text-lg font-bold mt-2 block ${lowStockItems > 0 ? 'text-[#c81e1e]' : 'text-[#137333]'}`}>
               {lowStockItems} SKUs
             </span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Below reorder threshold</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Below reorder threshold</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('collections')}
             className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
           >
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Cashbook Liquidity</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Cashbook Liquidity</span>
             <span className="text-lg font-bold text-[#137333] mt-2 block">
               {fmtINR(d.cashbook?.netPosition || 0)}
             </span>
-            <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Net liquid funds in hand</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Net liquid funds in hand</span>
           </div>
         </div>
       </div>
@@ -270,12 +270,12 @@ export default function Dashboard({
       <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs p-5">
         <div className="flex items-center justify-between border-b border-[#e6e5e1] pb-3 mb-4">
           <div>
-            <h3 className="text-sm font-bold text-[#141413]">Recent Vehicle Sales Deals</h3>
-            <p className="text-xs text-[#7a7872]">Latest executed showroom sales and deal profits</p>
+            <h3 className="text-base font-bold text-[#141413]">Recent Vehicle Sales Deals</h3>
+            <p className="text-xs text-[#4b5563] font-medium">Latest executed showroom sales and deal profits</p>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('sales')}
-            className="text-xs font-semibold text-[#2563eb] hover:underline"
+            className="text-xs font-bold text-[#2563eb] hover:underline"
           >
             View All Deals &rarr;
           </button>
@@ -289,7 +289,7 @@ export default function Dashboard({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[#e6e5e1] text-[#7a7872] font-semibold text-[0.68rem] uppercase">
+                <tr className="border-b border-[#e6e5e1] text-[#374151] font-bold text-[0.75rem] uppercase">
                   <th className="py-2.5 px-3">Invoice #</th>
                   <th className="py-2.5 px-3">Vehicle &amp; Reg</th>
                   <th className="py-2.5 px-3">Customer</th>
@@ -309,11 +309,11 @@ export default function Dashboard({
                       </td>
                       <td className="py-2.5 px-3">
                         <div className="font-semibold text-[#141413]">{s.vehicleName}</div>
-                        <div className="text-[0.68rem] font-mono text-[#8a8882]">{s.registrationNumber || s.registrationNo}</div>
+                        <div className="text-[0.75rem] font-mono font-medium text-[#4b5563]">{s.registrationNumber || s.registrationNo}</div>
                       </td>
                       <td className="py-2.5 px-3">
-                        <div className="font-medium text-[#141413]">{s.customerName}</div>
-                        <div className="text-[0.68rem] text-[#7a7872]">{s.customerPhone}</div>
+                        <div className="font-semibold text-[#141413]">{s.customerName}</div>
+                        <div className="text-[0.75rem] text-[#4b5563] font-medium">{s.customerPhone}</div>
                       </td>
                       <td className="py-2.5 px-3 text-right font-bold text-[#141413]">
                         {fmtINR(sp)}
@@ -324,7 +324,7 @@ export default function Dashboard({
                       <td className="py-2.5 px-3 text-right">
                         <button
                           onClick={() => onViewInvoice && onViewInvoice(s)}
-                          className="px-2 py-1 text-[0.7rem] font-medium bg-[#f0efe9] hover:bg-[#e6e5e1] text-[#141413] rounded-md transition-colors"
+                          className="px-2.5 py-1 text-xs font-semibold bg-[#f0efe9] hover:bg-[#e6e5e1] text-[#141413] rounded-md transition-colors"
                         >
                           Invoice
                         </button>

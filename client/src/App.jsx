@@ -65,6 +65,25 @@ export default function App() {
   }, []);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem('mda_sidebar_open');
+      return saved !== null ? JSON.parse(saved) : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('mda_sidebar_open', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState(null);
 
@@ -424,6 +443,8 @@ export default function App() {
         onLogout={handleLogout}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        sidebarOpen={sidebarOpen}
+        onToggleSidebar={toggleSidebar}
       />
 
       <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-[#f6f6f4] relative">
@@ -435,6 +456,8 @@ export default function App() {
           currentUser={currentUser}
           onLogout={handleLogout}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={toggleSidebar}
           vehicles={vehicles}
           customers={customers}
           sales={sales}

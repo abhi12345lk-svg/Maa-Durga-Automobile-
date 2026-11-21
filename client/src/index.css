@@ -70,10 +70,10 @@ html {
   padding: 0;
 }
 
-/* Scale desktop/laptop layout to match 90% zoom comfortably at 100% browser zoom */
+/* Normal 100% viewport scale on desktop */
 @media (min-width: 1024px) {
   html {
-    zoom: 0.9;
+    zoom: 1;
   }
 }
 
@@ -284,11 +284,12 @@ h4, h5, h6, .card-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   font-family: var(--font-family);
   font-weight: 600;
-  font-size: 0.875rem;
-  padding: 8px 16px;
+  font-size: 0.9rem;
+  padding: 9px 18px;
+  min-height: 38px;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   cursor: pointer;
@@ -390,19 +391,22 @@ button:active:not(:disabled):not(.modal-close):not([aria-label="Close"]):not(.si
 
 label,
 .form-label {
-  font-size: 0.8rem;
-  font-weight: 550;
+  font-size: 0.85rem;
+  font-weight: 600;
   color: #374151;
+  margin-bottom: 4px;
+  display: inline-block;
 }
 
 .form-input, .form-select, .form-textarea {
   background: var(--bg-input);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 9px 12px;
+  padding: 10px 14px;
+  min-height: 40px;
   color: var(--text-main);
   font-family: var(--font-family);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
   outline: none;
   width: 100%;
@@ -442,20 +446,20 @@ label,
 .data-table th {
   background: #f8fafc;
   color: #374151;
-  font-weight: 600;
-  font-size: 0.75rem;
+  font-weight: 700;
+  font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 12px 16px;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--border-color);
   white-space: nowrap;
 }
 
 .data-table td {
-  padding: 12px 16px;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--border-subtle);
   color: #111827;
-  font-weight: 450;
+  font-weight: 500;
 }
 
 .data-table tbody tr:last-child td {

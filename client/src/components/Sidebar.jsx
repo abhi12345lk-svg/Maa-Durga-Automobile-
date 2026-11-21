@@ -14,7 +14,9 @@ const Sidebar = React.memo(function Sidebar({
   currentUser = { role: 'ADMIN', name: 'Admin' }, 
   onLogout,
   mobileOpen = false,
-  onCloseMobile
+  onCloseMobile,
+  sidebarOpen = true,
+  onToggleSidebar
 }) {
   const [searchFilter, setSearchFilter] = useState('');
   const role = (currentUser?.role || 'ADMIN').toUpperCase();
@@ -93,26 +95,32 @@ const Sidebar = React.memo(function Sidebar({
 
       {/* Sidebar Container */}
       <aside 
-        className={`fixed inset-y-0 left-0 z-50 w-[264px] bg-[#141413] text-[#c7c5be] flex flex-col transition-transform duration-200 ease-out border-r border-[#262523] lg:relative lg:translate-x-0 ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 bg-[#141413] text-[#c7c5be] flex flex-col transition-all duration-300 ease-in-out border-r border-[#262523] lg:relative ${
+          sidebarOpen 
+            ? 'w-[264px] min-w-[264px] translate-x-0' 
+            : '-translate-x-full lg:w-0 lg:min-w-0 lg:overflow-hidden lg:border-none lg:p-0'
+        } ${mobileOpen ? '!w-[264px] !translate-x-0 shadow-2xl' : ''}`}
       >
         {/* Brand Header */}
-        <div className="flex items-center justify-between px-4 py-4 border-b border-[#242321]">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-[#242321] whitespace-nowrap overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-md bg-[#c81e1e] flex items-center justify-center text-white font-bold text-xs tracking-wider shrink-0">
               MD
             </div>
-            <div>
-              <div className="text-[0.92rem] font-semibold text-white tracking-tight leading-tight">
+            <div className="min-w-0">
+              <div className="text-[0.92rem] font-semibold text-white tracking-tight leading-tight truncate">
                 Maa Durga Auto
               </div>
-              <div className="text-[0.68rem] font-medium text-[#8a8882] tracking-wide mt-0.5">
+              <div className="text-[0.68rem] font-medium text-[#8a8882] tracking-wide mt-0.5 truncate">
                 Raipur · Admin Panel
               </div>
             </div>
           </div>
           <button 
-            onClick={onCloseMobile} 
-            className="lg:hidden p-1.5 rounded-md bg-[#232220] text-[#b4b2aa] hover:text-white transition-colors"
+            onClick={onToggleSidebar || onCloseMobile} 
+            className="p-1.5 rounded-md bg-[#232220] text-[#b4b2aa] hover:text-white transition-colors cursor-pointer shrink-0"
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
           >
             <X size={18} />
           </button>
