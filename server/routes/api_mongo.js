@@ -1338,7 +1338,7 @@ router.get('/settings', requireAuth, async (req, res) => {
   }
 });
 
-router.post('/settings', requireAuth, async (req, res) => {
+const saveSettingsHandler = async (req, res) => {
   try {
     let settings = await AppSetting.findOne();
     if (!settings) {
@@ -1348,6 +1348,28 @@ router.post('/settings', requireAuth, async (req, res) => {
     }
     await settings.save();
     res.json(settings);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+router.post('/settings', requireAuth, saveSettingsHandler);
+router.put('/settings', requireAuth, saveSettingsHandler);
+
+router.post('/settings/logo', requireAuth, async (req, res) => {
+  try {
+    const finalUrl = req.body?.logo || req.body?.logoUrl || req.body?.data;
+    if (!finalUrl) {
+      return res.status(400).json({ error: 'No logo image provided' });
+    }
+    let settings = await AppSetting.findOne();
+    if (!settings) {
+      settings = new AppSetting({ logoUrl: finalUrl });
+    } else {
+      settings.logoUrl = finalUrl;
+    }
+    await settings.save();
+    res.json({ success: true, logoUrl: finalUrl });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

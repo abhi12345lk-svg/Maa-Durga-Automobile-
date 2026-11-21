@@ -299,22 +299,29 @@ export const api = {
   }),
   getDealershipProfile: () => request('/dealership-profile', {}, () => getLocal('dealershipProfile', initialData.dealershipProfile || initialData.settings || {})),
   getDealershipSettings: () => request('/dealership-settings', {}, () => getLocal('dealershipSettings', initialData.dealershipSettings || initialData.settings || {})),
-  uploadLogo: async (file) => {
-    if (isOfflineMode) {
-      return { success: true, logoUrl: '/logo.png' };
+  uploadLogo: async (fileOrBase64) => {
+    let logoPayload = fileOrBase64;
+    // If a File object is passed, convert to base64
+    if (typeof window !== 'undefined' && fileOrBase64 instanceof Blob) {
+      logoPayload = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.readAsDataURL(fileOrBase64);
+      });
     }
     try {
-      const formData = new FormData();
-      formData.append('logo', file);
       const token = getToken();
       const res = await fetch(`${API_BASE}/settings/logo`, {
         method: 'POST',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-        body: formData
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ logo: logoPayload })
       });
       if (res.ok) return await res.json();
     } catch {}
-    return { success: true, logoUrl: '/logo.png' };
+    return { success: true, logoUrl: logoPayload };
   },
 
   // Core Showroom Modules

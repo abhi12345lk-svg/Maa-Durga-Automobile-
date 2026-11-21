@@ -7,9 +7,19 @@ import {
   CheckCircle2,
   FileText,
   Landmark,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Upload,
+  Trash2
 } from 'lucide-react';
 import { api } from '../api';
+
+const getDisplayLogo = (url) => {
+  if (!url) return null;
+  if (url.startsWith('data:') || url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/')) {
+    return url;
+  }
+  return `/${url}`;
+};
 
 export default function Settings({ settings = {}, onSaveSettings }) {
   const [formData, setFormData] = useState({
@@ -43,15 +53,17 @@ export default function Settings({ settings = {}, onSaveSettings }) {
     bankIfsc: '',
     bankBranch: '',
     authorizedSignatory: '',
-    signatoryName: ''
+    signatoryName: '',
+    logoUrl: ''
   });
 
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [logoPreview, setLogoPreview] = useState(settings?.logoUrl ? `/${settings.logoUrl}` : null);
+  const [logoPreview, setLogoPreview] = useState(() => getDisplayLogo(settings?.logoUrl || settings?.logo_url));
   const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     if (settings) {
+      const activeLogo = settings.logoUrl || settings.logo_url || settings.logo || '';
       setFormData({
         showroomName: settings.showroomName || settings.showroom_name || 'Maa Durga Auto',
         tagline: settings.tagline || 'Authorized Automobile Dealership, Service & Spare Parts — Raipur (C.G.)',
@@ -84,10 +96,11 @@ export default function Settings({ settings = {}, onSaveSettings }) {
         bankIfsc: settings.bankIfsc || settings.bank_ifsc || '',
         bankBranch: settings.bankBranch || settings.bank_branch || '',
         authorizedSignatory: settings.authorizedSignatory || settings.authorized_signatory || '',
-        signatoryName: settings.signatoryName || settings.signatory_name || ''
+        signatoryName: settings.signatoryName || settings.signatory_name || '',
+        logoUrl: activeLogo
       });
-      if (settings.logo_url || settings.logoUrl) {
-        setLogoPreview(`/${settings.logo_url || settings.logoUrl}`);
+      if (activeLogo) {
+        setLogoPreview(getDisplayLogo(activeLogo));
       }
     }
   }, [settings]);
@@ -99,21 +112,43 @@ export default function Settings({ settings = {}, onSaveSettings }) {
     setTimeout(() => setSavedSuccess(false), 3000);
   };
 
-  const handleLogoUpload = async (e) => {
+  const handleLogoUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    try {
-      setIsUploading(true);
-      const res = await api.uploadLogo(file);
-      setLogoPreview(`/${res.logoUrl}`);
-      // Also save main settings so we have the updated URL
-      onSaveSettings({ ...formData, logoUrl: res.logoUrl });
-    } catch (err) {
-      alert('Failed to upload logo: ' + err.message);
-    } finally {
-      setIsUploading(false);
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Logo file size must be less than 5 MB.');
+      return;
     }
+
+    setIsUploading(true);
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const base64Data = event.target.result;
+      setLogoPreview(base64Data);
+      setFormData(prev => ({ ...prev, logoUrl: base64Data }));
+      try {
+        await api.uploadLogo(base64Data);
+        if (onSaveSettings) onSaveSettings({ ...formData, logoUrl: base64Data });
+      } catch (err) {
+        console.warn('Logo save error:', err);
+        if (onSaveSettings) onSaveSettings({ ...formData, logoUrl: base64Data });
+      } finally {
+        setIsUploading(false);
+      }
+    };
+    reader.onerror = () => {
+      alert('Failed to read image file.');
+      setIsUploading(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveLogo = (e) => {
+    e.preventDefault();
+    setLogoPreview(null);
+    setFormData(prev => ({ ...prev, logoUrl: '' }));
+    if (onSaveSettings) onSaveSettings({ ...formData, logoUrl: '' });
   };
 
   return (
@@ -129,30 +164,63 @@ export default function Settings({ settings = {}, onSaveSettings }) {
             </h3>
           </div>
 
-          <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', marginBottom: '20px' }}>
-            <div style={{ width: '120px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ 
-                width: '120px', height: '120px', borderRadius: '12px', border: '2px dashed #cbd5e1',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                overflow: 'hidden', backgroundColor: '#f8fafc', position: 'relative'
-              }}>
-                {logoPreview ? (
-                  <img src={logoPreview} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                ) : (
-                  <ImageIcon size={32} color="#94a3b8" />
-                )}
-                {isUploading && (
-                  <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(255,255,255,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <div className="spinner" style={{ width: '20px', height: '20px' }}></div>
-                  </div>
-                )}
-              </div>
-              <label className="btn btn-outline" style={{ textAlign: 'center', padding: '6px', fontSize: '0.8rem', cursor: 'pointer' }}>
-                Upload Logo
-                <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleLogoUpload} />
-              </label>
+          {/* Showroom Logo Upload Banner */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-4 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] mb-5">
+            <div className="relative w-28 h-28 rounded-lg border-2 border-dashed border-[#cbd5e1] bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
+              {logoPreview ? (
+                <img
+                  src={logoPreview}
+                  alt="Dealership Showroom Logo"
+                  className="w-full h-full object-contain p-1.5"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center p-2 text-center">
+                  <ImageIcon size={32} className="text-[#94a3b8] mb-1" />
+                  <span className="text-[0.65rem] font-bold text-[#64748b] uppercase">No Logo</span>
+                </div>
+              )}
+              {isUploading && (
+                <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
+                  <div className="w-5 h-5 border-2 border-[#c81e1e] border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              )}
             </div>
 
+            <div className="flex-1">
+              <h4 className="text-sm font-bold text-[#141413]">
+                Official Dealership Showroom Logo
+              </h4>
+              <p className="text-xs text-[#64748b] mt-0.5">
+                PNG, JPG, SVG or WEBP (Max 5MB). This logo appears on your Invoices, Quotations, and Dealership Delivery Challans.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2 mt-3">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-md cursor-pointer transition-colors shadow-xs">
+                  <Upload size={14} />
+                  <span>{logoPreview ? 'Change Logo' : 'Upload Showroom Logo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleLogoUpload}
+                  />
+                </label>
+
+                {logoPreview && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveLogo}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#fef2f2] text-[#c81e1e] border border-[#fecaca] text-xs font-bold rounded-md transition-colors shadow-xs"
+                  >
+                    <Trash2 size={13} />
+                    <span>Remove Logo</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', marginBottom: '20px' }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="responsive-grid-equal">
                 <div className="form-group">
