@@ -206,38 +206,38 @@ export default function CustomerLedger() {
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+      {/* KPI Cards — Spacious & Balanced */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Debited (Dr)</span>
-            <div className="w-7 h-7 rounded-full bg-[#fef2f2] text-[#c81e1e] flex items-center justify-center font-bold">
-              <ArrowUpRight size={14} />
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Debited (Dr)</span>
+            <div className="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#c81e1e] dark:text-red-400 flex items-center justify-center font-bold border border-red-200 dark:border-red-900/40">
+              <ArrowUpRight size={16} />
             </div>
           </div>
-          <span className="text-2xl sm:text-3xl font-extrabold text-[#c81e1e] mt-2 block">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#c81e1e] dark:text-red-400 mt-3 block">
             ₹{(viewMode === 'CUSTOMER_STATEMENT' && customerStatement ? customerStatement.summary.totalDebits : summary.totalDebits || 0).toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Total Invoiced / Receivable Charges</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Total Invoiced / Receivable Charges</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Credited (Cr)</span>
-            <div className="w-7 h-7 rounded-full bg-[#f0fdf4] text-[#15803d] flex items-center justify-center font-bold">
-              <ArrowDownRight size={14} />
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Credited (Cr)</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#15803d] dark:text-emerald-400 flex items-center justify-center font-bold border border-emerald-200 dark:border-emerald-900/40">
+              <ArrowDownRight size={16} />
             </div>
           </div>
-          <span className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-2 block">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#15803d] dark:text-emerald-400 mt-3 block">
             ₹{(viewMode === 'CUSTOMER_STATEMENT' && customerStatement ? customerStatement.summary.totalCredits : summary.totalCredits || 0).toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Total Payments Received</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Total Payments Received</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Net Position / Balance</span>
-            <span className="text-[0.75rem] px-2 py-0.5 rounded font-bold bg-[#f5f4ef] text-[#141413]">
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Net Position / Balance</span>
+            <span className="text-xs px-2.5 py-1 rounded-md font-bold bg-[#f5f4ef] dark:bg-slate-800 text-[#141413] dark:text-slate-200 border border-slate-200 dark:border-slate-700">
               {(viewMode === 'CUSTOMER_STATEMENT' && customerStatement ? customerStatement.summary.netClosingBalance : summary.netReceivable || 0) >= 0 ? 'Dr (Receivable)' : 'Cr (Advance)'}
             </span>
           </div>

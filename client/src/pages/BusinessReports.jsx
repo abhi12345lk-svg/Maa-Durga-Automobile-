@@ -159,8 +159,8 @@ export default function BusinessReports({ settings = {} }) {
         </div>
       </div>
 
-      {/* Dynamic Summary Cards for the Active Report */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* Dynamic Summary Cards for the Active Report — Spacious & Balanced */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         {Object.entries(summary).map(([key, val], idx) => {
           const isCurrency = typeof val === 'number' && (key.toLowerCase().includes('cost') || key.toLowerCase().includes('revenue') || key.toLowerCase().includes('profit') || key.toLowerCase().includes('collected') || key.toLowerCase().includes('valuation') || key.toLowerCase().includes('total') || key.toLowerCase().includes('disbursed') || key.toLowerCase().includes('outstanding'));
           const formattedKey = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
@@ -168,21 +168,21 @@ export default function BusinessReports({ settings = {} }) {
           const isOutflow = key.toLowerCase().includes('cost') || key.toLowerCase().includes('outstanding') || key.toLowerCase().includes('loss');
           const isValuation = key.toLowerCase().includes('valuation') || key.toLowerCase().includes('disbursed');
 
-          let colorClass = 'text-[#1d4ed8]';
+          let colorClass = 'text-[#1d4ed8] dark:text-blue-400';
           if (isProfit) {
-            colorClass = Number(val) >= 0 ? 'text-[#15803d]' : 'text-[#c81e1e]';
+            colorClass = Number(val) >= 0 ? 'text-[#15803d] dark:text-emerald-400' : 'text-[#c81e1e] dark:text-rose-400';
           } else if (isOutflow) {
-            colorClass = 'text-[#c81e1e]';
+            colorClass = 'text-[#c81e1e] dark:text-rose-400';
           } else if (isValuation) {
-            colorClass = 'text-[#7e22ce]';
+            colorClass = 'text-[#7e22ce] dark:text-purple-400';
           }
 
           return (
-            <div key={idx} className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">
+            <div key={idx} className="settings-card panel-card p-5 sm:p-6 rounded-2xl shadow-xs border">
+              <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">
                 {formattedKey}
               </span>
-              <span className={`text-2xl sm:text-3xl font-extrabold mt-1 block ${colorClass}`}>
+              <span className={`text-2xl sm:text-3xl font-black mt-2 block ${colorClass}`}>
                 {isCurrency ? `₹${Number(val).toLocaleString('en-IN')}` : (typeof val === 'number' ? val.toLocaleString('en-IN') : String(val))}
               </span>
             </div>

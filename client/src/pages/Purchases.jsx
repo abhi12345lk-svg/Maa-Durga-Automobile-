@@ -210,59 +210,59 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
         </button>
       </div>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
+      {/* Metric Cards — Spacious & Balanced */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Total Purchases Inward</span>
-            <span className="p-1.5 rounded-md bg-blue-50 text-[#1d4ed8]"><Car size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Purchases Inward</span>
+            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><Car size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#1d4ed8] mt-2 num-tabular">{totalPurchases}</div>
-          <div className="text-xs font-semibold text-[#4b5563] mt-1">Acquired from direct sellers</div>
+          <div className="text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-3 num-tabular">{totalPurchases}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Acquired from direct sellers</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Total Landed Capital</span>
-            <span className="p-1.5 rounded-md bg-red-50 text-[#c81e1e]"><ShoppingBag size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Landed Capital</span>
+            <span className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#c81e1e] dark:text-red-400 border border-red-200 dark:border-red-900/40"><ShoppingBag size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#c81e1e] mt-2 num-tabular">
+          <div className="text-3xl font-black text-[#c81e1e] dark:text-red-400 mt-3 num-tabular">
             ₹{totalCapitalSpent.toLocaleString('en-IN')}
           </div>
-          <div className="text-xs font-semibold text-[#4b5563] mt-1">Purchase price + repair investment</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Purchase price + repair investment</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Refurbishment & Spares</span>
-            <span className="p-1.5 rounded-md bg-amber-50 text-[#c2410c]"><Wrench size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Refurbishment & Spares</span>
+            <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-[#c2410c] dark:text-amber-400 border border-amber-200 dark:border-amber-900/40"><Wrench size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#c2410c] mt-2 num-tabular">
+          <div className="text-3xl font-black text-[#c2410c] dark:text-amber-400 mt-3 num-tabular">
             ₹{totalRepairsInvested.toLocaleString('en-IN')}
           </div>
-          <div className="text-xs font-semibold text-[#4b5563] mt-1">Total invested in maintenance</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Total invested in maintenance</div>
         </div>
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white border border-[#e5e4de] rounded-lg p-3 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="settings-card panel-card rounded-2xl p-4 sm:p-5 shadow-xs border flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             placeholder="Search by Reg No, Seller, Model, ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md focus:outline-none focus:border-[#c81e1e]"
+            className="settings-input w-full pl-9 pr-3.5 py-2 text-xs rounded-xl outline-none"
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="text-xs text-[#75736d] whitespace-nowrap">Filter Status:</span>
+        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+          <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide whitespace-nowrap">Filter Status:</span>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md px-2.5 py-1.5 focus:outline-none"
+            className="form-select text-xs font-semibold rounded-xl px-3 py-2 outline-none"
           >
             <option value="ALL">All Purchases</option>
             <option value="Completed">Completed</option>
@@ -273,11 +273,11 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
       </div>
 
       {/* Purchases Data Table */}
-      <div className="bg-white border border-[#e5e4de] rounded-lg shadow-sm overflow-hidden">
+      <div className="settings-card panel-card rounded-2xl shadow-xs border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#f6f6f4] border-b border-[#e5e4de] text-[#75736d] uppercase font-semibold">
+              <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 uppercase font-bold tracking-wider">
                 <th className="py-3 px-3.5">Purchase Ref</th>
                 <th className="py-3 px-3.5">Vehicle Details</th>
                 <th className="py-3 px-3.5">Seller Information</th>

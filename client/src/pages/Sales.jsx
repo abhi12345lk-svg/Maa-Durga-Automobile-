@@ -67,47 +67,47 @@ export default function Sales({
         </button>
       </div>
 
-      {/* KPI Counters */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Contracted Sales</span>
-          <span className="text-xl font-extrabold text-[#1d4ed8] mt-1 block">₹{totalGross.toLocaleString('en-IN')}</span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">{sales.length} Deals Executed</span>
+      {/* KPI Counters — Spacious & Balanced */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+        <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Contracted Sales</span>
+          <span className="text-2xl font-black text-[#1d4ed8] dark:text-blue-400 mt-2 block">₹{totalGross.toLocaleString('en-IN')}</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">{sales.length} Deals Executed</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Landed Investment</span>
-          <span className="text-xl font-extrabold text-[#475569] mt-1 block">₹{totalInvestment.toLocaleString('en-IN')}</span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Purchase, Spares, RTO, Labour</span>
+        <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Total Landed Investment</span>
+          <span className="text-2xl font-black text-[#475569] dark:text-slate-300 mt-2 block">₹{totalInvestment.toLocaleString('en-IN')}</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Purchase, Spares, RTO, Labour</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Net Profit / Margin</span>
-          <span className={`text-xl font-extrabold mt-1 block ${totalProfit >= 0 ? 'text-[#15803d]' : 'text-[#c81e1e]'}`}>
+        <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Net Profit / Margin</span>
+          <span className={`text-2xl font-black mt-2 block ${totalProfit >= 0 ? 'text-[#15803d] dark:text-emerald-400' : 'text-[#c81e1e] dark:text-rose-400'}`}>
             {totalProfit >= 0 ? `+₹${totalProfit.toLocaleString('en-IN')}` : `-₹${Math.abs(totalProfit).toLocaleString('en-IN')}`}
           </span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">
             {totalGross > 0 ? `${((totalProfit / totalGross) * 100).toFixed(1)}% Realized Margin` : 'Net Landed Margin'}
           </span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Amount Received</span>
-          <span className="text-xl font-extrabold text-[#2563eb] mt-1 block">₹{totalCollected.toLocaleString('en-IN')}</span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Cash &amp; Bank Inflow</span>
+        <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Amount Received</span>
+          <span className="text-2xl font-black text-[#2563eb] dark:text-blue-400 mt-2 block">₹{totalCollected.toLocaleString('en-IN')}</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Cash &amp; Bank Inflow</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Outstanding Balance</span>
-          <span className={`text-xl font-extrabold mt-1 block ${totalOutstanding > 0 ? 'text-[#c2410c]' : 'text-[#15803d]'}`}>
+        <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Outstanding Balance</span>
+          <span className={`text-2xl font-black mt-2 block ${totalOutstanding > 0 ? 'text-[#c2410c] dark:text-amber-400' : 'text-[#15803d] dark:text-emerald-400'}`}>
             ₹{totalOutstanding.toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Receivable Invoices</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Receivable Invoices</span>
         </div>
       </div>
 
       {/* Control Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#e6e5e1]">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 settings-card panel-card p-4 sm:p-5 rounded-2xl shadow-xs border">
         <div className="relative flex-1">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
           <input

@@ -180,38 +180,38 @@ export default function OwnershipTransfer() {
         </button>
       </div>
 
-      {/* Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+      {/* Metrics — Spacious & Balanced */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Pending RTO Clearances</span>
-            <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><Clock size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Pending RTO Clearances</span>
+            <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-[#c2410c] dark:text-amber-400 border border-amber-200 dark:border-amber-900/40"><Clock size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#c2410c] mt-2">{pendingAlertCount}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Transfers requiring RTO processing</div>
+          <div className="text-3xl font-black text-[#c2410c] dark:text-amber-400 mt-3 num-tabular">{pendingAlertCount}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Transfers requiring RTO processing</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">In Process with Agent / RTO</span>
-            <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><Building2 size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">In Process with Agent / RTO</span>
+            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><Building2 size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-2">{inProcessCount}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Application filed with CG-04</div>
+          <div className="text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-3 num-tabular">{inProcessCount}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Application filed with CG-04</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Completed & Handed Over</span>
-            <span className="p-1.5 rounded-md bg-[#f0fdf4] text-[#15803d]"><CheckCircle2 size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Completed &amp; Handed Over</span>
+            <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#15803d] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40"><CheckCircle2 size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-2">{completedCount}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">RC Smart Cards delivered to buyers</div>
+          <div className="text-3xl font-black text-[#15803d] dark:text-emerald-400 mt-3 num-tabular">{completedCount}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">RC Smart Cards delivered to buyers</div>
         </div>
       </div>
 
       {/* Filter & Search */}
-      <div className="bg-white border border-[#e5e4de] rounded-lg p-3 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="settings-card panel-card rounded-2xl p-4 sm:p-5 shadow-xs border flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
           <input

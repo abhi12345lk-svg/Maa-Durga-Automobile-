@@ -220,40 +220,40 @@ export default function RepairManagement() {
         </button>
       </div>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+      {/* Metric Cards — Spacious & Balanced */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Repair Jobs</span>
-            <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><Wrench size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Repair Jobs</span>
+            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><Wrench size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-2">{totalRepairs}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">All service & maintenance orders</div>
+          <div className="text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-3 num-tabular">{totalRepairs}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">All service &amp; maintenance orders</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Bays In Progress</span>
-            <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><Clock size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Bays In Progress</span>
+            <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-[#c2410c] dark:text-amber-400 border border-amber-200 dark:border-amber-900/40"><Clock size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#c2410c] mt-2">{inProgressRepairs}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Vehicles currently being serviced</div>
+          <div className="text-3xl font-black text-[#c2410c] dark:text-amber-400 mt-3 num-tabular">{inProgressRepairs}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Vehicles currently being serviced</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Repair Value</span>
-            <span className="p-1.5 rounded-md bg-[#f0fdf4] text-[#15803d]"><DollarSign size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Repair Value</span>
+            <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#15803d] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40"><DollarSign size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-2">
+          <div className="text-3xl font-black text-[#15803d] dark:text-emerald-400 mt-3 num-tabular">
             ₹{totalRepairsBilled.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Parts + Labour + Spares billed</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Parts + Labour + Spares billed</div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white border border-[#e5e4de] rounded-lg p-3 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="settings-card panel-card rounded-2xl p-4 sm:p-5 shadow-xs border flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
           <input

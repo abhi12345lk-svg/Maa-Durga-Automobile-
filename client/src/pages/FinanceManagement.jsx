@@ -232,32 +232,32 @@ export default function FinanceManagement() {
         </button>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Disbursed Portfolio</span>
-          <span className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-1 block">₹{totalFinanced.toLocaleString('en-IN')}</span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">{accounts.length} Total Accounts</span>
+      {/* KPI Cards — Spacious & Balanced */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+        <div className="settings-card panel-card p-5 sm:p-6 rounded-2xl shadow-xs border">
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Disbursed Portfolio</span>
+          <span className="text-2xl sm:text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-2 block">₹{totalFinanced.toLocaleString('en-IN')}</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">{accounts.length} Total Accounts</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Outstanding</span>
-          <span className="text-2xl sm:text-3xl font-extrabold text-[#c81e1e] mt-1 block">₹{totalOutstanding.toLocaleString('en-IN')}</span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Principal & Accrued Interest</span>
+        <div className="settings-card panel-card p-5 sm:p-6 rounded-2xl shadow-xs border">
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Total Outstanding</span>
+          <span className="text-2xl sm:text-3xl font-black text-[#c81e1e] dark:text-red-400 mt-2 block">₹{totalOutstanding.toLocaleString('en-IN')}</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Principal &amp; Accrued Interest</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Active Accounts</span>
-          <span className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-1 block">{activeCount}</span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Regular Repayment Cycle</span>
+        <div className="settings-card panel-card p-5 sm:p-6 rounded-2xl shadow-xs border">
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Active Accounts</span>
+          <span className="text-2xl sm:text-3xl font-black text-[#15803d] dark:text-emerald-400 mt-2 block">{activeCount}</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Regular Repayment Cycle</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Overdue / Seizure Alert</span>
-          <span className="text-2xl sm:text-3xl font-extrabold text-[#c2410c] mt-1 block">{overdueCount}</span>
-          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Delinquent accounts</span>
+        <div className="settings-card panel-card p-5 sm:p-6 rounded-2xl shadow-xs border">
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Overdue / Seizure Alert</span>
+          <span className="text-2xl sm:text-3xl font-black text-[#c2410c] dark:text-amber-400 mt-2 block">{overdueCount}</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Delinquent accounts</span>
         </div>
       </div>
 
       {/* Control Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#e6e5e1]">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 settings-card panel-card p-4 sm:p-5 rounded-2xl shadow-xs border">
         <div className="relative flex-1">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
           <input

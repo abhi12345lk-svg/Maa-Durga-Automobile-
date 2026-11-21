@@ -184,49 +184,49 @@ export default function RTOManagement() {
         </button>
       </div>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+      {/* Metric Cards — Spacious & Balanced */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Applications</span>
-            <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><FileCheck size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Applications</span>
+            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><FileCheck size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-2">{totalRtoRecords}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">All RTO desk services</div>
+          <div className="text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-3 num-tabular">{totalRtoRecords}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">All RTO desk services</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Pending Clearances</span>
-            <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><Clock size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Pending Clearances</span>
+            <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-[#c2410c] dark:text-amber-400 border border-amber-200 dark:border-amber-900/40"><Clock size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#c2410c] mt-2">{pendingRecords}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Awaiting RTO approval</div>
+          <div className="text-3xl font-black text-[#c2410c] dark:text-amber-400 mt-3 num-tabular">{pendingRecords}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Awaiting RTO approval</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Traffic e-Challans Due</span>
-            <span className="p-1.5 rounded-md bg-[#fef2f2] text-[#c81e1e]"><AlertTriangle size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Traffic e-Challans Due</span>
+            <span className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#c81e1e] dark:text-red-400 border border-red-200 dark:border-red-900/40"><AlertTriangle size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#c81e1e] mt-2">{pendingChallansCount}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Pending settlement before sale</div>
+          <div className="text-3xl font-black text-[#c81e1e] dark:text-red-400 mt-3 num-tabular">{pendingChallansCount}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Pending settlement before sale</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total RTO & Agent Fees</span>
-            <span className="p-1.5 rounded-md bg-[#faf5ff] text-[#7e22ce]"><IndianRupee size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total RTO &amp; Agent Fees</span>
+            <span className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-[#7e22ce] dark:text-purple-400 border border-purple-200 dark:border-purple-900/40"><IndianRupee size={18} /></span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-[#7e22ce] mt-2">
+          <div className="text-3xl font-black text-[#7e22ce] dark:text-purple-400 mt-3 num-tabular">
             ₹{totalAgentFeesPaid.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Govt + Agent disbursements</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Govt + Agent disbursements</div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white border border-[#e5e4de] rounded-lg p-3 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="settings-card panel-card rounded-2xl p-4 sm:p-5 shadow-xs border flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
           <input

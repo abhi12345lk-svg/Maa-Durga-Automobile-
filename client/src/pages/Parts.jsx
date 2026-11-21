@@ -206,49 +206,49 @@ export default function Parts() {
         </button>
       </div>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
+      {/* Metric Cards — Spacious & Balanced */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Registered SKUs</span>
-            <span className="p-1.5 rounded-md bg-blue-50 text-[#1d4ed8]"><Package size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Registered SKUs</span>
+            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><Package size={18} /></span>
           </div>
-          <div className="text-2xl font-extrabold text-[#1d4ed8] mt-2">{totalSKUs}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Active spare part categories</div>
+          <div className="text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-3 num-tabular">{totalSKUs}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Active spare part categories</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Physical Quantity</span>
-            <span className="p-1.5 rounded-md bg-teal-50 text-[#0f766e]"><Layers size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Physical Quantity</span>
+            <span className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#0f766e] dark:text-teal-400 border border-teal-200 dark:border-teal-900/40"><Layers size={18} /></span>
           </div>
-          <div className="text-2xl font-extrabold text-[#0f766e] mt-2">{totalUnits} Units</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Units on hand in warehouse</div>
+          <div className="text-3xl font-black text-[#0f766e] dark:text-teal-400 mt-3 num-tabular">{totalUnits} Units</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Units on hand in warehouse</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Inventory Capital Valuation</span>
-            <span className="p-1.5 rounded-md bg-purple-50 text-[#7e22ce]"><DollarSign size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Inventory Capital Valuation</span>
+            <span className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-[#7e22ce] dark:text-purple-400 border border-purple-200 dark:border-purple-900/40"><DollarSign size={18} /></span>
           </div>
-          <div className="text-2xl font-extrabold text-[#7e22ce] mt-2">
+          <div className="text-3xl font-black text-[#7e22ce] dark:text-purple-400 mt-3 num-tabular">
             ₹{totalValuation.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Total purchasing capital tied up</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Total purchasing capital tied up</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Low Stock Alerts</span>
-            <span className={`p-1.5 rounded-md ${lowStockCount > 0 ? 'bg-red-50 text-[#c81e1e]' : 'bg-emerald-50 text-[#15803d]'}`}><AlertTriangle size={16} /></span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Low Stock Alerts</span>
+            <span className={`p-2 rounded-xl ${lowStockCount > 0 ? 'bg-red-50 dark:bg-red-950/60 text-[#c81e1e] dark:text-red-400 border border-red-200 dark:border-red-900/40' : 'bg-emerald-50 dark:bg-emerald-950/60 text-[#15803d] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40'}`}><AlertTriangle size={18} /></span>
           </div>
-          <div className={`text-2xl font-extrabold mt-2 ${lowStockCount > 0 ? 'text-[#c81e1e]' : 'text-[#15803d]'}`}>{lowStockCount} SKUs</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">{lowStockCount > 0 ? 'Reorder threshold reached' : 'Stock levels healthy'}</div>
+          <div className={`text-3xl font-black mt-3 num-tabular ${lowStockCount > 0 ? 'text-[#c81e1e] dark:text-red-400' : 'text-[#15803d] dark:text-emerald-400'}`}>{lowStockCount} SKUs</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">{lowStockCount > 0 ? 'Reorder threshold reached' : 'Stock levels healthy'}</div>
         </div>
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white border border-[#e5e4de] rounded-lg p-3 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="settings-card panel-card rounded-2xl p-4 sm:p-5 shadow-xs border flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
           <input

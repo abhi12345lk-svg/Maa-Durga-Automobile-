@@ -323,7 +323,7 @@ export default function Inventory({
           </p>
         </div>
       ) : viewMode === 'grid' ? (
-        /* GRID CARD VIEW */
+        /* GRID CARD VIEW — Spacious, Clean & Balanced Automobile Cards */
         <div className="responsive-card-grid">
           {filteredVehicles.map(vehicle => {
             const stage = vehicle.lifecycle_stage || (vehicle.status === 'Sold' ? 'SOLD' : 'READY_FOR_SALE');
@@ -335,104 +335,103 @@ export default function Inventory({
             return (
               <div 
                 key={vehicle.id} 
-                className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  overflow: 'hidden'
-                }}
+                className="settings-card panel-card rounded-2xl shadow-xs hover:shadow-md transition-all duration-200 border flex flex-col overflow-hidden"
               >
-                {/* Photo & Status */}
-                <div style={{
-                  position: 'relative',
-                  height: '180px',
-                  width: '100%',
-                  background: '#e2e8f0',
-                  overflow: 'hidden'
-                }}>
+                {/* Vehicle Photograph & Badges Header */}
+                <div className="relative h-48 sm:h-52 w-full bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0">
                   <img
                     src={vehicle.image_url || vehicle.image || 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80'}
                     alt={`${vehicle.brand} ${vehicle.model}`}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover'
-                    }}
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                   />
 
-                  {/* Lifecycle Badge */}
-                  <div style={{ position: 'absolute', top: '10px', right: '10px' }}>
-                    <span style={{
-                      fontSize: '0.7rem',
-                      fontWeight: 700,
-                      padding: '4px 8px',
-                      borderRadius: '6px',
-                      background: badge.bg,
-                      color: badge.color,
-                      border: `1px solid ${badge.border}`,
-                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                    }}>
-                      {badge.label}
+                  {/* Clean Registration Number Plate */}
+                  <div className="absolute top-3.5 left-3.5">
+                    <span className="vehicle-plate-badge shadow-sm text-xs font-mono font-bold tracking-wider px-2.5 py-1">
+                      {vehicle.registration_no || vehicle.vin?.slice(0, 10) || 'REG-PENDING'}
                     </span>
                   </div>
 
-                  {/* Registration Number Pill */}
-                  <div style={{ position: 'absolute', top: '10px', left: '10px' }}>
-                    <span className="vehicle-plate-badge shadow-sm">
-                      {vehicle.registration_no || vehicle.vin?.slice(0, 10) || 'REG-PENDING'}
+                  {/* Lifecycle Status Pill */}
+                  <div className="absolute top-3.5 right-3.5">
+                    <span 
+                      className="text-xs font-bold px-3 py-1 rounded-full shadow-sm backdrop-blur-xs"
+                      style={{
+                        background: badge.bg,
+                        color: badge.color,
+                        border: `1px solid ${badge.border}`
+                      }}
+                    >
+                      {badge.label}
                     </span>
                   </div>
                 </div>
 
-                {/* Details Body */}
-                <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div>
-                      <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {/* Card Details Body with Generous Spacing */}
+                <div className="p-5 sm:p-6 flex flex-col flex-1 gap-4">
+                  
+                  {/* Vehicle Name & Price Block */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block truncate">
                         {vehicle.brand} • {vehicle.year} {vehicle.variant ? `• ${vehicle.variant}` : ''}
-                      </div>
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                      </span>
+                      <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1 truncate">
                         {vehicle.model}
                       </h3>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div className="text-lg font-black text-blue-600 dark:text-blue-400 num-tabular">
+                    <div className="text-right shrink-0">
+                      <div className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400 num-tabular tracking-tight">
                         ₹{sellingPrice.toLocaleString('en-IN')}
                       </div>
                       {profit > 0 && (
-                        <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 num-tabular">
+                        <div className="inline-flex items-center gap-1 px-2.5 py-0.5 mt-1 rounded-md text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 num-tabular">
                           Profit: +₹{profit.toLocaleString('en-IN')}
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {/* Specs Strip */}
-                  <div className="grid grid-cols-2 gap-2 my-3 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-700 dark:text-slate-200">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      <Gauge size={13} className="text-blue-600 dark:text-blue-400" />
-                      <span className="font-semibold num-tabular">{Number(vehicle.odometer_km || vehicle.mileage || 0).toLocaleString('en-IN')} KM</span>
+                  {/* Key Specifications Chips — Spacious 2-Column Grid */}
+                  <div className="settings-inner-box grid grid-cols-2 gap-2.5 p-3 rounded-xl text-xs">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-md bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+                        <Gauge size={13} />
+                      </div>
+                      <span className="font-semibold text-slate-700 dark:text-slate-200 num-tabular">
+                        {Number(vehicle.odometer_km || vehicle.mileage || 0).toLocaleString('en-IN')} KM
+                      </span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      <Fuel size={13} className="text-amber-600 dark:text-amber-400" />
-                      <span className="font-semibold">{vehicle.fuel}</span>
+
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-md bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                        <Fuel size={13} />
+                      </div>
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">{vehicle.fuel}</span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      <Zap size={13} className="text-emerald-600 dark:text-emerald-400" />
-                      <span className="font-semibold">Owner: {vehicle.owner_count || 1}st</span>
+
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-md bg-emerald-50 dark:bg-emerald-950/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <Zap size={13} />
+                      </div>
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">Owner: {vehicle.owner_count || 1}st</span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      <Calculator size={13} className="text-purple-600 dark:text-purple-400" />
-                      <span className="font-semibold num-tabular">Landed: ₹{(totalCost / 100000).toFixed(1)}L</span>
+
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-md bg-purple-50 dark:bg-purple-950/50 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
+                        <Calculator size={13} />
+                      </div>
+                      <span className="font-semibold text-slate-700 dark:text-slate-200 num-tabular">
+                        Landed: ₹{(totalCost / 100000).toFixed(1)}L
+                      </span>
                     </div>
                   </div>
 
                   {/* Quick Lifecycle Stage Transition */}
-                  <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Stage:</span>
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide shrink-0">Stage:</span>
                     <select
-                      className="form-select"
-                      style={{ height: '28px', fontSize: '0.75rem', padding: '0 8px', flex: 1 }}
+                      className="form-select flex-1 rounded-xl text-xs font-semibold px-3 py-1.5 h-9"
                       value={stage}
                       onChange={(e) => handleQuickStatusChange(vehicle.id, e.target.value)}
                     >
@@ -445,60 +444,54 @@ export default function Inventory({
                     </select>
                   </div>
 
-                  {/* Actions */}
-                  <div style={{
-                    marginTop: 'auto',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    paddingTop: '12px',
-                    borderTop: '1px solid #f1f5f9'
-                  }}>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                  {/* Actions Footer with Generous Gaps */}
+                  <div className="pt-4 mt-auto border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
                       <button 
                         onClick={() => onEditVehicle(vehicle)} 
-                        className="btn btn-secondary btn-icon"
+                        className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors shadow-2xs"
                         title="Edit Vehicle & Costing"
                       >
-                        <Edit2 size={13} />
+                        <Edit2 size={14} />
                       </button>
                       <button 
                         onClick={() => handleOpenDocuments(vehicle)} 
-                        className="btn btn-secondary btn-icon"
+                        className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors shadow-2xs"
                         title="Vehicle Documents"
                       >
-                        <FolderOpen size={13} />
+                        <FolderOpen size={14} />
                       </button>
                       <button 
                         onClick={() => onViewHistory && onViewHistory(vehicle)} 
-                        className="btn btn-secondary btn-icon"
+                        className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors shadow-2xs"
                         title="Vehicle History & Lifecycle"
                       >
-                        <History size={13} />
+                        <History size={14} />
                       </button>
                       {currentUser?.role === 'ADMIN' && (
                         <button 
                           onClick={() => onDeleteVehicle(vehicle.id)} 
-                          className="btn btn-danger btn-icon"
-                          title="Delete"
+                          className="w-9 h-9 rounded-xl flex items-center justify-center bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 transition-colors shadow-2xs"
+                          title="Delete Vehicle"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={14} />
                         </button>
                       )}
                     </div>
 
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div>
                       {stage !== 'SOLD' && (
                         <button 
                           onClick={() => onSellVehicle(vehicle)} 
-                          className="btn btn-primary btn-sm"
+                          className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow transition-all"
                         >
-                          <DollarSign size={13} />
-                          <span>Sell</span>
+                          <DollarSign size={14} />
+                          <span>Sell Vehicle</span>
                         </button>
                       )}
                     </div>
                   </div>
+
                 </div>
               </div>
             );

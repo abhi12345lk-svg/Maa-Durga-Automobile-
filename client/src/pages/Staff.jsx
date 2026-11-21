@@ -77,7 +77,7 @@ export default function Staff({
         {filtered.map((member) => (
           <div 
             key={member.id}
-            className="bg-white dark:bg-slate-900 p-5 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 w-full overflow-hidden flex flex-col"
+            className="settings-card panel-card p-6 rounded-2xl shadow-xs hover:shadow-md transition-all border w-full overflow-hidden flex flex-col"
           >
             {/* Header: Avatar & Name */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px' }}>

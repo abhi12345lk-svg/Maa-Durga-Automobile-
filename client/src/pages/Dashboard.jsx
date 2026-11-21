@@ -121,7 +121,7 @@ export default function Dashboard({
             View Fleet Register &rarr;
           </button>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
           <div 
             onClick={() => onNavigate && onNavigate('inventory')}
             className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#1d4ed8] transition-colors"
@@ -188,7 +188,7 @@ export default function Dashboard({
             P&amp;L Statements &rarr;
           </button>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
           <div className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Sales Revenue</span>
@@ -252,7 +252,7 @@ export default function Dashboard({
             View Finance Book &rarr;
           </button>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
           <div 
             onClick={() => onNavigate && onNavigate('finance-accounts')}
             className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#15803d] transition-colors"
@@ -322,7 +322,7 @@ export default function Dashboard({
             RTO Dashboard &rarr;
           </button>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
           <div 
             onClick={() => onNavigate && onNavigate('transfers')}
             className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#c2410c] transition-colors"
