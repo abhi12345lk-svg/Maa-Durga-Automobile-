@@ -91,7 +91,7 @@ const Header = React.memo(function Header({
           <div className="text-[0.65rem] font-semibold text-[#8a8882] uppercase tracking-wider lg:hidden">
             Maa Durga Auto · Raipur
           </div>
-          <h1 className="text-[1.05rem] lg:text-[1.15rem] font-semibold text-[#171716] tracking-[-0.02em] leading-tight truncate">
+          <h1 className="text-[1.05rem] lg:text-[1.15rem] font-bold text-[#141413] tracking-tight leading-tight truncate">
             {getTabTitle(activeTab)}
           </h1>
         </div>

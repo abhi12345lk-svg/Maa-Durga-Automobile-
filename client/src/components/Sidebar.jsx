@@ -156,8 +156,8 @@ const Sidebar = React.memo(function Sidebar({
                       <button
                         className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-[0.835rem] transition-colors duration-150 group relative ${
                           isActive 
-                            ? 'bg-white/[0.08] text-white font-medium' 
-                            : 'text-[#a3a19a] hover:bg-white/[0.04] hover:text-[#f0efe9] font-normal'
+                            ? 'bg-white/[0.08] text-white font-semibold' 
+                            : 'text-[#c7c5be] hover:bg-white/[0.05] hover:text-white font-medium'
                         }`}
                         onClick={() => {
                           setActiveTab(item.id);
