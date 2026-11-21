@@ -305,24 +305,24 @@ export default function RTOManagement() {
 
                   return (
                     <tr key={r._id || r.rtoRecordId} className="hover:bg-[#faf9f6] transition-colors">
-                      <td className="py-3 px-3.5 font-semibold text-[#141413]">
+                      <td className="py-3 px-3.5 font-bold text-[#141413]">
                         {r.rtoRecordId || 'RTO-REF'}
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="font-mono font-semibold text-[#c81e1e]">{r.registrationNumber}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{r.vehicleName || 'Vehicle'}</div>
+                        <span className="vehicle-plate-badge">{r.registrationNumber}</span>
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">{r.vehicleName || 'Vehicle'}</div>
                       </td>
-                      <td className="py-3 px-3.5 font-medium text-[#141413]">
+                      <td className="py-3 px-3.5 font-semibold text-[#141413]">
                         {r.serviceType}
                       </td>
-                      <td className="py-3 px-3.5 text-[#75736d]">
+                      <td className="py-3 px-3.5 text-[#75736d] font-medium">
                         {r.applicationDate ? new Date(r.applicationDate).toLocaleDateString('en-IN') : 'N/A'}
                       </td>
-                      <td className="py-3 px-3.5 font-medium text-[#141413]">
+                      <td className="py-3 px-3.5 font-semibold text-[#141413] num-tabular">
                         <div>₹{feeTotal.toLocaleString('en-IN')}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{r.agentName || 'RTO Desk'}</div>
+                        <div className="text-xs text-[#8a8882]">{r.agentName || 'RTO Desk'}</div>
                       </td>
-                      <td className="py-3 px-3.5 font-mono text-[#75736d]">
+                      <td className="py-3 px-3.5 font-mono text-[#75736d] font-semibold text-xs">
                         {r.challanNumber || r.applicationNumber || 'None'}
                       </td>
                       <td className="py-3 px-3.5 text-center">

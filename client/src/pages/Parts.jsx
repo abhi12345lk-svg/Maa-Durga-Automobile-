@@ -324,24 +324,24 @@ export default function Parts() {
 
                   return (
                     <tr key={p._id || p.partId} className="hover:bg-[#faf9f6] transition-colors">
-                      <td className="py-3 px-3.5 font-mono font-semibold text-[#141413]">
+                      <td className="py-3 px-3.5 font-mono font-bold text-[#141413]">
                         {p.sku || p.partNo || p.partId}
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="font-semibold text-[#141413]">{p.partName || p.name}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{p.category} · {p.compatibleModel || 'Universal'}</div>
+                        <div className="font-bold text-sm text-[#141413]">{p.partName || p.name}</div>
+                        <div className="text-xs text-[#8a8882]">{p.category} · {p.compatibleModel || 'Universal'}</div>
                       </td>
                       <td className="py-3 px-3.5 text-[#75736d]">
-                        <div>{p.supplier || 'Local Distributor'}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{p.location || 'Bay A1'}</div>
+                        <div className="font-medium">{p.supplier || 'Local Distributor'}</div>
+                        <div className="text-xs text-[#8a8882]">{p.location || 'Bay A1'}</div>
                       </td>
-                      <td className="py-3 px-3.5 text-right font-medium text-[#141413]">
+                      <td className="py-3 px-3.5 text-right font-semibold text-[#141413] num-tabular">
                         ₹{cost.toLocaleString('en-IN')}
                       </td>
-                      <td className="py-3 px-3.5 text-right font-medium text-emerald-700">
+                      <td className="py-3 px-3.5 text-right font-bold text-emerald-700 dark:text-emerald-400 num-tabular">
                         ₹{sell.toLocaleString('en-IN')}
                       </td>
-                      <td className="py-3 px-3.5 text-center font-bold text-sm text-[#141413]">
+                      <td className="py-3 px-3.5 text-center font-black text-sm text-[#141413] num-tabular">
                         {qty}
                       </td>
                       <td className="py-3 px-3.5 text-center">

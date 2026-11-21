@@ -84,34 +84,34 @@ export default function CustomerHistoryModal({ isOpen, onClose, customer, sales 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '20px' }}>
         {/* Left Column: Summary */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div className="glass-card" style={{ padding: '16px' }}>
-            <h4 style={{ fontSize: '0.9rem', marginBottom: '12px', color: '#0f172a' }}>Customer Summary</h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.8rem', color: '#475569' }}>
+          <div className="glass-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl" style={{ padding: '16px' }}>
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-3">Customer Summary</h4>
+            <div className="flex flex-col gap-2 text-xs text-slate-600 dark:text-slate-300">
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Type:</span>
-                <strong style={{ color: '#0f172a' }}>{customer.type || 'Standard'}</strong>
+                <strong className="text-slate-900 dark:text-white font-bold">{customer.type || 'Standard'}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Address:</span>
-                <strong style={{ color: '#0f172a' }}>{customer.address || customer.city || 'N/A'}</strong>
+                <strong className="text-slate-900 dark:text-white font-bold">{customer.address || customer.city || 'N/A'}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Total Purchases:</span>
-                <strong style={{ color: '#16a34a' }}>{custSales.length}</strong>
+                <strong className="text-emerald-600 dark:text-emerald-400 font-bold num-tabular">{custSales.length}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Total Services:</span>
-                <strong style={{ color: '#ea580c' }}>{custServices.length}</strong>
+                <strong className="text-amber-600 dark:text-amber-400 font-bold num-tabular">{custServices.length}</strong>
               </div>
             </div>
           </div>
           
-          <div className="glass-card" style={{ padding: '16px' }}>
-            <h4 style={{ fontSize: '0.9rem', marginBottom: '12px', color: '#0f172a' }}>Financial Value</h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.8rem', color: '#475569' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div className="glass-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl" style={{ padding: '16px' }}>
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-3">Financial Value</h4>
+            <div className="flex flex-col gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>Lifetime Value (LTV):</span>
-                <strong style={{ color: '#2563eb', fontSize: '1rem' }}>
+                <strong className="text-blue-600 dark:text-blue-400 font-black text-base num-tabular">
                   ₹{(
                     custSales.reduce((acc, curr) => acc + Number(curr.totalAmount || curr.total_amount || 0), 0) +
                     custServices.reduce((acc, curr) => acc + Number(curr.total_amount || 0), 0)
@@ -123,43 +123,45 @@ export default function CustomerHistoryModal({ isOpen, onClose, customer, sales 
         </div>
 
         {/* Right Column: Timeline */}
-        <div className="glass-card" style={{ padding: '20px', maxHeight: '500px', overflowY: 'auto' }}>
-          <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '20px', color: '#0f172a' }}>Engagement Timeline</h3>
+        <div className="glass-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl" style={{ padding: '20px', maxHeight: '500px', overflowY: 'auto' }}>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white mb-5">Engagement Timeline</h3>
           
           {timeline.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
+            <div className="text-center py-10 px-5 text-slate-500 dark:text-slate-400 text-sm">
               No history recorded yet for this customer.
             </div>
           ) : (
-            <div style={{ position: 'relative', borderLeft: '2px solid #e2e8f0', marginLeft: '12px', paddingLeft: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div className="relative border-l-2 border-slate-200 dark:border-slate-700 ml-3 pl-6 flex flex-col gap-5">
               {timeline.map((event, index) => {
                 const Icon = event.icon;
                 return (
                   <div key={event.id} style={{ position: 'relative' }}>
-                    <div style={{
-                      position: 'absolute',
-                      left: '-36px',
-                      top: '0',
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '50%',
-                      background: '#ffffff',
-                      border: `2px solid ${event.color}`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: event.color
-                    }}>
+                    <div 
+                      className="bg-white dark:bg-slate-900 shadow-xs"
+                      style={{
+                        position: 'absolute',
+                        left: '-36px',
+                        top: '0',
+                        width: '24px',
+                        height: '24px',
+                        borderRadius: '50%',
+                        border: `2px solid ${event.color}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: event.color
+                      }}
+                    >
                       <Icon size={12} />
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '2px' }}>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mb-0.5 num-tabular font-medium">
                         {new Date(event.date).toLocaleString()}
                       </div>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#0f172a' }}>
+                      <div className="text-sm font-bold text-slate-900 dark:text-white">
                         {event.title}
                       </div>
-                      <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: '4px' }}>
+                      <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                         {event.desc}
                       </div>
                     </div>

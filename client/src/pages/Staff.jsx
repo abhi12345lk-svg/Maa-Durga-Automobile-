@@ -77,31 +77,20 @@ export default function Staff({
         {filtered.map((member) => (
           <div 
             key={member.id}
-            className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden"
-            style={{
-              padding: '20px',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
+            className="bg-white dark:bg-slate-900 p-5 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 w-full overflow-hidden flex flex-col"
           >
             {/* Header: Avatar & Name */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px' }}>
               <img
                 src={member.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
                 alt={member.name}
-                style={{
-                  width: '50px',
-                  height: '50px',
-                  borderRadius: '50%',
-                  objectFit: 'cover',
-                  border: '1px solid #e2e8f0'
-                }}
+                className="w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-slate-700"
               />
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#0f172a' }}>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   {member.name}
                 </h3>
-                <div style={{ fontSize: '0.8rem', color: '#2563eb', fontWeight: 500, marginTop: '1px' }}>
+                <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 mt-0.5">
                   {member.role}
                 </div>
               </div>
@@ -109,60 +98,44 @@ export default function Staff({
 
             {/* Department Pill */}
             <div style={{ marginBottom: '14px' }}>
-              <span style={{
-                fontSize: '0.72rem',
-                fontWeight: 500,
-                color: '#475569',
-                background: '#f1f5f9',
-                padding: '3px 8px',
-                borderRadius: '4px'
-              }}>
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700">
                 {member.department}
               </span>
             </div>
 
             {/* Performance */}
             {member.revenueGenerated > 0 && (
-              <div style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                padding: '10px 12px',
-                marginBottom: '14px',
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '8px'
-              }}>
+              <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-lg p-2.5 mb-3.5 grid grid-cols-2 gap-2">
                 <div>
-                  <div style={{ fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
+                  <div className="text-[0.68rem] text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">
                     Deals Closed
                   </div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', marginTop: '1px' }}>
+                  <div className="text-xl font-black text-slate-900 dark:text-white num-tabular mt-0.5">
                     {member.salesClosed}
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
+                  <div className="text-[0.68rem] text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">
                     Revenue
                   </div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#16a34a', marginTop: '1px' }}>
-                    ₹{(member.revenueGenerated / 100000).toFixed(1)} Lakhs
+                  <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 num-tabular mt-0.5">
+                    ₹{(member.revenueGenerated / 100000).toFixed(1)}L
                   </div>
                 </div>
               </div>
             )}
 
             {/* Contact */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '0.78rem', color: '#475569', marginBottom: '14px' }}>
+            <div className="flex flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-300 mb-3.5">
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Mail size={13} color="#94a3b8" />
+                <Mail size={13} className="text-slate-400 dark:text-slate-500" />
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {member.email}
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Phone size={13} color="#94a3b8" />
-                <span>{member.phone}</span>
+                <Phone size={13} className="text-slate-400 dark:text-slate-500" />
+                <span className="font-semibold">{member.phone}</span>
               </div>
             </div>
 

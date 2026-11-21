@@ -156,17 +156,17 @@ export default function Settings({ settings = {}, onSaveSettings }) {
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         
         {/* Dealership Info */}
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '24px' }}>
+        <div className="bg-white dark:bg-slate-900 p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 w-full overflow-hidden" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <Building2 size={18} color="#2563eb" />
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#0f172a' }}>
+            <Building2 size={18} className="text-blue-600 dark:text-blue-400" />
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               Showroom Identity & Details
             </h3>
           </div>
 
           {/* Showroom Logo Upload Banner */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-4 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] mb-5">
-            <div className="relative w-28 h-28 rounded-lg border-2 border-dashed border-[#cbd5e1] bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 mb-5">
+            <div className="relative w-28 h-28 rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
               {logoPreview ? (
                 <img
                   src={logoPreview}
@@ -175,27 +175,27 @@ export default function Settings({ settings = {}, onSaveSettings }) {
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center p-2 text-center">
-                  <ImageIcon size={32} className="text-[#94a3b8] mb-1" />
-                  <span className="text-[0.65rem] font-bold text-[#64748b] uppercase">No Logo</span>
+                  <ImageIcon size={32} className="text-slate-400 dark:text-slate-500 mb-1" />
+                  <span className="text-[0.65rem] font-bold text-slate-500 dark:text-slate-400 uppercase">No Logo</span>
                 </div>
               )}
               {isUploading && (
-                <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-[#c81e1e] border-t-transparent rounded-full animate-spin"></div>
+                <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 flex items-center justify-center">
+                  <div className="w-5 h-5 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></div>
                 </div>
               )}
             </div>
 
             <div className="flex-1">
-              <h4 className="text-sm font-bold text-[#141413]">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                 Official Dealership Showroom Logo
               </h4>
-              <p className="text-xs text-[#64748b] mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 PNG, JPG, SVG or WEBP (Max 5MB). This logo appears on your Invoices, Quotations, and Dealership Delivery Challans.
               </p>
 
               <div className="flex flex-wrap items-center gap-2 mt-3">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-md cursor-pointer transition-colors shadow-xs">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-md cursor-pointer transition-colors shadow-xs">
                   <Upload size={14} />
                   <span>{logoPreview ? 'Change Logo' : 'Upload Showroom Logo'}</span>
                   <input
@@ -210,7 +210,7 @@ export default function Settings({ settings = {}, onSaveSettings }) {
                   <button
                     type="button"
                     onClick={handleRemoveLogo}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#fef2f2] text-[#c81e1e] border border-[#fecaca] text-xs font-bold rounded-md transition-colors shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40 text-xs font-bold rounded-md transition-colors shadow-xs"
                   >
                     <Trash2 size={13} />
                     <span>Remove Logo</span>
@@ -289,10 +289,10 @@ export default function Settings({ settings = {}, onSaveSettings }) {
         </div>
 
         {/* Contact & Location */}
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '24px' }}>
+        <div className="bg-white dark:bg-slate-900 p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 w-full overflow-hidden" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <MapPin size={18} color="#16a34a" />
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#0f172a' }}>
+            <MapPin size={18} className="text-emerald-600 dark:text-emerald-400" />
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               Contact & Address
             </h3>
           </div>
@@ -334,10 +334,10 @@ export default function Settings({ settings = {}, onSaveSettings }) {
         </div>
 
         {/* Financial & Tax Details */}
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '24px' }}>
+        <div className="bg-white dark:bg-slate-900 p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 w-full overflow-hidden" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <Percent size={18} color="#d97706" />
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#0f172a' }}>
+            <Percent size={18} className="text-amber-600 dark:text-amber-400" />
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               Tax & Registration Information
             </h3>
           </div>
@@ -454,10 +454,10 @@ export default function Settings({ settings = {}, onSaveSettings }) {
         </div>
 
         {/* Bank Details */}
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '24px' }}>
+        <div className="bg-white dark:bg-slate-900 p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 w-full overflow-hidden" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <Landmark size={18} color="#8b5cf6" />
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#0f172a' }}>
+            <Landmark size={18} className="text-purple-600 dark:text-purple-400" />
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               Bank Account Details (Printed on Invoices)
             </h3>
           </div>
@@ -505,10 +505,10 @@ export default function Settings({ settings = {}, onSaveSettings }) {
         </div>
 
         {/* Invoice & Document Settings */}
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '24px' }}>
+        <div className="bg-white dark:bg-slate-900 p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 w-full overflow-hidden" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <FileText size={18} color="#ec4899" />
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#0f172a' }}>
+            <FileText size={18} className="text-pink-600 dark:text-pink-400" />
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               Document Prefixes & Terms
             </h3>
           </div>

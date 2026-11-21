@@ -141,33 +141,15 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
       maxWidth="780px"
     >
       {/* Top Tab Switcher */}
-      <div style={{
-        display: 'flex',
-        gap: '6px',
-        background: '#f1f5f9',
-        padding: '4px',
-        borderRadius: '8px',
-        marginBottom: '16px'
-      }}>
+      <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-900 rounded-lg mb-4 border border-slate-200/80 dark:border-slate-800">
         <button
           type="button"
           onClick={() => setActiveTab('specs')}
-          style={{
-            flex: 1,
-            padding: '8px',
-            borderRadius: '6px',
-            border: 'none',
-            fontSize: '0.84rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            background: activeTab === 'specs' ? '#ffffff' : 'transparent',
-            color: activeTab === 'specs' ? '#0f172a' : '#64748b',
-            boxShadow: activeTab === 'specs' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px'
-          }}
+          className={`flex-1 py-2 px-3 rounded-md font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer border-0 ${
+            activeTab === 'specs'
+              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+              : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
         >
           <Car size={15} />
           <span>Identity & Technical Specs</span>
@@ -176,22 +158,11 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
         <button
           type="button"
           onClick={() => setActiveTab('costing')}
-          style={{
-            flex: 1,
-            padding: '8px',
-            borderRadius: '6px',
-            border: 'none',
-            fontSize: '0.84rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            background: activeTab === 'costing' ? '#ffffff' : 'transparent',
-            color: activeTab === 'costing' ? '#0f172a' : '#64748b',
-            boxShadow: activeTab === 'costing' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px'
-          }}
+          className={`flex-1 py-2 px-3 rounded-md font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer border-0 ${
+            activeTab === 'costing'
+              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+              : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
         >
           <Calculator size={15} />
           <span>Unified Costing & Profit Margin</span>
@@ -373,15 +344,8 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
         ) : (
           /* Costing & Profit Margin Tab */
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{
-              background: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '8px',
-              padding: '12px 16px',
-              fontSize: '0.8rem',
-              color: '#1e40af'
-            }}>
-              <strong>Dealership Costing Engine:</strong> Actual Landed Cost = Purchase + Repair + Parts + Labour + RTO/Docs + Transport + Other. Suggested Price is computed from desired profit margin.
+            <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 rounded-lg p-3 text-xs text-blue-800 dark:text-blue-300">
+              <strong className="font-bold">Dealership Costing Engine:</strong> Actual Landed Cost = Purchase + Repair + Parts + Labour + RTO/Docs + Transport + Other. Suggested Price is computed from desired profit margin.
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
@@ -489,31 +453,22 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
             </div>
 
             {/* Live Financial Summary Box */}
-            <div style={{
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '8px',
-              padding: '16px',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '12px',
-              textAlign: 'center'
-            }}>
+            <div className="bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg p-4 grid grid-cols-3 gap-3 text-center">
               <div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Actual Landed Cost</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#dc2626' }}>
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Actual Landed Cost</div>
+                <div className="text-lg font-black text-red-600 dark:text-red-400 num-tabular mt-0.5">
                   ₹{costing.actualCost.toLocaleString('en-IN')}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Suggested Selling Price</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#2563eb' }}>
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Suggested Selling Price</div>
+                <div className="text-lg font-black text-blue-600 dark:text-blue-400 num-tabular mt-0.5">
                   ₹{costing.suggestedPrice.toLocaleString('en-IN')}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Expected Gross Profit</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#16a34a' }}>
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Expected Gross Profit</div>
+                <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 num-tabular mt-0.5">
                   +₹{costing.expectedProfit.toLocaleString('en-IN')}
                 </div>
               </div>
@@ -521,7 +476,7 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
+        <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
           <button type="button" onClick={onClose} className="btn btn-secondary">
             Cancel
           </button>

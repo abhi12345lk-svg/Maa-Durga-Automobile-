@@ -320,32 +320,32 @@ export default function LoanManagement() {
                   return (
                     <tr key={l._id} className="hover:bg-[#fbfbfa] transition-colors">
                       <td className="py-3.5 px-4 font-mono">
-                        <div className="font-semibold text-[#141413]">{l.loanId}</div>
-                        <span className={`inline-block mt-0.5 px-1.5 py-0.2 rounded text-[0.62rem] font-semibold ${
+                        <div className="font-bold text-[#141413]">{l.loanId}</div>
+                        <span className={`inline-block mt-0.5 px-2 py-0.5 rounded text-[0.68rem] font-bold ${
                           isRefinance ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-800'
                         }`}>
                           {l.loanType}
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#141413]">{l.customer || l.customerName}</div>
-                        <div className="text-[0.68rem] text-[#7a7872]">{l.customerPhone || 'N/A'}</div>
+                        <div className="font-bold text-sm text-[#141413]">{l.customer || l.customerName}</div>
+                        <div className="text-xs text-[#7a7872]">{l.customerPhone || 'N/A'}</div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-[#141413]">{l.vehicleName || 'Vehicle'}</div>
-                        <div className="text-[0.68rem] font-mono text-[#8a8882]">{l.registrationNumber}</div>
+                        <div className="font-semibold text-[#141413]">{l.vehicleName || 'Vehicle'}</div>
+                        <div className="mt-1"><span className="vehicle-plate-badge">{l.registrationNumber}</span></div>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#141413]">₹{(l.loanAmount || 0).toLocaleString('en-IN')}</div>
-                        <div className="text-[0.68rem] text-[#7a7872]">{l.interestRate}% / mo</div>
+                      <td className="py-3.5 px-4 num-tabular">
+                        <div className="font-bold text-[#141413]">₹{(l.loanAmount || 0).toLocaleString('en-IN')}</div>
+                        <div className="text-xs text-[#7a7872]">{l.interestRate}% / mo</div>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#141413]">₹{(l.emiAmount || 0).toLocaleString('en-IN')}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">Due Day: {l.emiDueDate}th ({l.totalEMI} Mo)</div>
+                      <td className="py-3.5 px-4 num-tabular">
+                        <div className="font-bold text-[#141413]">₹{(l.emiAmount || 0).toLocaleString('en-IN')}</div>
+                        <div className="text-xs text-[#8a8882]">Due Day: {l.emiDueDate}th ({l.totalEMI} Mo)</div>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-[#c81e1e]">₹{(l.outstandingAmount || 0).toLocaleString('en-IN')}</div>
-                        <div className="text-[0.68rem] text-[#7a7872]">
+                      <td className="py-3.5 px-4 num-tabular">
+                        <div className="font-black text-sm text-[#c81e1e] dark:text-red-400">₹{(l.outstandingAmount || 0).toLocaleString('en-IN')}</div>
+                        <div className="text-xs text-[#7a7872]">
                           Paid: ₹{(l.totalPaid || 0).toLocaleString('en-IN')}
                         </div>
                       </td>

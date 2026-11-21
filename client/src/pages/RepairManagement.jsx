@@ -321,30 +321,30 @@ export default function RepairManagement() {
 
                   return (
                     <tr key={r._id || r.repairId} className="hover:bg-[#faf9f6] transition-colors">
-                      <td className="py-3 px-3.5 font-semibold text-[#141413]">
+                      <td className="py-3 px-3.5 font-bold text-[#141413]">
                         {r.repairId || 'REP-REF'}
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="font-mono font-semibold text-[#c81e1e]">{r.registrationNumber}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{r.vehicleName || 'Vehicle'}</div>
+                        <span className="vehicle-plate-badge">{r.registrationNumber}</span>
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">{r.vehicleName || 'Vehicle'}</div>
                       </td>
                       <td className="py-3 px-3.5 max-w-xs">
-                        <div className="font-medium text-[#141413] truncate">{r.repairDescription}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{r.technicianName} · {r.bayNumber || 'Bay 1'}</div>
+                        <div className="font-semibold text-[#141413] truncate">{r.repairDescription}</div>
+                        <div className="text-xs text-[#8a8882] mt-0.5">{r.technicianName} · {r.bayNumber || 'Bay 1'}</div>
                       </td>
                       <td className="py-3 px-3.5">
-                        <span className="inline-flex items-center gap-1 text-[0.72rem] font-semibold text-[#141413]">
-                          <Package size={12} className="text-[#8a8882]" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413]">
+                          <Package size={13} className="text-[#8a8882]" />
                           <span>{sparesCount} parts</span>
                         </span>
                       </td>
-                      <td className="py-3 px-3.5 text-right font-medium text-[#75736d]">
+                      <td className="py-3 px-3.5 text-right font-medium text-[#75736d] num-tabular">
                         ₹{Number(r.partsCost || 0).toLocaleString('en-IN')}
                       </td>
-                      <td className="py-3 px-3.5 text-right font-medium text-[#75736d]">
+                      <td className="py-3 px-3.5 text-right font-medium text-[#75736d] num-tabular">
                         ₹{Number(r.labourCharges || 0).toLocaleString('en-IN')}
                       </td>
-                      <td className="py-3 px-3.5 text-right font-bold text-[#141413] bg-[#faf9f6]">
+                      <td className="py-3 px-3.5 text-right font-black text-red-600 dark:text-red-400 num-tabular text-sm">
                         ₹{Number(r.totalRepairCost || 0).toLocaleString('en-IN')}
                       </td>
                       <td className="py-3 px-3.5 text-center">

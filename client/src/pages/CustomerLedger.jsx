@@ -376,13 +376,13 @@ export default function CustomerLedger() {
                         <span className="font-medium">{item.category}</span>
                         {item.notes && <span className="text-[#7a7872]"> · {item.notes}</span>}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-red-600">
+                      <td className="py-3 px-4 text-right font-bold text-red-600 dark:text-red-400 num-tabular">
                         {item.debitAmount > 0 ? `₹${item.debitAmount.toLocaleString('en-IN')}` : '—'}
                       </td>
-                      <td className="py-3 px-4 text-right font-semibold text-emerald-700">
+                      <td className="py-3 px-4 text-right font-bold text-emerald-700 dark:text-emerald-400 num-tabular">
                         {item.creditAmount > 0 ? `₹${item.creditAmount.toLocaleString('en-IN')}` : '—'}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold text-[#141413]">
+                      <td className="py-3 px-4 text-right font-black text-[#141413] num-tabular">
                         ₹{(item.runningBalance || 0).toLocaleString('en-IN')}
                       </td>
                       <td className="py-3 px-4">

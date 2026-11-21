@@ -378,7 +378,7 @@ export default function BusinessReports({ settings = {} }) {
                         <td className="py-3 px-4 text-right font-bold text-[#141413]">₹{(row.totalInvestment || 0).toLocaleString('en-IN')}</td>
                         <td className="py-3 px-4 text-right font-bold text-[#141413]">₹{(row.sellingPrice || 0).toLocaleString('en-IN')}</td>
                         <td className={`py-3 px-4 text-right font-bold ${row.isProfit ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
-                          {row.isProfit ? `+₹${row.netProfit.toLocaleString('en-IN')}` : `-₹${Math.abs(row.netProfit).toLocaleString('en-IN')}`}
+                          {row.isProfit ? `+₹${Number(row.netProfit || 0).toLocaleString('en-IN')}` : `-₹${Math.abs(Number(row.netProfit || 0)).toLocaleString('en-IN')}`}
                           <span className="block text-[0.65rem] font-normal text-[#8a8882]">{row.marginPercent}% margin</span>
                         </td>
                       </tr>
@@ -434,8 +434,8 @@ export default function BusinessReports({ settings = {} }) {
                         <td className="py-3 px-4 font-semibold text-[#141413]">{row.partName}</td>
                         <td className="py-3 px-4 text-[#7a7872]">{row.category}</td>
                         <td className="py-3 px-4 text-right font-bold text-[#141413]">{row.currentStock} units</td>
-                        <td className="py-3 px-4 text-right font-medium text-[#141413]">₹{row.unitCost.toLocaleString('en-IN')}</td>
-                        <td className="py-3 px-4 text-right font-bold text-[#141413]">₹{row.stockValuation.toLocaleString('en-IN')}</td>
+                        <td className="py-3 px-4 text-right font-medium text-[#141413]">₹{Number(row.unitCost || 0).toLocaleString('en-IN')}</td>
+                        <td className="py-3 px-4 text-right font-bold text-[#141413]">₹{Number(row.stockValuation || 0).toLocaleString('en-IN')}</td>
                         <td className="py-3 px-4">
                           {row.isLowStock ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-red-100 text-red-700">
@@ -463,8 +463,8 @@ export default function BusinessReports({ settings = {} }) {
                         <td className="py-3 px-4 font-mono text-[#141413]">
                           {new Date(row.dueDate).toLocaleDateString('en-IN')}
                         </td>
-                        <td className="py-3 px-4 text-right font-medium text-[#141413]">₹{row.amount.toLocaleString('en-IN')}</td>
-                        <td className="py-3 px-4 text-right font-bold text-[#c81e1e]">₹{row.dueBalance.toLocaleString('en-IN')}</td>
+                        <td className="py-3 px-4 text-right font-medium text-[#141413]">₹{Number(row.amount || 0).toLocaleString('en-IN')}</td>
+                        <td className="py-3 px-4 text-right font-bold text-[#c81e1e]">₹{Number(row.dueBalance || 0).toLocaleString('en-IN')}</td>
                         <td className="py-3 px-4">
                           <span className={`px-2 py-0.5 rounded-full text-[0.65rem] font-semibold ${
                             row.isOverdue ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'

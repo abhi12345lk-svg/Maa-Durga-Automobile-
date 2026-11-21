@@ -154,47 +154,47 @@ export default function Inventory({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Top Inventory Summary Strip */}
       <div className="responsive-kpi-grid">
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1d4ed8' }}>
-            <Car size={20} />
+        <div className="bg-white dark:bg-slate-900 p-4 md:p-5 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 w-full overflow-hidden flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900/40 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+            <Car size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Fleet Units</div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#1d4ed8', marginTop: '2px' }}>{vehicles.length} Vehicles</div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4b5563', marginTop: '2px' }}>Showroom Registered Fleet</div>
+            <div className="text-[0.72rem] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Fleet Units</div>
+            <div className="text-3xl font-black text-blue-600 dark:text-blue-400 num-tabular tracking-tight mt-0.5">{vehicles.length}</div>
+            <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">Showroom Registered Fleet</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#15803d' }}>
-            <CheckCircle size={20} />
+        <div className="bg-white dark:bg-slate-900 p-4 md:p-5 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 w-full overflow-hidden flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+            <CheckCircle size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Ready for Sale</div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#15803d', marginTop: '2px' }}>{availableCount} In Stock</div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4b5563', marginTop: '2px' }}>Ready on Showroom Floor</div>
+            <div className="text-[0.72rem] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ready for Sale</div>
+            <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400 num-tabular tracking-tight mt-0.5">{availableCount}</div>
+            <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">On Showroom Floor</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#fff7ed', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#c2410c' }}>
-            <Clock size={20} />
+        <div className="bg-white dark:bg-slate-900 p-4 md:p-5 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 w-full overflow-hidden flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-900/40 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+            <Clock size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Workshop / Inspection</div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#c2410c', marginTop: '2px' }}>{underRepairCount} Units</div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4b5563', marginTop: '2px' }}>Active Job Cards & Spares</div>
+            <div className="text-[0.72rem] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Workshop / Inspection</div>
+            <div className="text-3xl font-black text-amber-600 dark:text-amber-400 num-tabular tracking-tight mt-0.5">{underRepairCount}</div>
+            <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">Active Job Cards & Spares</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#faf5ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7e22ce' }}>
-            <DollarSign size={20} />
+        <div className="bg-white dark:bg-slate-900 p-4 md:p-5 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 w-full overflow-hidden flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900/40 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
+            <DollarSign size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Inventory Valuation</div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#7e22ce', marginTop: '2px' }}>₹{(totalValuation / 100000).toFixed(1)} Lakhs</div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4b5563', marginTop: '2px' }}>Live Portfolio Capital</div>
+            <div className="text-[0.72rem] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Inventory Valuation</div>
+            <div className="text-3xl font-black text-purple-600 dark:text-purple-400 num-tabular tracking-tight mt-0.5">₹{(totalValuation / 100000).toFixed(1)}L</div>
+            <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">Live Portfolio Capital</div>
           </div>
         </div>
       </div>
@@ -267,61 +267,40 @@ export default function Inventory({
 
           {/* Right Buttons: Grid/Table/Costing toggle & Add Vehicle */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: '1 1 auto', justifyContent: 'flex-start' }}>
-            <div style={{
-              display: 'flex',
-              background: '#f1f5f9',
-              padding: '2px',
-              borderRadius: '6px',
-              border: '1px solid #e2e8f0'
-            }}>
+            <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700">
               <button
                 onClick={() => setViewMode('grid')}
-                style={{
-                  background: viewMode === 'grid' ? '#ffffff' : 'transparent',
-                  color: viewMode === 'grid' ? '#0f172a' : '#64748b',
-                  border: 'none',
-                  padding: '5px 8px',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  boxShadow: viewMode === 'grid' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
-                }}
+                className={`p-1.5 rounded-md transition-all ${
+                  viewMode === 'grid'
+                    ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
                 title="Card View"
               >
-                <LayoutGrid size={15} />
+                <LayoutGrid size={16} />
               </button>
               <button
                 onClick={() => setViewMode('table')}
-                style={{
-                  background: viewMode === 'table' ? '#ffffff' : 'transparent',
-                  color: viewMode === 'table' ? '#0f172a' : '#64748b',
-                  border: 'none',
-                  padding: '5px 8px',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  boxShadow: viewMode === 'table' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
-                }}
+                className={`p-1.5 rounded-md transition-all ${
+                  viewMode === 'table'
+                    ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
                 title="Table View"
               >
-                <List size={15} />
+                <List size={16} />
               </button>
               <button
                 onClick={() => setViewMode('costing')}
-                style={{
-                  background: viewMode === 'costing' ? '#ffffff' : 'transparent',
-                  color: viewMode === 'costing' ? '#0f172a' : '#64748b',
-                  border: 'none',
-                  padding: '5px 8px',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  boxShadow: viewMode === 'costing' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all ${
+                  viewMode === 'costing'
+                    ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
                 title="Unified Costing Engine View"
               >
                 <Calculator size={15} />
-                <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>Costing</span>
+                <span>Costing</span>
               </button>
             </div>
 
@@ -399,16 +378,7 @@ export default function Inventory({
 
                   {/* Registration Number Pill */}
                   <div style={{ position: 'absolute', top: '10px', left: '10px' }}>
-                    <span style={{
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      padding: '3px 8px',
-                      borderRadius: '4px',
-                      background: 'rgba(15, 23, 42, 0.85)',
-                      color: '#ffffff',
-                      fontFamily: 'monospace',
-                      letterSpacing: '0.05em'
-                    }}>
+                    <span className="vehicle-plate-badge shadow-sm">
                       {vehicle.registration_no || vehicle.vin?.slice(0, 10) || 'REG-PENDING'}
                     </span>
                   </div>
@@ -418,19 +388,19 @@ export default function Inventory({
                 <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                      <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                         {vehicle.brand} • {vehicle.year} {vehicle.variant ? `• ${vehicle.variant}` : ''}
                       </div>
-                      <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
                         {vehicle.model}
                       </h3>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '1.15rem', fontWeight: 700, color: '#2563eb' }}>
+                      <div className="text-lg font-black text-blue-600 dark:text-blue-400 num-tabular">
                         ₹{sellingPrice.toLocaleString('en-IN')}
                       </div>
                       {profit > 0 && (
-                        <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 600 }}>
+                        <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 num-tabular">
                           Profit: +₹{profit.toLocaleString('en-IN')}
                         </div>
                       )}
@@ -438,33 +408,22 @@ export default function Inventory({
                   </div>
 
                   {/* Specs Strip */}
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '6px',
-                    margin: '12px 0',
-                    padding: '10px',
-                    borderRadius: '6px',
-                    background: '#f8fafc',
-                    border: '1px solid #f1f5f9',
-                    fontSize: '0.75rem',
-                    color: '#475569'
-                  }}>
+                  <div className="grid grid-cols-2 gap-2 my-3 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-700 dark:text-slate-200">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      <Gauge size={13} color="#2563eb" />
-                      <span>{Number(vehicle.odometer_km || vehicle.mileage || 0).toLocaleString('en-IN')} KM</span>
+                      <Gauge size={13} className="text-blue-600 dark:text-blue-400" />
+                      <span className="font-semibold num-tabular">{Number(vehicle.odometer_km || vehicle.mileage || 0).toLocaleString('en-IN')} KM</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      <Fuel size={13} color="#d97706" />
-                      <span>{vehicle.fuel}</span>
+                      <Fuel size={13} className="text-amber-600 dark:text-amber-400" />
+                      <span className="font-semibold">{vehicle.fuel}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      <Zap size={13} color="#16a34a" />
-                      <span>Owner: {vehicle.owner_count || 1}st</span>
+                      <Zap size={13} className="text-emerald-600 dark:text-emerald-400" />
+                      <span className="font-semibold">Owner: {vehicle.owner_count || 1}st</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      <Calculator size={13} color="#7e22ce" />
-                      <span>Landed: ₹{(totalCost / 100000).toFixed(1)}L</span>
+                      <Calculator size={13} className="text-purple-600 dark:text-purple-400" />
+                      <span className="font-semibold num-tabular">Landed: ₹{(totalCost / 100000).toFixed(1)}L</span>
                     </div>
                   </div>
 
@@ -580,34 +539,36 @@ export default function Inventory({
                             style={{ width: '48px', height: '34px', borderRadius: '4px', objectFit: 'cover' }}
                           />
                           <div>
-                            <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                            <div className="font-bold text-slate-900 dark:text-white">
                               {vehicle.brand} {vehicle.model}
                             </div>
-                            <div style={{ fontSize: '0.72rem', color: '#2563eb', fontFamily: 'monospace', fontWeight: 600 }}>
-                              {vehicle.registration_no || vehicle.vin}
+                            <div className="mt-0.5">
+                              <span className="vehicle-plate-badge text-[0.68rem] px-2 py-0.5">
+                                {vehicle.registration_no || vehicle.vin}
+                              </span>
                             </div>
                           </div>
                         </div>
                       </td>
                       <td>
-                        <div>{vehicle.variant || vehicle.category}</div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Year: {vehicle.year}</div>
+                        <div className="font-semibold text-slate-800 dark:text-slate-200">{vehicle.variant || vehicle.category}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">Year: {vehicle.year}</div>
                       </td>
                       <td>
-                        <div style={{ color: '#0f172a', fontWeight: 500 }}>
+                        <div className="font-semibold text-slate-900 dark:text-white num-tabular">
                           {Number(vehicle.odometer_km || vehicle.mileage || 0).toLocaleString('en-IN')} KM
                         </div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
                           {vehicle.fuel} • Owner: {vehicle.owner_count || 1}
                         </div>
                       </td>
-                      <td style={{ fontWeight: 600, color: '#dc2626' }}>
+                      <td className="font-bold text-rose-600 dark:text-rose-400 num-tabular">
                         ₹{totalCost.toLocaleString('en-IN')}
                       </td>
-                      <td style={{ fontWeight: 700, color: '#2563eb' }}>
+                      <td className="font-black text-blue-600 dark:text-blue-400 num-tabular">
                         ₹{sellingPrice.toLocaleString('en-IN')}
                       </td>
-                      <td style={{ fontWeight: 700, color: '#16a34a' }}>
+                      <td className="font-black text-emerald-600 dark:text-emerald-400 num-tabular">
                         +₹{profit.toLocaleString('en-IN')}
                       </td>
                       <td>
@@ -655,16 +616,16 @@ export default function Inventory({
         </div>
       ) : (
         /* UNIFIED VEHICLE COSTING LEDGER VIEW */
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '0', overflowX: 'auto', maxWidth: '100%' }}>
-          <div style={{ padding: '16px 20px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="bg-white dark:bg-slate-900 p-0 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 w-full overflow-hidden">
+          <div className="p-4 md:px-5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center flex-wrap gap-3">
             <div>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>Unified Vehicle Costing Ledger</h3>
-              <p style={{ fontSize: '0.78rem', color: '#64748b' }}>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Unified Vehicle Costing Ledger</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Actual Cost = Purchase Cost + Refurbishment + Parts + Labour + RTO/Docs + Other. Expected Profit = Selling Price - Actual Cost.
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#2563eb', background: '#eff6ff', padding: '4px 10px', borderRadius: '4px' }}>
+              <span className="text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-md border border-blue-200 dark:border-blue-900/40">
                 Formula-Compliant Reusable Ledger
               </span>
               <button onClick={() => window.print()} className="btn btn-secondary btn-sm" style={{ display: 'flex', alignItems: 'center', gap: '6px', height: '28px' }}>
@@ -674,7 +635,7 @@ export default function Inventory({
             </div>
           </div>
 
-          <div className="w-full overflow-x-auto bg-white rounded-xl" style={{ border: 'none' }}>
+          <div className="w-full overflow-x-auto bg-white dark:bg-slate-900 rounded-xl" style={{ border: 'none' }}>
             <table className="w-full text-left border-collapse whitespace-nowrap min-w-[600px]">
               <thead>
                 <tr>
@@ -705,29 +666,31 @@ export default function Inventory({
                   return (
                     <tr key={v.id}>
                       <td>
-                        <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                        <div className="font-bold text-slate-900 dark:text-white">
                           {v.brand} {v.model} ({v.year})
                         </div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'monospace' }}>
-                          {v.registration_no || v.vin}
+                        <div className="mt-0.5">
+                          <span className="vehicle-plate-badge text-[0.68rem] px-2 py-0.5">
+                            {v.registration_no || v.vin}
+                          </span>
                         </div>
                       </td>
-                      <td style={{ color: '#0f172a' }}>₹{purchase.toLocaleString('en-IN')}</td>
-                      <td style={{ color: '#475569' }}>₹{repair.toLocaleString('en-IN')}</td>
-                      <td style={{ color: '#475569' }}>₹{partsCost.toLocaleString('en-IN')}</td>
-                      <td style={{ color: '#475569' }}>₹{labourCost.toLocaleString('en-IN')}</td>
-                      <td style={{ color: '#475569' }}>₹{rtoOther.toLocaleString('en-IN')}</td>
-                      <td style={{ fontWeight: 800, color: '#dc2626' }}>
+                      <td className="font-semibold text-slate-900 dark:text-white num-tabular">₹{purchase.toLocaleString('en-IN')}</td>
+                      <td className="font-semibold text-slate-600 dark:text-slate-300 num-tabular">₹{repair.toLocaleString('en-IN')}</td>
+                      <td className="font-semibold text-slate-600 dark:text-slate-300 num-tabular">₹{partsCost.toLocaleString('en-IN')}</td>
+                      <td className="font-semibold text-slate-600 dark:text-slate-300 num-tabular">₹{labourCost.toLocaleString('en-IN')}</td>
+                      <td className="font-semibold text-slate-600 dark:text-slate-300 num-tabular">₹{rtoOther.toLocaleString('en-IN')}</td>
+                      <td className="font-black text-rose-600 dark:text-rose-400 num-tabular">
                         ₹{totalLanded.toLocaleString('en-IN')}
                       </td>
-                      <td style={{ fontWeight: 800, color: '#2563eb' }}>
+                      <td className="font-black text-blue-600 dark:text-blue-400 num-tabular">
                         ₹{selling.toLocaleString('en-IN')}
                       </td>
                       <td>
-                        <div style={{ fontWeight: 700, color: profit >= 0 ? '#16a34a' : '#dc2626' }}>
+                        <div className={`font-black num-tabular ${profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                           +₹{profit.toLocaleString('en-IN')}
                         </div>
-                        <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                           Margin: {marginPct}%
                         </div>
                       </td>
@@ -760,16 +723,7 @@ export default function Inventory({
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {/* Upload New Document Form */}
-            <form onSubmit={handleAddDocument} style={{
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '8px',
-              padding: '14px',
-              display: 'grid',
-              gridTemplateColumns: '1.2fr 1fr auto',
-              gap: '10px',
-              alignItems: 'flex-end'
-            }}>
+            <form onSubmit={handleAddDocument} className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-[1.2fr_1fr_auto] gap-2.5 items-end">
               <div>
                 <label className="form-label" style={{ fontSize: '0.75rem' }}>Document Type</label>
                 <select
@@ -799,7 +753,7 @@ export default function Inventory({
                 />
               </div>
 
-              <button type="submit" className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ height: '34px', fontSize: '0.8rem' }}>
+              <button type="submit" className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ height: '34px', fontSize: '0.8rem' }}>
                 <Upload size={14} />
                 <span>Upload</span>
               </button>
@@ -809,29 +763,21 @@ export default function Inventory({
             {docLoading ? (
               <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>Loading documents...</div>
             ) : documentsList.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '24px', color: '#64748b', background: '#f8fafc', borderRadius: '8px' }}>
+              <div className="text-center p-6 text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-sm font-medium">
                 No compliance documents uploaded for this vehicle yet. Upload RC, Insurance, or Form 29/30 above.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {documentsList.map(doc => (
-                  <div key={doc.id} style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '10px 14px',
-                    borderRadius: '6px',
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0'
-                  }}>
+                  <div key={doc.id} className="flex justify-between items-center p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <FileText size={18} color="#2563eb" />
+                      <FileText size={18} className="text-blue-600 dark:text-blue-400" />
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>{doc.document_type}</div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'monospace' }}>Ref: {doc.document_number}</div>
+                        <div className="font-bold text-sm text-slate-900 dark:text-white">{doc.document_type}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">Ref: {doc.document_number}</div>
                       </div>
                     </div>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#16a34a', background: '#dcfce7', padding: '2px 8px', borderRadius: '4px' }}>
+                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900/40 px-2.5 py-1 rounded-md">
                       {doc.status || 'Verified'}
                     </span>
                   </div>

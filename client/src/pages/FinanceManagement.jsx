@@ -324,35 +324,35 @@ export default function FinanceManagement() {
                   return (
                     <tr key={acc._id} className="hover:bg-[#fbfbfa] transition-colors">
                       <td className="py-3.5 px-4 font-mono">
-                        <div className="font-semibold text-[#141413]">{acc.accountNumber}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{acc.registrationNumber || 'N/A'}</div>
+                        <div className="font-bold text-[#141413]">{acc.accountNumber}</div>
+                        <div className="mt-1"><span className="vehicle-plate-badge">{acc.registrationNumber || 'N/A'}</span></div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#141413]">{acc.customerName}</div>
-                        <div className="text-[0.68rem] text-[#7a7872]">{acc.customerMobile}</div>
+                        <div className="font-bold text-sm text-[#141413]">{acc.customerName}</div>
+                        <div className="text-xs text-[#7a7872]">{acc.customerMobile}</div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-[#141413]">{acc.vehicleName}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{acc.financeProvider}</div>
+                        <div className="font-semibold text-[#141413]">{acc.vehicleName}</div>
+                        <div className="text-xs text-[#8a8882]">{acc.financeProvider}</div>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#141413]">₹{(acc.financeAmount || 0).toLocaleString('en-IN')}</div>
-                        <div className="text-[0.68rem] text-[#7a7872]">
+                      <td className="py-3.5 px-4 num-tabular">
+                        <div className="font-bold text-[#141413]">₹{(acc.financeAmount || 0).toLocaleString('en-IN')}</div>
+                        <div className="text-xs text-[#7a7872]">
                           {acc.interestRate}% p.a. · {acc.totalTenureMonths} Mo
                         </div>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#141413]">₹{(acc.monthlyEmi || 0).toLocaleString('en-IN')}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">
+                      <td className="py-3.5 px-4 num-tabular">
+                        <div className="font-bold text-[#141413]">₹{(acc.monthlyEmi || 0).toLocaleString('en-IN')}</div>
+                        <div className="text-xs text-[#8a8882]">
                           Paid: {acc.paidTenureMonths || 0}/{acc.totalTenureMonths}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-[#c81e1e]">
+                      <td className="py-3.5 px-4 num-tabular">
+                        <div className="font-black text-sm text-[#c81e1e] dark:text-red-400">
                           ₹{(acc.outstandingAmount || 0).toLocaleString('en-IN')}
                         </div>
                         {acc.overdueCharges > 0 && (
-                          <div className="text-[0.65rem] text-[#b45309] font-medium">
+                          <div className="text-xs text-[#b45309] font-bold">
                             Penalty: ₹{acc.overdueCharges.toLocaleString('en-IN')}
                           </div>
                         )}

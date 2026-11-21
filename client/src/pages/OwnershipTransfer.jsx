@@ -278,24 +278,24 @@ export default function OwnershipTransfer() {
 
                   return (
                     <tr key={t._id || t.transferId} className="hover:bg-[#faf9f6] transition-colors">
-                      <td className="py-3 px-3.5 font-semibold text-[#141413]">
+                      <td className="py-3 px-3.5 font-bold text-[#141413]">
                         {t.transferId || 'TRF-REF'}
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="font-mono font-semibold text-[#c81e1e]">{t.registrationNumber}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{t.vehicleName}</div>
+                        <span className="vehicle-plate-badge">{t.registrationNumber}</span>
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">{t.vehicleName}</div>
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="text-[#141413] font-medium">{t.currentOwner}</div>
-                        <div className="text-[0.68rem] text-[#75736d]">{t.sellerPhone || ''}</div>
+                        <div className="text-[#141413] font-semibold">{t.currentOwner}</div>
+                        <div className="text-xs text-[#75736d]">{t.sellerPhone || ''}</div>
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="text-[#141413] font-medium">{t.newOwner}</div>
-                        <div className="text-[0.68rem] text-[#75736d]">{t.buyerPhone || ''}</div>
+                        <div className="text-[#141413] font-semibold">{t.newOwner}</div>
+                        <div className="text-xs text-[#75736d]">{t.buyerPhone || ''}</div>
                       </td>
                       <td className="py-3 px-3.5 text-[#75736d]">
-                        <div>{t.rtoOffice || 'Raipur (CG-04)'}</div>
-                        <div className="text-[0.68rem] font-mono text-[#141413] font-medium">{t.applicationNo || 'App No Pending'}</div>
+                        <div className="font-medium">{t.rtoOffice || 'Raipur (CG-04)'}</div>
+                        <div className="text-xs font-mono text-[#141413] font-semibold">{t.applicationNo || 'App No Pending'}</div>
                       </td>
                       <td className="py-3 px-3.5 text-[#75736d]">
                         {t.rtoSubmissionDate ? new Date(t.rtoSubmissionDate).toLocaleDateString('en-IN') : 'N/A'}

@@ -174,44 +174,44 @@ export default function Sales({
                       <td className="py-3.5 px-4 font-mono">
                         <div 
                           onClick={() => onViewInvoice && onViewInvoice(sale)}
-                          className="font-semibold text-[#141413] hover:text-[#2563eb] cursor-pointer flex items-center gap-1.5"
+                          className="font-bold text-[#141413] hover:text-[#2563eb] cursor-pointer flex items-center gap-1.5"
                         >
-                          <Receipt size={13} className="text-[#c81e1e]" />
+                          <Receipt size={14} className="text-[#c81e1e]" />
                           {sale.invoiceNo || sale.saleId}
                         </div>
-                        <div className="text-[0.68rem] text-[#8a8882] mt-0.5">
+                        <div className="text-xs text-[#8a8882] mt-0.5">
                           {sale.saleDate || sale.sellingDate || (sale.createdAt ? new Date(sale.createdAt).toLocaleDateString('en-IN') : '—')}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#141413]">{sale.vehicleName || 'Vehicle'}</div>
-                        <div className="text-[0.68rem] font-mono text-[#8a8882]">{reg}</div>
+                        <div className="font-bold text-[#141413]">{sale.vehicleName || 'Vehicle'}</div>
+                        <div className="mt-1"><span className="vehicle-plate-badge">{reg}</span></div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#141413]">{sale.customerName || 'Valued Customer'}</div>
-                        <div className="text-[0.68rem] text-[#7a7872]">{sale.customerPhone || 'N/A'}</div>
+                        <div className="font-bold text-[#141413]">{sale.customerName || 'Valued Customer'}</div>
+                        <div className="text-xs text-[#7a7872]">{sale.customerPhone || 'N/A'}</div>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4 text-right num-tabular">
                         <div className="font-semibold text-[#141413]">₹{inv.toLocaleString('en-IN')}</div>
-                        <div className="text-[0.65rem] text-[#8a8882]" title="Includes Purchase, Repairs, RTO & Expenses">
+                        <div className="text-xs text-[#8a8882]" title="Includes Purchase, Repairs, RTO & Expenses">
                           Landed Cost
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="font-bold text-[#141413]">₹{sPrice.toLocaleString('en-IN')}</div>
-                        <div className="text-[0.65rem] text-[#8a8882]">{sale.paymentMode || 'Cash'}</div>
+                      <td className="py-3.5 px-4 text-right num-tabular">
+                        <div className="font-black text-[#141413] text-sm">₹{sPrice.toLocaleString('en-IN')}</div>
+                        <div className="text-xs text-[#8a8882]">{sale.paymentMode || 'Cash'}</div>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <span className={`inline-block font-bold text-xs ${profit >= 0 ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
+                      <td className="py-3.5 px-4 text-right num-tabular">
+                        <span className={`inline-block font-extrabold text-sm ${profit >= 0 ? 'text-[#137333] dark:text-emerald-400' : 'text-[#c81e1e] dark:text-red-400'}`}>
                           {profit >= 0 ? `+₹${profit.toLocaleString('en-IN')}` : `-₹${Math.abs(profit).toLocaleString('en-IN')}`}
                         </span>
-                        <div className="text-[0.65rem] text-[#8a8882]">
+                        <div className="text-xs text-[#8a8882]">
                           {sPrice > 0 ? `${((profit / sPrice) * 100).toFixed(1)}%` : '0%'} Margin
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="font-semibold text-[#137333]">Paid: ₹{paid.toLocaleString('en-IN')}</div>
-                        <div className={`text-[0.68rem] font-bold ${isSettled ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
+                      <td className="py-3.5 px-4 text-right num-tabular">
+                        <div className="font-bold text-[#137333] dark:text-emerald-400">Paid: ₹{paid.toLocaleString('en-IN')}</div>
+                        <div className={`text-xs font-black mt-0.5 ${isSettled ? 'text-[#137333] dark:text-emerald-400' : 'text-[#c81e1e] dark:text-red-400'}`}>
                           {isSettled ? 'Settled (₹0 Due)' : `Due: ₹${balance.toLocaleString('en-IN')}`}
                         </div>
                       </td>

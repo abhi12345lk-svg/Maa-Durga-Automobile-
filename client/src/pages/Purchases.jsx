@@ -214,33 +214,33 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Purchases Inward</span>
+            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Total Purchases Inward</span>
             <span className="p-1.5 rounded-md bg-blue-50 text-[#1d4ed8]"><Car size={16} /></span>
           </div>
-          <div className="text-2xl font-extrabold text-[#1d4ed8] mt-2">{totalPurchases}</div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Acquired from direct sellers</div>
+          <div className="text-2xl sm:text-3xl font-black text-[#1d4ed8] mt-2 num-tabular">{totalPurchases}</div>
+          <div className="text-xs font-semibold text-[#4b5563] mt-1">Acquired from direct sellers</div>
         </div>
 
         <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Landed Capital</span>
+            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Total Landed Capital</span>
             <span className="p-1.5 rounded-md bg-red-50 text-[#c81e1e]"><ShoppingBag size={16} /></span>
           </div>
-          <div className="text-2xl font-extrabold text-[#c81e1e] mt-2">
+          <div className="text-2xl sm:text-3xl font-black text-[#c81e1e] mt-2 num-tabular">
             ₹{totalCapitalSpent.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Purchase price + repair investment</div>
+          <div className="text-xs font-semibold text-[#4b5563] mt-1">Purchase price + repair investment</div>
         </div>
 
         <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Refurbishment & Spares</span>
+            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Refurbishment & Spares</span>
             <span className="p-1.5 rounded-md bg-amber-50 text-[#c2410c]"><Wrench size={16} /></span>
           </div>
-          <div className="text-2xl font-extrabold text-[#c2410c] mt-2">
+          <div className="text-2xl sm:text-3xl font-black text-[#c2410c] mt-2 num-tabular">
             ₹{totalRepairsInvested.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Total invested in maintenance</div>
+          <div className="text-xs font-semibold text-[#4b5563] mt-1">Total invested in maintenance</div>
         </div>
       </div>
 
@@ -311,28 +311,28 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
 
                   return (
                     <tr key={p._id || p.purchaseId} className="hover:bg-[#faf9f6] transition-colors">
-                      <td className="py-3 px-3.5 font-semibold text-[#141413]">
+                      <td className="py-3 px-3.5 font-bold text-[#141413]">
                         <div>{p.purchaseId || 'PUR-REF'}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{p.vehicleId || 'MDA-VEH'}</div>
+                        <div className="text-xs text-[#8a8882]">{p.vehicleId || 'MDA-VEH'}</div>
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="font-semibold text-[#141413]">{p.vehicleName || `${p.make || ''} ${p.model || ''}`}</div>
-                        <div className="text-[0.72rem] font-mono text-[#c81e1e] font-semibold">{regNo}</div>
+                        <div className="font-bold text-[#141413]">{p.vehicleName || `${p.make || ''} ${p.model || ''}`}</div>
+                        <div className="mt-1"><span className="vehicle-plate-badge">{regNo}</span></div>
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="text-[#141413] font-medium">{p.sellerName || p.seller_name || 'Individual Seller'}</div>
-                        <div className="text-[0.68rem] text-[#75736d]">{p.sellerPhone || p.seller_phone || 'N/A'}</div>
+                        <div className="text-[#141413] font-semibold">{p.sellerName || p.seller_name || 'Individual Seller'}</div>
+                        <div className="text-xs text-[#75736d]">{p.sellerPhone || p.seller_phone || 'N/A'}</div>
                       </td>
-                      <td className="py-3 px-3.5 text-[#75736d]">
+                      <td className="py-3 px-3.5 text-[#75736d] font-medium">
                         {p.purchaseDate ? new Date(p.purchaseDate).toLocaleDateString('en-IN') : 'N/A'}
                       </td>
-                      <td className="py-3 px-3.5 text-right font-medium text-[#141413]">
+                      <td className="py-3 px-3.5 text-right font-semibold text-[#141413] num-tabular">
                         ₹{basePrice.toLocaleString('en-IN')}
                       </td>
-                      <td className="py-3 px-3.5 text-right text-amber-700 font-medium">
+                      <td className="py-3 px-3.5 text-right text-amber-700 font-semibold num-tabular">
                         ₹{repCost.toLocaleString('en-IN')}
                       </td>
-                      <td className="py-3 px-3.5 text-right font-bold text-[#141413] bg-[#faf9f6]">
+                      <td className="py-3 px-3.5 text-right font-black text-[#c81e1e] dark:text-red-400 text-sm num-tabular">
                         ₹{total.toLocaleString('en-IN')}
                       </td>
                       <td className="py-3 px-3.5 text-center">

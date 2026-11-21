@@ -272,34 +272,31 @@ export default function SaleModal({
         )}
 
         {/* Vehicle Source Switcher */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', padding: '10px 12px', background: '#f6f6f4', borderRadius: '8px', border: '1px solid #e6e5e1' }}>
-          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#171716' }}>
+        <div className="flex items-center justify-between flex-wrap gap-2 p-3 bg-slate-100 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
             Vehicle Source ({availableVehicles.length} available in showroom)
           </span>
-          <div style={{ display: 'flex', gap: '6px' }}>
+          <div className="flex gap-1.5">
             <button
               type="button"
               onClick={() => setEntryMode('inventory')}
               disabled={availableVehicles.length === 0}
-              style={{
-                padding: '5px 11px', borderRadius: '6px', fontSize: '0.76rem', fontWeight: 600, cursor: availableVehicles.length === 0 ? 'not-allowed' : 'pointer',
-                border: '1px solid #d9d7d0',
-                background: entryMode === 'inventory' ? '#171716' : '#ffffff',
-                color: entryMode === 'inventory' ? '#ffffff' : '#52514d',
-                opacity: availableVehicles.length === 0 ? 0.5 : 1
-              }}
+              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all border cursor-pointer ${
+                entryMode === 'inventory'
+                  ? 'bg-red-700 text-white border-red-700 shadow-xs'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+              } ${availableVehicles.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               From Fleet Inventory
             </button>
             <button
               type="button"
               onClick={() => setEntryMode('manual')}
-              style={{
-                padding: '5px 11px', borderRadius: '6px', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer',
-                border: '1px solid #d9d7d0',
-                background: entryMode === 'manual' ? '#171716' : '#ffffff',
-                color: entryMode === 'manual' ? '#ffffff' : '#52514d'
-              }}
+              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all border cursor-pointer ${
+                entryMode === 'manual'
+                  ? 'bg-red-700 text-white border-red-700 shadow-xs'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+              }`}
             >
               Direct Entry
             </button>
@@ -308,40 +305,35 @@ export default function SaleModal({
 
         {/* Landed Cost Breakdown Card */}
         {entryMode === 'inventory' && selectedVehicle && (
-          <div style={{
-            background: '#faf9f7',
-            border: '1px solid #e6e5e1',
-            borderRadius: '8px',
-            padding: '12px 14px'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#171716', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <div className="bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg p-3">
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
                 Landed Investment Breakdown (Original Modules)
               </span>
-              <span style={{ fontSize: '0.72rem', color: '#7a7872' }}>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Reg: {selectedVehicle.registrationNumber || selectedVehicle.registration_no || 'N/A'}
               </span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px', fontSize: '0.75rem', textAlign: 'center' }}>
-              <div style={{ background: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px solid #e6e5e1' }}>
-                <span style={{ color: '#7a7872', display: 'block', fontSize: '0.65rem' }}>Purchase</span>
-                <strong style={{ color: '#171716' }}>₹{costing.purchasePrice.toLocaleString('en-IN')}</strong>
+            <div className="grid grid-cols-5 gap-2 text-center text-xs">
+              <div className="bg-white dark:bg-slate-800 p-2 rounded-md border border-slate-200 dark:border-slate-700">
+                <span className="text-[0.68rem] text-slate-500 dark:text-slate-400 block font-medium">Purchase</span>
+                <strong className="text-slate-900 dark:text-slate-100 font-bold">₹{costing.purchasePrice.toLocaleString('en-IN')}</strong>
               </div>
-              <div style={{ background: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px solid #e6e5e1' }}>
-                <span style={{ color: '#7a7872', display: 'block', fontSize: '0.65rem' }}>Repairs & Spares</span>
-                <strong style={{ color: '#171716' }}>₹{costing.repairCost.toLocaleString('en-IN')}</strong>
+              <div className="bg-white dark:bg-slate-800 p-2 rounded-md border border-slate-200 dark:border-slate-700">
+                <span className="text-[0.68rem] text-slate-500 dark:text-slate-400 block font-medium">Repairs & Spares</span>
+                <strong className="text-slate-900 dark:text-slate-100 font-bold">₹{costing.repairCost.toLocaleString('en-IN')}</strong>
               </div>
-              <div style={{ background: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px solid #e6e5e1' }}>
-                <span style={{ color: '#7a7872', display: 'block', fontSize: '0.65rem' }}>RTO Charges</span>
-                <strong style={{ color: '#171716' }}>₹{costing.rtoExpenses.toLocaleString('en-IN')}</strong>
+              <div className="bg-white dark:bg-slate-800 p-2 rounded-md border border-slate-200 dark:border-slate-700">
+                <span className="text-[0.68rem] text-slate-500 dark:text-slate-400 block font-medium">RTO Charges</span>
+                <strong className="text-slate-900 dark:text-slate-100 font-bold">₹{costing.rtoExpenses.toLocaleString('en-IN')}</strong>
               </div>
-              <div style={{ background: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px solid #e6e5e1' }}>
-                <span style={{ color: '#7a7872', display: 'block', fontSize: '0.65rem' }}>Other Expenses</span>
-                <strong style={{ color: '#171716' }}>₹{costing.otherExpenses.toLocaleString('en-IN')}</strong>
+              <div className="bg-white dark:bg-slate-800 p-2 rounded-md border border-slate-200 dark:border-slate-700">
+                <span className="text-[0.68rem] text-slate-500 dark:text-slate-400 block font-medium">Other Expenses</span>
+                <strong className="text-slate-900 dark:text-slate-100 font-bold">₹{costing.otherExpenses.toLocaleString('en-IN')}</strong>
               </div>
-              <div style={{ background: '#f5f4ef', padding: '6px', borderRadius: '6px', border: '1px solid #d9d7d0' }}>
-                <span style={{ color: '#171716', display: 'block', fontSize: '0.65rem', fontWeight: 700 }}>Total Investment</span>
-                <strong style={{ color: '#c81e1e', fontSize: '0.85rem' }}>₹{totalInvestment.toLocaleString('en-IN')}</strong>
+              <div className="bg-amber-50 dark:bg-amber-950/40 p-2 rounded-md border border-amber-200 dark:border-amber-900/60">
+                <span className="text-[0.68rem] text-amber-900 dark:text-amber-200 block font-bold">Total Investment</span>
+                <strong className="text-red-600 dark:text-red-400 font-black text-sm">₹{totalInvestment.toLocaleString('en-IN')}</strong>
               </div>
             </div>
           </div>
@@ -531,71 +523,41 @@ export default function SaleModal({
         </div>
 
         {/* Financial Result Summary: Total Investment vs Selling Price vs Profit/Loss */}
-        <div style={{
-          background: '#faf9f7',
-          border: '1px solid #e6e5e1',
-          borderRadius: '8px',
-          padding: '14px 16px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: '10px',
-          textAlign: 'center',
-          fontVariantNumeric: 'tabular-nums'
-        }}>
+        <div className="bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg p-3.5 grid grid-cols-4 gap-2.5 text-center num-tabular">
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Vehicle Landed Cost</div>
-            <div style={{ fontSize: '1.02rem', fontWeight: 700, color: '#171716', marginTop: '2px' }}>
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Vehicle Landed Cost</div>
+            <div className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-0.5">
               ₹{totalInvestment.toLocaleString('en-IN')}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Final Sale Price</div>
-            <div style={{ fontSize: '1.02rem', fontWeight: 700, color: '#171716', marginTop: '2px' }}>
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Final Sale Price</div>
+            <div className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-0.5">
               ₹{taxableAmount.toLocaleString('en-IN')}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Actual Deal Profit</div>
-            <div style={{ 
-              fontSize: '1.05rem', 
-              fontWeight: 800, 
-              color: netProfitLoss >= 0 ? '#166534' : '#b91c1c', 
-              marginTop: '2px' 
-            }}>
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Actual Deal Profit</div>
+            <div className={`text-sm font-extrabold mt-0.5 ${netProfitLoss >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
               {netProfitLoss >= 0 ? `+₹${netProfitLoss.toLocaleString('en-IN')}` : `-₹${Math.abs(netProfitLoss).toLocaleString('en-IN')}`}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#7a7872' }}>Customer Balance Due</div>
-            <div style={{ fontSize: '1.02rem', fontWeight: 700, color: dueAmount > 0 ? '#b91c1c' : '#166534', marginTop: '2px' }}>
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Customer Balance Due</div>
+            <div className={`text-sm font-extrabold mt-0.5 ${dueAmount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
               ₹{dueAmount.toLocaleString('en-IN')}
             </div>
           </div>
         </div>
 
         {/* Sticky Action Footer */}
-        <div style={{
-          position: 'sticky',
-          bottom: '-20px',
-          background: '#ffffff',
-          padding: '12px 0 6px',
-          marginTop: '6px',
-          borderTop: '1px solid #f0efe9',
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: '10px',
-          zIndex: 10
-        }}>
+        <div className="sticky -bottom-5 bg-white dark:bg-slate-900 py-3 mt-2 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5 z-10">
           <button type="button" onClick={onClose} className="btn btn-secondary">
             Cancel
           </button>
           <button
             type="submit"
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: '8px',
-              padding: '10px 22px', borderRadius: '8px', border: 'none',
-              background: '#171716', color: '#ffffff', fontWeight: 600, fontSize: '0.88rem', cursor: 'pointer'
-            }}
+            className="btn btn-primary flex items-center gap-2"
           >
             <CheckCircle2 size={16} />
             <span>Execute Sale &amp; Mark Vehicle Sold</span>

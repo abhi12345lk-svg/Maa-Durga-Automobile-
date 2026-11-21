@@ -259,25 +259,25 @@ export default function Customers({ onViewHistory }) {
                   const partyType = p.partyType || 'CUSTOMER';
                   return (
                     <tr key={p._id || p.customerId} className="hover:bg-[#faf9f6] transition-colors">
-                      <td className="py-3 px-3.5 font-semibold text-[#141413]">
+                      <td className="py-3 px-3.5 font-bold text-[#141413]">
                         {p.customerId || 'MDA-ID'}
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="font-semibold text-[#141413]">{p.name}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{p.email || ''}</div>
+                        <div className="font-bold text-sm text-[#141413]">{p.name}</div>
+                        <div className="text-xs text-[#8a8882]">{p.email || ''}</div>
                       </td>
-                      <td className="py-3 px-3.5 font-mono text-[#141413] font-medium">
+                      <td className="py-3 px-3.5 font-mono text-[#141413] font-bold text-sm">
                         {p.mobile || p.phone || 'N/A'}
                       </td>
-                      <td className="py-3 px-3.5 font-mono text-[#75736d]">
+                      <td className="py-3 px-3.5 font-mono text-[#75736d] text-xs font-medium">
                         {p.alternateNumber || 'None'}
                       </td>
                       <td className="py-3 px-3.5 text-[#75736d]">
-                        <div>{p.address || 'Raipur'}</div>
-                        <div className="text-[0.68rem] text-[#8a8882]">{p.city || 'Raipur'}, {p.state || 'Chhattisgarh'}</div>
+                        <div className="font-medium">{p.address || 'Raipur'}</div>
+                        <div className="text-xs text-[#8a8882]">{p.city || 'Raipur'}, {p.state || 'Chhattisgarh'}</div>
                       </td>
                       <td className="py-3 px-3.5">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold border ${
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded text-xs font-bold border ${
                           partyType === 'SELLER' 
                             ? 'bg-amber-50 text-amber-700 border-amber-200' 
                             : partyType === 'BOTH'
@@ -287,7 +287,7 @@ export default function Customers({ onViewHistory }) {
                           {partyType === 'BOTH' ? 'Buyer & Seller' : (partyType === 'SELLER' ? 'Vehicle Seller' : 'Customer (Buyer)')}
                         </span>
                       </td>
-                      <td className="py-3 px-3.5 text-[#75736d] max-w-xs truncate">
+                      <td className="py-3 px-3.5 text-[#75736d] max-w-xs truncate text-xs font-medium">
                         {p.remarks || p.notes || 'KYC Verified'}
                       </td>
                       <td className="py-3 px-3.5 text-right">
