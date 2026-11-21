@@ -5,16 +5,11 @@ import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
 import Customers from './pages/Customers';
 import Sales from './pages/Sales';
-import Service from './pages/Service';
 import Staff from './pages/Staff';
-import Reports from './pages/Reports';
 import Settings from './pages/Settings';
-import Finance from './pages/Finance';
 import Parts from './pages/Parts';
 import Login from './pages/Login';
 
-import PDI from './pages/PDI';
-import TradeIns from './pages/TradeIns';
 import Purchases from './pages/Purchases';
 import OwnershipTransfer from './pages/OwnershipTransfer';
 import RTOManagement from './pages/RTOManagement';
@@ -23,14 +18,7 @@ import FinanceManagement from './pages/FinanceManagement';
 import LoanManagement from './pages/LoanManagement';
 import CustomerLedger from './pages/CustomerLedger';
 import BusinessReports from './pages/BusinessReports';
-import FinanceApps from './pages/FinanceApps';
-import Appointments from './pages/Appointments';
-import Vendors from './pages/Vendors';
 import Payments from './pages/Payments';
-import Payroll from './pages/Payroll';
-import Expenses from './pages/Expenses';
-import Leads from './pages/Leads';
-import Documents from './pages/Documents';
 
 import InvoiceModal from './components/InvoiceModal';
 import VehicleModal from './components/modals/VehicleModal';
@@ -41,8 +29,6 @@ import SaleModal from './components/modals/SaleModal';
 import ServiceModal from './components/modals/ServiceModal';
 import StaffModal from './components/modals/StaffModal';
 import PartModal from './components/modals/PartModal';
-import LeadModal from './components/modals/LeadModal';
-import ProcurementModal from './components/modals/ProcurementModal';
 import ReceiptModal from './components/ReceiptModal';
 
 import { api } from './api';
@@ -1042,31 +1028,21 @@ export default function App() {
     }
   };
 
-  // Sidebar Counts
+  // Sidebar Counts for 12 Modules
   const counts = useMemo(() => ({
+    purchases: dashboardData?.purchasedVehicles ?? 0,
     vehicles: vehicles.length,
-    customers: customers.length,
-    sales: sales.length,
-    testdrives: testdrives.length,
     services: services.length,
-    staff: staff.length,
-    enquiries: enquiries.length,
-    estimates: estimates.length,
-    quotations: quotations.length,
     parts: parts.length,
-    procurement: procurement.length,
-    pdi: pdiList.length,
-    tradeins: tradeIns.length,
-    financeApps: financeApps.length,
-    insurance: insurance.length,
-    warranties: warranties.length,
-    appointments: appointments.length,
-    vendors: vendors.length,
+    transfers: dashboardData?.pendingOwnershipTransfers ?? 0,
+    rto: dashboardData?.pendingRtoWork ?? 0,
+    sales: sales.length,
+    customers: customers.length,
+    finance: dashboardData?.activeLoans ?? 0,
+    loans: dashboardData?.activeLoans ?? 0,
     payments: payments.length,
-    feedback: feedback.length,
-    reminders: remindersCount,
-    communications: campaignsCount || 2
-  }), [vehicles, customers, sales, testdrives, services, staff, enquiries, estimates, quotations, parts, procurement, pdiList, tradeIns, financeApps, insurance, warranties, appointments, vendors, payments, feedback, remindersCount, campaignsCount]);
+    staff: staff.length,
+  }), [dashboardData, vehicles, services, parts, sales, customers, payments, staff]);
 
   // If not logged in, show Login page
   if (!currentUser) {
@@ -1128,7 +1104,7 @@ export default function App() {
             </div>
           ) : (
             <>
-              {/* 1. Dashboard */}
+              {/* 1. Executive Dashboard (16 Real KPIs) */}
               {(activeTab === 'dashboard' || activeTab === 'workshop-dashboard' || activeTab === 'finance-dashboard') && (
                 <Dashboard 
                   dashboardData={dashboardData}
@@ -1136,27 +1112,22 @@ export default function App() {
                   sales={sales}
                   services={services}
                   customers={customers}
-                  enquiries={enquiries}
-                  expenses={expenses}
                   onNavigate={setActiveTab}
                   onViewInvoice={(sale) => { setSelectedInvoiceSale(sale); setIsInvoiceOpen(true); }}
                   onOpenAddSale={() => { setPreselectedVehicleForSale(null); setIsSaleModalOpen(true); }}
                   onOpenAddVehicle={() => { setEditingVehicle(null); setIsVehicleModalOpen(true); }}
-                  onOpenAddService={() => setIsServiceModalOpen(true)}
-                  onOpenAddLead={() => { setEditingLead(null); setIsLeadModalOpen(true); }}
                 />
               )}
 
-              {/* 2. Leads & Enquiries */}
-              {activeTab === 'leads' && (
-                <Leads 
-                  enquiries={enquiries} 
-                  onAddLead={() => { setEditingLead(null); setIsLeadModalOpen(true); }} 
-                  onEditLead={(lead) => { setEditingLead(lead); setIsLeadModalOpen(true); }}
+              {/* 2. Vehicle Purchases & Landed Cost */}
+              {(activeTab === 'purchases' || activeTab === 'tradeins' || activeTab === 'vehicle-purchase') && (
+                <Purchases 
+                  onSelectVehicleForSale={handleSelectVehicleForSale}
+                  onOpenInvoice={handleOpenInvoice}
                 />
               )}
 
-              {/* 3. Vehicle Inventory */}
+              {/* 3. Vehicle Fleet Stock / Inventory */}
               {activeTab === 'inventory' && (
                 <Inventory 
                   currentUser={currentUser}
@@ -1170,28 +1141,33 @@ export default function App() {
                 />
               )}
 
-              {/* 4. Customers Directory */}
-              {activeTab === 'customers' && (
-                <Customers 
-                  customers={customers}
-                  onAddCustomer={() => { setEditingCustomer(null); setIsCustomerModalOpen(true); }}
-                  onEditCustomer={(c) => { setEditingCustomer(c); setIsCustomerModalOpen(true); }}
-                  onDeleteCustomer={handleDeleteCustomer}
-                  onBookTestDrive={(data) => { setTestDriveInitialData(data); setIsTestDriveModalOpen(true); }}
-                  onViewHistory={(c) => { setSelectedCustomerForHistory(c); setIsCustomerHistoryOpen(true); }}
-                  onNewEstimate={(cust) => {
-                    setEstimateInitialData({
-                      customerId: cust.customerId || cust.id,
-                      customerName: cust.customerName || cust.name,
-                      customerPhone: cust.customerPhone || cust.phone,
-                      vehicleInterest: cust.vehicleInterest
-                    });
-                    setIsEstimateModalOpen(true);
-                  }}
+              {/* 4. Vehicle Repairs & Job Cards */}
+              {(activeTab === 'service' || activeTab === 'repairs') && (
+                <RepairManagement />
+              )}
+
+              {/* 5. Auto Parts & Inventory Management */}
+              {activeTab === 'parts' && (
+                <Parts
+                  parts={parts}
+                  onAddPart={() => { setEditingPart(null); setIsPartModalOpen(true); }}
+                  onEditPart={(p) => { setEditingPart(p); setIsPartModalOpen(true); }}
+                  onDeletePart={handleDeletePart}
+                  onUpdateStock={handleUpdatePartStock}
                 />
               )}
 
-              {/* 5. Sales & GST Invoices */}
+              {/* 6. Ownership Transfer Management */}
+              {(activeTab === 'transfers' || activeTab === 'ownership-transfers') && (
+                <OwnershipTransfer />
+              )}
+
+              {/* 7. RTO Management */}
+              {(activeTab === 'rto' || activeTab === 'rto-management') && (
+                <RTOManagement />
+              )}
+
+              {/* 8. Vehicle Sales & Invoices */}
               {activeTab === 'sales' && (
                 <Sales 
                   activeTab={activeTab}
@@ -1203,59 +1179,34 @@ export default function App() {
                 />
               )}
 
-              {/* 6. Vehicle Inspection (PDI) */}
-              {(activeTab === 'pdi' || activeTab === 'vehicle-inspection') && (
-                <PDI 
-                  pdiList={pdiList}
-                  sales={sales}
-                  vehicles={vehicles}
-                  onAddPDI={handleAddPDI}
-                  onUpdatePDI={handleUpdatePDI}
+              {/* 9. Customers & Sellers Directory */}
+              {activeTab === 'customers' && (
+                <Customers 
+                  customers={customers}
+                  onAddCustomer={() => { setEditingCustomer(null); setIsCustomerModalOpen(true); }}
+                  onEditCustomer={(c) => { setEditingCustomer(c); setIsCustomerModalOpen(true); }}
+                  onDeleteCustomer={handleDeleteCustomer}
+                  onBookTestDrive={(data) => { setTestDriveInitialData(data); setIsTestDriveModalOpen(true); }}
+                  onViewHistory={(c) => { setSelectedCustomerForHistory(c); setIsCustomerHistoryOpen(true); }}
                 />
               )}
 
-              {/* 7. Vehicle Purchases & Inward */}
-              {(activeTab === 'purchases' || activeTab === 'tradeins' || activeTab === 'vehicle-purchase') && (
-                <Purchases 
-                  onSelectVehicleForSale={handleSelectVehicleForSale}
-                  onOpenInvoice={handleOpenInvoice}
-                />
-              )}
-
-              {/* Ownership Transfer Management */}
-              {(activeTab === 'transfers' || activeTab === 'ownership-transfers') && (
-                <OwnershipTransfer />
-              )}
-
-              {/* RTO Management */}
-              {(activeTab === 'rto' || activeTab === 'rto-management') && (
-                <RTOManagement />
-              )}
-
-              {/* 8. EMI Calculator */}
-              {activeTab === 'emi-calculator' && (
-                <Finance 
-                  initialData={financeInitialData}
-                  onApplyLoan={handleApplyLoanFromCalculator}
-                />
-              )}
-
-              {/* Step 3 Module 2: Institutional & Showroom Finance */}
+              {/* 10. Institutional & Showroom Finance */}
               {(activeTab === 'finance-accounts' || activeTab === 'finance-management') && (
                 <FinanceManagement />
               )}
 
-              {/* Step 3 Module 3: Refinance & Cash Loans */}
+              {/* 11. Refinance & Cash Loans */}
               {(activeTab === 'paper-finance' || activeTab === 'loans' || activeTab === 'loan-management' || activeTab === 'finance-apps') && (
                 <LoanManagement />
               )}
 
-              {/* Step 3 Module 4: Customer Ledger */}
+              {/* 12. Customer Ledger */}
               {(activeTab === 'customer-ledger' || activeTab === 'ledger') && (
                 <CustomerLedger />
               )}
 
-              {/* Step 3 Module 5: Centralized Payments & Cashbook */}
+              {/* Centralized Payments & Cashbook */}
               {(activeTab === 'collections' || activeTab === 'payments') && (
                 <Payments 
                   activeTab={activeTab}
@@ -1266,42 +1217,14 @@ export default function App() {
                 />
               )}
 
-              {/* Step 3 Module 1: Vehicle Repair Management & Job Cards */}
-              {(activeTab === 'service' || activeTab === 'repairs') && (
-                <RepairManagement />
-              )}
-
-              {/* 12. Service Appointments */}
-              {activeTab === 'appointments' && (
-                <Appointments 
-                  appointments={appointments}
-                  onAddAppointment={handleAddAppointment}
-                  onUpdateAppointment={handleUpdateAppointment}
-                  onConvertToService={handleConvertToService}
+              {/* 12 Business Reports */}
+              {activeTab === 'reports' && (
+                <BusinessReports 
+                  settings={settings}
                 />
               )}
 
-              {/* 13. Spare Parts */}
-              {activeTab === 'parts' && (
-                <Parts
-                  parts={parts}
-                  onAddPart={() => { setEditingPart(null); setIsPartModalOpen(true); }}
-                  onEditPart={(p) => { setEditingPart(p); setIsPartModalOpen(true); }}
-                  onDeletePart={handleDeletePart}
-                  onUpdateStock={handleUpdatePartStock}
-                />
-              )}
-
-              {/* 14. Vendors & Suppliers */}
-              {activeTab === 'vendors' && (
-                <Vendors 
-                  vendors={vendors}
-                  onAddVendor={handleAddVendor}
-                  onUpdateVendor={handleUpdateVendor}
-                />
-              )}
-
-              {/* 15. Staff Directory */}
+              {/* User Management / Staff Directory */}
               {activeTab === 'staff' && (
                 <Staff 
                   staff={staff}
@@ -1311,47 +1234,7 @@ export default function App() {
                 />
               )}
 
-              {/* 16. Staff Payroll */}
-              {activeTab === 'payroll' && (
-                <Payroll 
-                  payroll={payroll}
-                  staff={staff}
-                  settings={settings}
-                  onAddPayroll={handleAddPayroll}
-                  onUpdatePayroll={handleUpdatePayroll}
-                  onDeletePayroll={handleDeletePayroll}
-                  onGenerateBatch={handleGenerateBatchPayroll}
-                />
-              )}
-
-              {/* 17. Expenses */}
-              {activeTab === 'expenses' && (
-                <Expenses 
-                  expenses={expenses}
-                  onAddExpense={handleAddExpense}
-                  onUpdateExpense={handleUpdateExpense}
-                  onDeleteExpense={handleDeleteExpense}
-                  onNavigateToReports={() => setActiveTab('reports')}
-                />
-              )}
-
-              {/* 18. Reports & Ledger */}
-              {activeTab === 'reports' && (
-                <BusinessReports 
-                  settings={settings}
-                />
-              )}
-
-              {/* Document Management Vault */}
-              {activeTab === 'documents' && (
-                <Documents 
-                  customers={customers}
-                  vehicles={vehicles}
-                  sales={sales}
-                />
-              )}
-
-              {/* 19. Showroom Settings */}
+              {/* Showroom Settings */}
               {activeTab === 'settings' && (
                 <Settings 
                   settings={settings}
@@ -1433,13 +1316,6 @@ export default function App() {
         financeApps={financeApps}
       />
 
-      <LeadModal 
-        isOpen={isLeadModalOpen}
-        onClose={() => setIsLeadModalOpen(false)}
-        onSave={handleSaveLead}
-        lead={editingLead}
-      />
-
       <SaleModal 
         isOpen={isSaleModalOpen}
         onClose={() => setIsSaleModalOpen(false)}
@@ -1467,20 +1343,11 @@ export default function App() {
         staffMember={editingStaff}
       />
 
-
-
       <PartModal 
         isOpen={isPartModalOpen}
         onClose={() => setIsPartModalOpen(false)}
         onSave={handleSavePart}
         part={editingPart}
-      />
-
-      <ProcurementModal 
-        isOpen={isProcurementModalOpen}
-        onClose={() => setIsProcurementModalOpen(false)}
-        onSave={handleSaveProcurement}
-        order={editingProcurement}
       />
     </div>
   );

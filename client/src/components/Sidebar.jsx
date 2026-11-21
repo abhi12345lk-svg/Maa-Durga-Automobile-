@@ -24,7 +24,7 @@ const Sidebar = React.memo(function Sidebar({
     {
       group: 'OVERVIEW',
       items: [
-        { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard },
       ]
     },
     {
@@ -32,45 +32,33 @@ const Sidebar = React.memo(function Sidebar({
       items: [
         { id: 'purchases', label: 'Vehicle Purchases', icon: ShoppingBag, badge: counts.purchases },
         { id: 'inventory', label: 'Vehicle Fleet Stock', icon: Car, badge: counts.vehicles },
+        { id: 'repairs', label: 'Vehicle Repairs & Job Cards', icon: Wrench, badge: counts.services },
+        { id: 'parts', label: 'Auto Parts & Stock', icon: Package, badge: counts.parts },
         { id: 'transfers', label: 'Ownership Transfers', icon: ClipboardCheck, badge: counts.transfers },
         { id: 'rto', label: 'RTO Management', icon: CheckCircle2, badge: counts.rto },
-        { id: 'parts', label: 'Auto Parts & Stock', icon: Package, badge: counts.parts },
       ]
     },
     {
-      group: 'SALES & CRM',
+      group: 'SALES & CUSTOMERS',
       items: [
-        { id: 'customers', label: 'Customers & Sellers', icon: Users, badge: counts.customers },
-        { id: 'leads', label: 'Leads & Enquiries', icon: UserCheck, badge: counts.enquiries },
         { id: 'sales', label: 'Vehicle Sales & Deals', icon: Receipt, badge: counts.sales },
+        { id: 'customers', label: 'Customers & Sellers', icon: Users, badge: counts.customers },
       ]
     },
     {
-      group: 'FINANCE & ACCOUNTS',
+      group: 'FINANCE & LEDGER',
       items: [
-        { id: 'finance-accounts', label: 'Institutional Finance', icon: Landmark, badge: counts.finance },
+        { id: 'finance-accounts', label: 'Finance & Ledger', icon: Landmark, badge: counts.finance },
         { id: 'paper-finance', label: 'Refinance & Cash Loans', icon: Building, badge: counts.loans },
         { id: 'customer-ledger', label: 'Customer Ledger', icon: FileSpreadsheet },
         { id: 'collections', label: 'Cashbook & Payments', icon: CreditCard, badge: counts.payments },
-        { id: 'expenses', label: 'Showroom Expenses', icon: Banknote },
-        { id: 'emi-calculator', label: 'EMI Calculator', icon: Calculator },
       ]
     },
     {
-      group: 'WORKSHOP & SERVICE',
+      group: 'REPORTS & SYSTEM',
       items: [
-        { id: 'service', label: 'Repair & Job Cards', icon: Wrench, badge: counts.services },
-        { id: 'appointments', label: 'Service Appointments', icon: CalendarCheck, badge: counts.appointments },
-      ]
-    },
-    {
-      group: 'ADMINISTRATION',
-      items: [
-        { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
-        { id: 'documents', label: 'Document Vault', icon: FolderOpen },
-        { id: 'vendors', label: 'Vendors & Suppliers', icon: Building, badge: counts.vendors },
-        { id: 'staff', label: 'Staff & User Access', icon: UserCheck, badge: counts.staff },
-        { id: 'payroll', label: 'Staff Payroll', icon: FileSpreadsheet },
+        { id: 'reports', label: '12 Business Reports', icon: BarChart3 },
+        { id: 'staff', label: 'User Management & Roles', icon: UserCheck, badge: counts.staff },
         { id: 'settings', label: 'Showroom Settings', icon: Settings },
       ]
     }

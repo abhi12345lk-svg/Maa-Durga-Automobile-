@@ -3,15 +3,33 @@ import Modal from '../Modal';
 import { Clock, Receipt, Wrench, FileText, CalendarClock } from 'lucide-react';
 
 export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = [], services = [], testdrives = [], pdiList = [], financeApps = [] }) {
-  if (!vehicle) return null;
+  const vehicleSales = useMemo(() => {
+    if (!vehicle?.id) return [];
+    return sales.filter(s => s.vehicle_id === vehicle.id);
+  }, [sales, vehicle?.id]);
 
-  const vehicleSales = useMemo(() => sales.filter(s => s.vehicle_id === vehicle.id), [sales, vehicle.id]);
-  const vehicleServices = useMemo(() => services.filter(s => s.vehicle_id === vehicle.id), [services, vehicle.id]);
-  const vehicleTestDrives = useMemo(() => testdrives.filter(t => t.vehicle_id === vehicle.id), [testdrives, vehicle.id]);
-  const vehiclePDI = useMemo(() => pdiList.filter(p => p.vehicle_id === vehicle.id), [pdiList, vehicle.id]);
-  const vehicleFinance = useMemo(() => financeApps.filter(f => f.vehicle_id === vehicle.id), [financeApps, vehicle.id]);
+  const vehicleServices = useMemo(() => {
+    if (!vehicle?.id) return [];
+    return services.filter(s => s.vehicle_id === vehicle.id);
+  }, [services, vehicle?.id]);
+
+  const vehicleTestDrives = useMemo(() => {
+    if (!vehicle?.id) return [];
+    return testdrives.filter(t => t.vehicle_id === vehicle.id);
+  }, [testdrives, vehicle?.id]);
+
+  const vehiclePDI = useMemo(() => {
+    if (!vehicle?.id) return [];
+    return pdiList.filter(p => p.vehicle_id === vehicle.id);
+  }, [pdiList, vehicle?.id]);
+
+  const vehicleFinance = useMemo(() => {
+    if (!vehicle?.id) return [];
+    return financeApps.filter(f => f.vehicle_id === vehicle.id);
+  }, [financeApps, vehicle?.id]);
 
   const timeline = useMemo(() => {
+    if (!vehicle) return [];
     let events = [];
     
     events.push({
@@ -86,6 +104,8 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
 
     return events.sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [vehicle, vehicleSales, vehicleServices, vehicleTestDrives, vehiclePDI, vehicleFinance]);
+
+  if (!vehicle) return null;
 
   return (
     <Modal

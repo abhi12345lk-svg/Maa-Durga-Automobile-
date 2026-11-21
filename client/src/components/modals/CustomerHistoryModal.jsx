@@ -3,15 +3,33 @@ import Modal from '../Modal';
 import { Clock, Receipt, Wrench, FileText, CalendarClock, PhoneCall, MessagesSquare } from 'lucide-react';
 
 export default function CustomerHistoryModal({ isOpen, onClose, customer, sales = [], services = [], testdrives = [], enquiries = [], financeApps = [] }) {
-  if (!customer) return null;
+  const custSales = useMemo(() => {
+    if (!customer?.id) return [];
+    return sales.filter(s => s.customer_id === customer.id || s.customerId === customer.id);
+  }, [sales, customer?.id]);
 
-  const custSales = useMemo(() => sales.filter(s => s.customer_id === customer.id || s.customerId === customer.id), [sales, customer.id]);
-  const custServices = useMemo(() => services.filter(s => s.customer_id === customer.id || s.customerId === customer.id), [services, customer.id]);
-  const custTestDrives = useMemo(() => testdrives.filter(t => t.customerPhone === customer.phone || t.phone === customer.phone || t.customer_name === customer.name), [testdrives, customer.phone, customer.name]);
-  const custEnquiries = useMemo(() => enquiries.filter(e => e.phone === customer.phone || e.contact_number === customer.phone), [enquiries, customer.phone]);
-  const custFinance = useMemo(() => financeApps.filter(f => f.customer_id === customer.id || f.customerId === customer.id), [financeApps, customer.id]);
+  const custServices = useMemo(() => {
+    if (!customer?.id) return [];
+    return services.filter(s => s.customer_id === customer.id || s.customerId === customer.id);
+  }, [services, customer?.id]);
+
+  const custTestDrives = useMemo(() => {
+    if (!customer) return [];
+    return testdrives.filter(t => (customer.phone && (t.customerPhone === customer.phone || t.phone === customer.phone)) || (customer.name && t.customer_name === customer.name));
+  }, [testdrives, customer?.phone, customer?.name]);
+
+  const custEnquiries = useMemo(() => {
+    if (!customer?.phone) return [];
+    return enquiries.filter(e => e.phone === customer.phone || e.contact_number === customer.phone);
+  }, [enquiries, customer?.phone]);
+
+  const custFinance = useMemo(() => {
+    if (!customer?.id) return [];
+    return financeApps.filter(f => f.customer_id === customer.id || f.customerId === customer.id);
+  }, [financeApps, customer?.id]);
 
   const timeline = useMemo(() => {
+    if (!customer) return [];
     let events = [];
     
     events.push({
@@ -86,6 +104,8 @@ export default function CustomerHistoryModal({ isOpen, onClose, customer, sales 
 
     return events.sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [customer, custSales, custServices, custTestDrives, custEnquiries, custFinance]);
+
+  if (!customer) return null;
 
   return (
     <Modal
