@@ -2,7 +2,8 @@ import React from 'react';
 import {
   Car, ShoppingBag, CheckCircle2, TrendingUp, TrendingDown,
   Wrench, FileText, Landmark, Clock, AlertTriangle, Package,
-  ArrowUpRight, ArrowDownRight, Layers, Users, Plus, ShieldAlert
+  ArrowUpRight, ArrowDownRight, Layers, Users, Plus, ShieldAlert,
+  ChevronRight, Building2, CreditCard
 } from 'lucide-react';
 
 export default function Dashboard({
@@ -47,112 +48,173 @@ export default function Dashboard({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
+      {/* Dealership Executive Command Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Showroom Overview &amp; Portfolio Analytics</h1>
-            <span className="px-2.5 py-1 text-[0.75rem] font-semibold bg-[#f0efe9] text-[#44403c] rounded border border-[#d6d3d1]">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#7a7872] mb-1">
+            <span>Maa Durga Automobile</span>
+            <ChevronRight size={13} className="text-[#8a8882]" />
+            <span className="text-[#c81e1e]">Executive Command Center</span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[0.7rem] font-bold bg-[#f0efe9] text-[#15803d] border border-[#e0dfd8]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#15803d] animate-pulse"></span>
               Live Atlas Sync
             </span>
           </div>
-          <p className="text-[0.875rem] sm:text-[0.925rem] text-[#4b5563] font-medium mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#141413] tracking-tight">
+            Showroom Overview &amp; Portfolio Analytics
+          </h1>
+          <p className="text-[0.875rem] text-[#4b5563] font-medium mt-1">
             Real-time dealership intelligence, portfolio investment valuation, sales profit/loss, and RTO &amp; loan tracking.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+
+        {/* Quick Dealership Action Strip */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => onNavigate && onNavigate('purchases')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#141413] bg-white border border-[#e6e5e1] hover:bg-[#fbfbfa] rounded-lg transition-colors shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#141413] bg-white border border-[#e6e5e1] hover:bg-[#f6f6f4] rounded-md transition-all shadow-xs"
+            title="Inward Vehicle Purchase Agreement"
           >
-            <ShoppingBag size={14} /> Inward Vehicle
+            <ShoppingBag size={14} className="text-[#1d4ed8]" />
+            <span>+ Inward Vehicle</span>
+          </button>
+          <button
+            onClick={() => onNavigate && onNavigate('repairs')}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#141413] bg-white border border-[#e6e5e1] hover:bg-[#f6f6f4] rounded-md transition-all shadow-xs"
+            title="Create Workshop Job Card"
+          >
+            <Wrench size={14} className="text-[#c2410c]" />
+            <span>+ Workshop Job</span>
+          </button>
+          <button
+            onClick={() => onNavigate && onNavigate('collections')}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#141413] bg-white border border-[#e6e5e1] hover:bg-[#f6f6f4] rounded-md transition-all shadow-xs"
+            title="Record Cashbook Receipt / Payment"
+          >
+            <CreditCard size={14} className="text-[#15803d]" />
+            <span>+ Payment In/Out</span>
           </button>
           <button
             onClick={onOpenAddSale}
-            className="inline-flex items-center gap-1.5 bg-[#141413] hover:bg-[#2b2a27] text-white px-4 py-2 rounded-lg text-xs font-bold tracking-wide transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 bg-[#c81e1e] hover:bg-[#a61717] text-white px-3.5 py-2 rounded-md text-xs font-bold tracking-wide transition-all shadow-xs"
+            title="Execute Vehicle Customer Sale"
           >
-            <Plus size={14} /> Execute Sale Order
+            <Plus size={14} />
+            <span>Execute Sale Order</span>
           </button>
         </div>
       </div>
 
       {/* SECTION 1: VEHICLE FLEET & INVENTORY (4 KPIs) */}
       <div>
-        <div className="text-[0.85rem] font-bold text-[#374151] uppercase tracking-wider mb-2.5">
-          1. Fleet Stock &amp; Inventory Volume
+        <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#1d4ed8]"></span>
+            <h2 className="text-[0.82rem] font-bold text-[#374151] uppercase tracking-wider">
+              1. Fleet Stock &amp; Inventory Volume
+            </h2>
+          </div>
+          <button
+            onClick={() => onNavigate && onNavigate('inventory')}
+            className="text-xs font-bold text-[#1d4ed8] hover:underline"
+          >
+            View Fleet Register &rarr;
+          </button>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div 
             onClick={() => onNavigate && onNavigate('inventory')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#1d4ed8] transition-colors"
           >
             <div className="flex items-center justify-between">
               <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Vehicles</span>
-              <Car size={16} className="text-[#141413]" />
+              <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><Car size={16} /></span>
             </div>
-            <span className="text-2xl font-bold text-[#141413] mt-2 block">{totalVehicles}</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-2 block num-tabular">{totalVehicles}</span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Showroom registered fleet</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('purchases')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#1d4ed8] transition-colors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Purchased Vehicles</span>
-              <ShoppingBag size={16} className="text-[#2563eb]" />
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Purchased Inward</span>
+              <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><ShoppingBag size={16} /></span>
             </div>
-            <span className="text-2xl font-bold text-[#2563eb] mt-2 block">{purchasedVehicles}</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-2 block num-tabular">{purchasedVehicles}</span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Inward purchase agreements</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('inventory')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#15803d] transition-colors"
           >
             <div className="flex items-center justify-between">
               <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Available Stock</span>
-              <CheckCircle2 size={16} className="text-[#137333]" />
+              <span className="p-1.5 rounded-md bg-[#f0fdf4] text-[#15803d]"><CheckCircle2 size={16} /></span>
             </div>
-            <span className="text-2xl font-bold text-[#137333] mt-2 block">{availableVehicles}</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-2 block num-tabular">{availableVehicles}</span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Ready on showroom floor</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('sales')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#c81e1e] transition-colors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Sold Vehicles</span>
-              <ArrowUpRight size={16} className="text-[#c81e1e]" />
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Delivered &amp; Sold</span>
+              <span className="p-1.5 rounded-md bg-[#fef2f2] text-[#c81e1e]"><ArrowUpRight size={16} /></span>
             </div>
-            <span className="text-2xl font-bold text-[#c81e1e] mt-2 block">{soldVehicles}</span>
-            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Delivered &amp; closed deals</span>
+            <span className="text-2xl sm:text-3xl font-extrabold text-[#c81e1e] mt-2 block num-tabular">{soldVehicles}</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Delivered customer deals</span>
           </div>
         </div>
       </div>
 
       {/* SECTION 2: SALES, INVESTMENT & PROFIT/LOSS (4 KPIs) */}
       <div>
-        <div className="text-[0.85rem] font-bold text-[#374151] uppercase tracking-wider mb-2.5">
-          2. Financial Performance &amp; Landed Profit/Loss
+        <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#15803d]"></span>
+            <h2 className="text-[0.82rem] font-bold text-[#374151] uppercase tracking-wider">
+              2. Financial Performance &amp; Realized Margins
+            </h2>
+          </div>
+          <button
+            onClick={() => onNavigate && onNavigate('reports')}
+            className="text-xs font-bold text-[#15803d] hover:underline"
+          >
+            P&amp;L Statements &rarr;
+          </button>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Sales Revenue</span>
-            <span className="text-xl font-bold text-[#141413] mt-2 block">{fmtINR(totalSales)}</span>
+          <div className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Sales Revenue</span>
+              <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><TrendingUp size={16} /></span>
+            </div>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#1d4ed8] mt-2 block num-tabular">{fmtINR(totalSales)}</span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Executed customer deal value</span>
           </div>
 
-          <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Landed Investment</span>
-            <span className="text-xl font-bold text-[#141413] mt-2 block">{fmtINR(totalInvestment)}</span>
+          <div className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Landed Investment</span>
+              <span className="p-1.5 rounded-md bg-[#fef2f2] text-[#c81e1e]"><ShoppingBag size={16} /></span>
+            </div>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#c81e1e] mt-2 block num-tabular">{fmtINR(totalInvestment)}</span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Purchase, Spares, RTO &amp; Labour</span>
           </div>
 
-          <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Net Realized Profit / Loss</span>
-            <span className={`text-xl font-bold mt-2 block ${totalProfitLoss >= 0 ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
+          <div className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Net Realized Profit / Loss</span>
+              <span className={`p-1.5 rounded-md ${totalProfitLoss >= 0 ? 'bg-[#f0fdf4] text-[#15803d]' : 'bg-[#fef2f2] text-[#c81e1e]'}`}>
+                {totalProfitLoss >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+              </span>
+            </div>
+            <span className={`text-xl sm:text-2xl font-extrabold mt-2 block num-tabular ${totalProfitLoss >= 0 ? 'text-[#15803d]' : 'text-[#c81e1e]'}`}>
               {totalProfitLoss >= 0 ? `+${fmtINR(totalProfitLoss)}` : `-${fmtINR(Math.abs(totalProfitLoss))}`}
             </span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">
@@ -161,11 +223,14 @@ export default function Dashboard({
           </div>
 
           <div 
-            onClick={() => onNavigate && onNavigate('service')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            onClick={() => onNavigate && onNavigate('repairs')}
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#c2410c] transition-colors"
           >
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Repair Expenses</span>
-            <span className="text-xl font-bold text-[#b45309] mt-2 block">{fmtINR(totalRepairExpenses)}</span>
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Workshop Expenses</span>
+              <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><Wrench size={16} /></span>
+            </div>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#c2410c] mt-2 block num-tabular">{fmtINR(totalRepairExpenses)}</span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Workshop labour &amp; refurbishment</span>
           </div>
         </div>
@@ -173,81 +238,124 @@ export default function Dashboard({
 
       {/* SECTION 3: FINANCE, LOANS & DELINQUENCY (4 KPIs) */}
       <div>
-        <div className="text-[0.85rem] font-bold text-[#374151] uppercase tracking-wider mb-2.5">
-          3. Institutional Finance &amp; Loan Book
+        <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#7e22ce]"></span>
+            <h2 className="text-[0.82rem] font-bold text-[#374151] uppercase tracking-wider">
+              3. Institutional Finance &amp; Loan Book
+            </h2>
+          </div>
+          <button
+            onClick={() => onNavigate && onNavigate('finance-accounts')}
+            className="text-xs font-bold text-[#7e22ce] hover:underline"
+          >
+            View Finance Book &rarr;
+          </button>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div 
             onClick={() => onNavigate && onNavigate('finance-accounts')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#15803d] transition-colors"
           >
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">EMI Collections</span>
-            <span className="text-lg font-bold text-[#137333] mt-2 block">{fmtINR(emiCollections)}</span>
-            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Realized EMI payments</span>
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">EMI Collections</span>
+              <span className="p-1.5 rounded-md bg-[#f0fdf4] text-[#15803d]"><ArrowDownRight size={16} /></span>
+            </div>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#15803d] mt-2 block num-tabular">{fmtINR(emiCollections)}</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Realized EMI collections</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('finance-accounts')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#c81e1e] transition-colors"
           >
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">EMI Outstanding</span>
-            <span className="text-lg font-bold text-[#c81e1e] mt-2 block">{fmtINR(emiOutstanding)}</span>
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">EMI Outstanding</span>
+              <span className="p-1.5 rounded-md bg-[#fef2f2] text-[#c81e1e]"><Clock size={16} /></span>
+            </div>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#c81e1e] mt-2 block num-tabular">{fmtINR(emiOutstanding)}</span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Uncollected principal &amp; interest</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('finance-accounts')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#c2410c] transition-colors"
           >
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Overdue Accounts</span>
-            <span className="text-lg font-bold text-[#b45309] mt-2 block">{overdueAccounts}</span>
-            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Delinquent accounts</span>
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Overdue Delinquency</span>
+              <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><AlertTriangle size={16} /></span>
+            </div>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#c2410c] mt-2 block num-tabular">{overdueAccounts}</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Accounts requiring collection notice</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('paper-finance')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#1d4ed8] transition-colors"
           >
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Active / Closed Loans</span>
-            <div className="text-lg font-bold text-[#141413] mt-2">
-              <span className="text-[#2563eb]">{activeLoans} Active</span>
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Refinance &amp; Cash Loans</span>
+              <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><Landmark size={16} /></span>
+            </div>
+            <div className="text-xl sm:text-2xl font-extrabold text-[#141413] mt-2 num-tabular">
+              <span className="text-[#1d4ed8]">{activeLoans} Active</span>
               <span className="text-[#64748b] text-xs font-semibold"> / {closedLoans} Closed</span>
             </div>
-            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Refinance &amp; Cash Loans</span>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Collateralized Cash Loan Portfolio</span>
           </div>
         </div>
       </div>
 
       {/* SECTION 4: TRANSFERS, RTO & INVENTORY ALERTS (4 KPIs) */}
       <div>
-        <div className="text-[0.85rem] font-bold text-[#374151] uppercase tracking-wider mb-2.5">
-          4. Operational Compliance &amp; Spare Stock Alerts
+        <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#c2410c]"></span>
+            <h2 className="text-[0.82rem] font-bold text-[#374151] uppercase tracking-wider">
+              4. Operational Compliance &amp; Spare Stock Alerts
+            </h2>
+          </div>
+          <button
+            onClick={() => onNavigate && onNavigate('transfers')}
+            className="text-xs font-bold text-[#c2410c] hover:underline"
+          >
+            RTO Dashboard &rarr;
+          </button>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div 
             onClick={() => onNavigate && onNavigate('transfers')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#c2410c] transition-colors"
           >
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Pending Transfers</span>
-            <span className="text-lg font-bold text-[#141413] mt-2 block">{pendingOwnershipTransfers}</span>
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Pending Transfers</span>
+              <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><FileText size={16} /></span>
+            </div>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#c2410c] mt-2 block num-tabular">{pendingOwnershipTransfers}</span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Form 29/30 RTO files</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('rto')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#1d4ed8] transition-colors"
           >
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Pending RTO Work</span>
-            <span className="text-lg font-bold text-[#141413] mt-2 block">{pendingRtoWork}</span>
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Pending RTO Work</span>
+              <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><Clock size={16} /></span>
+            </div>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#1d4ed8] mt-2 block num-tabular">{pendingRtoWork}</span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Tax, PUC, NOC, Challans</span>
           </div>
 
           <div 
             onClick={() => onNavigate && onNavigate('parts')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#c81e1e] transition-colors"
           >
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Low Stock Spares</span>
-            <span className={`text-lg font-bold mt-2 block ${lowStockItems > 0 ? 'text-[#c81e1e]' : 'text-[#137333]'}`}>
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Low Stock Spares</span>
+              <span className={`p-1.5 rounded-md ${lowStockItems > 0 ? 'bg-[#fef2f2] text-[#c81e1e]' : 'bg-[#f0fdf4] text-[#15803d]'}`}><Package size={16} /></span>
+            </div>
+            <span className={`text-xl sm:text-2xl font-extrabold mt-2 block num-tabular ${lowStockItems > 0 ? 'text-[#c81e1e]' : 'text-[#15803d]'}`}>
               {lowStockItems} SKUs
             </span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Below reorder threshold</span>
@@ -255,10 +363,13 @@ export default function Dashboard({
 
           <div 
             onClick={() => onNavigate && onNavigate('collections')}
-            className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#141413] transition-colors"
+            className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#15803d] transition-colors"
           >
-            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Cashbook Liquidity</span>
-            <span className="text-lg font-bold text-[#137333] mt-2 block">
+            <div className="flex items-center justify-between">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Cashbook Liquidity</span>
+              <span className="p-1.5 rounded-md bg-[#f0fdf4] text-[#15803d]"><CreditCard size={16} /></span>
+            </div>
+            <span className="text-xl sm:text-2xl font-extrabold text-[#15803d] mt-2 block num-tabular">
               {fmtINR(d.cashbook?.netPosition || 0)}
             </span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Net liquid funds in hand</span>
@@ -267,7 +378,7 @@ export default function Dashboard({
       </div>
 
       {/* Recent Sales Orders Feed */}
-      <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs p-5">
+      <div className="bg-white rounded-lg border border-[#e6e5e1] shadow-xs p-5">
         <div className="flex items-center justify-between border-b border-[#e6e5e1] pb-3 mb-4">
           <div>
             <h3 className="text-base font-bold text-[#141413]">Recent Vehicle Sales Deals</h3>
@@ -275,7 +386,7 @@ export default function Dashboard({
           </div>
           <button
             onClick={() => onNavigate && onNavigate('sales')}
-            className="text-xs font-bold text-[#2563eb] hover:underline"
+            className="text-xs font-bold text-[#1d4ed8] hover:underline"
           >
             View All Deals &rarr;
           </button>
@@ -290,43 +401,48 @@ export default function Dashboard({
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[#e6e5e1] text-[#374151] font-bold text-[0.75rem] uppercase">
-                  <th className="py-2.5 px-3">Invoice #</th>
-                  <th className="py-2.5 px-3">Vehicle &amp; Reg</th>
-                  <th className="py-2.5 px-3">Customer</th>
-                  <th className="py-2.5 px-3 text-right">Selling Price</th>
-                  <th className="py-2.5 px-3 text-right">Landed Profit</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
+                  <th className="py-3 px-3.5">Invoice #</th>
+                  <th className="py-3 px-3.5">Vehicle &amp; Reg Plate</th>
+                  <th className="py-3 px-3.5">Customer / Contact</th>
+                  <th className="py-3 px-3.5 text-right">Selling Price</th>
+                  <th className="py-3 px-3.5 text-right">Landed Profit</th>
+                  <th className="py-3 px-3.5 text-right">Official Document</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f0efe9]">
                 {recentSales.map(s => {
                   const sp = Number(s.sellingPrice || s.totalAmount || 0);
                   const prof = Number(s.netProfit !== undefined ? s.netProfit : (s.profit || 0));
+                  const regNo = s.registrationNumber || s.registrationNo || 'UNREGISTERED';
                   return (
-                    <tr key={s._id || s.id} className="hover:bg-[#fbfbfa]">
-                      <td className="py-2.5 px-3 font-mono font-semibold text-[#141413]">
+                    <tr key={s._id || s.id} className="hover:bg-[#fbfbfa] transition-colors">
+                      <td className="py-3 px-3.5 font-mono font-bold text-[#141413]">
                         {s.invoiceNo || s.saleId}
                       </td>
-                      <td className="py-2.5 px-3">
-                        <div className="font-semibold text-[#141413]">{s.vehicleName}</div>
-                        <div className="text-[0.75rem] font-mono font-medium text-[#4b5563]">{s.registrationNumber || s.registrationNo}</div>
+                      <td className="py-3 px-3.5">
+                        <div className="font-bold text-[#141413]">{s.vehicleName}</div>
+                        <div className="mt-1">
+                          <span className="vehicle-plate-badge text-[0.72rem]">
+                            {regNo}
+                          </span>
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3">
-                        <div className="font-semibold text-[#141413]">{s.customerName}</div>
-                        <div className="text-[0.75rem] text-[#4b5563] font-medium">{s.customerPhone}</div>
+                      <td className="py-3 px-3.5">
+                        <div className="font-bold text-[#141413]">{s.customerName}</div>
+                        <div className="text-[0.75rem] text-[#4b5563] font-medium">{s.customerPhone || 'N/A'}</div>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-[#141413]">
+                      <td className="py-3 px-3.5 text-right font-extrabold text-[#141413] num-tabular">
                         {fmtINR(sp)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-[#137333]">
+                      <td className="py-3 px-3.5 text-right font-extrabold text-[#15803d] num-tabular">
                         +{fmtINR(prof)}
                       </td>
-                      <td className="py-2.5 px-3 text-right">
+                      <td className="py-3 px-3.5 text-right">
                         <button
                           onClick={() => onViewInvoice && onViewInvoice(s)}
-                          className="px-2.5 py-1 text-xs font-semibold bg-[#f0efe9] hover:bg-[#e6e5e1] text-[#141413] rounded-md transition-colors"
+                          className="px-3 py-1.5 text-xs font-bold bg-[#f0efe9] hover:bg-[#e6e5e1] text-[#141413] rounded-md transition-colors"
                         >
-                          Invoice
+                          View Invoice
                         </button>
                       </td>
                     </tr>

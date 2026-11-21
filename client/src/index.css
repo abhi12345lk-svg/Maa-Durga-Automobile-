@@ -2253,6 +2253,28 @@ table td > div:nth-child(2) {
   color: #f8fafc !important;
 }
 
+/* Card titles, section headings, and table headers */
+.dark .text-\[\#374151\],
+.dark .text-\[\#1f2937\],
+.dark .text-\[\#111827\],
+[data-theme='dark'] .text-\[\#374151\],
+[data-theme='dark'] .text-\[\#1f2937\],
+[data-theme='dark'] .text-\[\#111827\] {
+  color: #e2e8f0 !important;
+}
+
+/* Subtitles, secondary descriptions, and meta labels */
+.dark .text-\[\#4b5563\],
+.dark .text-\[\#55534e\],
+.dark .text-\[\#44403c\],
+.dark .text-\[\#52514d\],
+[data-theme='dark'] .text-\[\#4b5563\],
+[data-theme='dark'] .text-\[\#55534e\],
+[data-theme='dark'] .text-\[\#44403c\],
+[data-theme='dark'] .text-\[\#52514d\] {
+  color: #94a3b8 !important;
+}
+
 .dark .text-\[\#7a7872\],
 .dark .text-\[\#75736d\],
 .dark .text-\[\#8a8882\],
@@ -2264,15 +2286,131 @@ table td > div:nth-child(2) {
 
 .dark .bg-\[\#f6f6f4\],
 .dark .bg-\[\#f8fafc\],
+.dark .bg-\[\#f0efe9\],
+.dark .bg-\[\#f5f4ef\],
+.dark .bg-\[\#efeee9\],
+.dark .bg-\[\#f2f1ed\],
+.dark .bg-\[\#fbfbfa\],
 [data-theme='dark'] .bg-\[\#f6f6f4\],
-[data-theme='dark'] .bg-\[\#f8fafc\] {
-  background-color: #0f172a !important;
+[data-theme='dark'] .bg-\[\#f8fafc\],
+[data-theme='dark'] .bg-\[\#f0efe9\],
+[data-theme='dark'] .bg-\[\#f5f4ef\],
+[data-theme='dark'] .bg-\[\#efeee9\],
+[data-theme='dark'] .bg-\[\#f2f1ed\],
+[data-theme='dark'] .bg-\[\#fbfbfa\] {
+  background-color: #1a2538 !important;
+  border-color: #334155 !important;
 }
 
 .dark .border-\[\#e6e5e1\],
 .dark .border-\[\#e5e4de\],
+.dark .border-\[\#d6d3d1\],
+.dark .border-\[\#e0dfd8\],
+.dark .border-slate-200,
 [data-theme='dark'] .border-\[\#e6e5e1\],
-[data-theme='dark'] .border-\[\#e5e4de\] {
+[data-theme='dark'] .border-\[\#e5e4de\],
+[data-theme='dark'] .border-\[\#d6d3d1\],
+[data-theme='dark'] .border-\[\#e0dfd8\],
+[data-theme='dark'] .border-slate-200 {
   border-color: #334155 !important;
+}
+
+/* Badge backgrounds in dark mode - high-contrast translucent tones */
+.dark .bg-emerald-50,
+.dark .bg-\[\#f0fdf4\],
+[data-theme='dark'] .bg-emerald-50,
+[data-theme='dark'] .bg-\[\#f0fdf4\] {
+  background-color: rgba(6, 78, 59, 0.4) !important;
+}
+.dark .bg-amber-50,
+.dark .bg-\[\#fff7ed\],
+[data-theme='dark'] .bg-amber-50,
+[data-theme='dark'] .bg-\[\#fff7ed\] {
+  background-color: rgba(120, 53, 15, 0.4) !important;
+}
+.dark .bg-blue-50,
+.dark .bg-\[\#eff6ff\],
+[data-theme='dark'] .bg-blue-50,
+[data-theme='dark'] .bg-\[\#eff6ff\] {
+  background-color: rgba(30, 58, 138, 0.4) !important;
+}
+.dark .bg-red-50,
+.dark .bg-\[\#fef2f2\],
+[data-theme='dark'] .bg-red-50,
+[data-theme='dark'] .bg-\[\#fef2f2\] {
+  background-color: rgba(127, 29, 29, 0.4) !important;
+}
+.dark .bg-purple-50,
+.dark .bg-\[\#faf5ff\],
+[data-theme='dark'] .bg-purple-50,
+[data-theme='dark'] .bg-\[\#faf5ff\] {
+  background-color: rgba(88, 28, 135, 0.4) !important;
+}
+
+/* Vivid semantic colors for metrics in dark mode */
+.dark .text-\[\#15803d\],
+.dark .text-\[\#137333\],
+.dark .text-emerald-700,
+[data-theme='dark'] .text-\[\#15803d\],
+[data-theme='dark'] .text-\[\#137333\],
+[data-theme='dark'] .text-emerald-700 {
+  color: #34d399 !important;
+}
+
+.dark .text-\[\#c81e1e\],
+.dark .text-red-600,
+[data-theme='dark'] .text-\[\#c81e1e\],
+[data-theme='dark'] .text-red-600 {
+  color: #f87171 !important;
+}
+
+.dark .text-\[\#1d4ed8\],
+.dark .text-\[\#2563eb\],
+.dark .text-blue-700,
+[data-theme='dark'] .text-\[\#1d4ed8\],
+[data-theme='dark'] .text-\[\#2563eb\],
+[data-theme='dark'] .text-blue-700 {
+  color: #60a5fa !important;
+}
+
+.dark .text-\[\#c2410c\],
+.dark .text-amber-700,
+.dark .text-\[\#b45309\],
+[data-theme='dark'] .text-\[\#c2410c\],
+[data-theme='dark'] .text-amber-700,
+[data-theme='dark'] .text-\[\#b45309\] {
+  color: #fb923c !important;
+}
+
+.dark .text-\[\#7e22ce\],
+.dark .text-purple-700,
+[data-theme='dark'] .text-\[\#7e22ce\],
+[data-theme='dark'] .text-purple-700 {
+  color: #c084fc !important;
+}
+
+/* Professional Commercial Automobile ERP Components */
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.vehicle-plate-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: monospace;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+.dark .vehicle-plate-badge,
+[data-theme='dark'] .vehicle-plate-badge {
+  background-color: #1e293b;
+  color: #f8fafc;
+  border-color: #475569;
 }
 
