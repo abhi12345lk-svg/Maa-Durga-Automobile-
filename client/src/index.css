@@ -2766,3 +2766,109 @@ label.text-\[0\.75rem\],
   border-color: #475569;
 }
 
+/* ========================================================
+   BULLETPROOF SETTINGS & FORM PANEL THEMING
+   Guarantees 100% accurate Light & Dark Theme across all panels
+   ======================================================== */
+.settings-card,
+.panel-card {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.dark .settings-card,
+[data-theme='dark'] .settings-card,
+.dark .panel-card,
+[data-theme='dark'] .panel-card {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.settings-card-header {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.dark .settings-card-header,
+[data-theme='dark'] .settings-card-header {
+  border-bottom: 1px solid #334155 !important;
+}
+
+.settings-inner-box {
+  background-color: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.dark .settings-inner-box,
+[data-theme='dark'] .settings-inner-box {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+}
+
+.settings-input {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  transition: all 0.15s ease-in-out;
+}
+
+.settings-input:focus {
+  border-color: #c81e1e !important;
+  box-shadow: 0 0 0 3px rgba(200, 30, 30, 0.15) !important;
+  background-color: #ffffff !important;
+}
+
+.dark .settings-input,
+[data-theme='dark'] .settings-input {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+.dark .settings-input:focus,
+[data-theme='dark'] .settings-input:focus {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25) !important;
+  background-color: #0f172a !important;
+}
+
+.settings-label {
+  display: block;
+  color: #1e293b !important;
+  font-weight: 700 !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.dark .settings-label,
+[data-theme='dark'] .settings-label {
+  color: #f1f5f9 !important;
+}
+
+.settings-subtext {
+  color: #64748b !important;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.dark .settings-subtext,
+[data-theme='dark'] .settings-subtext {
+  color: #94a3b8 !important;
+}
+
+.settings-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+
