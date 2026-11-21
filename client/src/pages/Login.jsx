@@ -421,22 +421,22 @@ export default function Login({ onLogin }) {
             <div className="mda-ledger-row">
               <span className="mda-ledger-idx">01</span>
               <div>
-                <div className="mda-ledger-title">Vehicle Inventory &amp; Sales</div>
-                <div className="mda-ledger-desc">Stock intake, chassis registry, quotations, and delivery tracking.</div>
+                <div className="mda-ledger-title">Vehicle Purchases &amp; Inventory</div>
+                <div className="mda-ledger-desc">Purchase landed cost, chassis registry, stock tracking, and sales margin.</div>
               </div>
             </div>
             <div className="mda-ledger-row">
               <span className="mda-ledger-idx">02</span>
               <div>
-                <div className="mda-ledger-title">GST Billing &amp; Paper Finance</div>
-                <div className="mda-ledger-desc">Chhattisgarh tax invoices, payment receipts, EMI accounts, and ledgers.</div>
+                <div className="mda-ledger-title">Finance, Loans &amp; Central Ledger</div>
+                <div className="mda-ledger-desc">Institutional/Showroom finance, EMI schedules, receipts, and cashbook journal.</div>
               </div>
             </div>
             <div className="mda-ledger-row">
               <span className="mda-ledger-idx">03</span>
               <div>
-                <div className="mda-ledger-title">Workshop &amp; Spare Parts</div>
-                <div className="mda-ledger-desc">Service job cards, bay scheduling, OEM spares inventory, and payroll.</div>
+                <div className="mda-ledger-title">Repairs, Spares &amp; RTO Desk</div>
+                <div className="mda-ledger-desc">Job cards, auto parts stock deduction, ownership transfers, and RTO compliances.</div>
               </div>
             </div>
           </div>

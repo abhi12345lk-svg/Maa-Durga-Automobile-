@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import Modal from '../Modal';
-import { Clock, Receipt, Wrench, FileText, CalendarClock, PhoneCall, MessagesSquare } from 'lucide-react';
+import { Clock, Receipt, Wrench, FileText } from 'lucide-react';
 
-export default function CustomerHistoryModal({ isOpen, onClose, customer, sales = [], services = [], testdrives = [], enquiries = [], financeApps = [] }) {
+export default function CustomerHistoryModal({ isOpen, onClose, customer, sales = [], services = [], financeApps = [] }) {
   const custSales = useMemo(() => {
     if (!customer?.id) return [];
     return sales.filter(s => s.customer_id === customer.id || s.customerId === customer.id);
@@ -12,16 +12,6 @@ export default function CustomerHistoryModal({ isOpen, onClose, customer, sales 
     if (!customer?.id) return [];
     return services.filter(s => s.customer_id === customer.id || s.customerId === customer.id);
   }, [services, customer?.id]);
-
-  const custTestDrives = useMemo(() => {
-    if (!customer) return [];
-    return testdrives.filter(t => (customer.phone && (t.customerPhone === customer.phone || t.phone === customer.phone)) || (customer.name && t.customer_name === customer.name));
-  }, [testdrives, customer?.phone, customer?.name]);
-
-  const custEnquiries = useMemo(() => {
-    if (!customer?.phone) return [];
-    return enquiries.filter(e => e.phone === customer.phone || e.contact_number === customer.phone);
-  }, [enquiries, customer?.phone]);
 
   const custFinance = useMemo(() => {
     if (!customer?.id) return [];
@@ -40,30 +30,6 @@ export default function CustomerHistoryModal({ isOpen, onClose, customer, sales 
       color: '#64748b',
       title: 'Customer Registered',
       desc: `Registered as ${customer.type || 'Standard'}`
-    });
-
-    custEnquiries.forEach(enq => {
-      events.push({
-        id: `enq-${enq.id}`,
-        date: enq.date || enq.created_at,
-        type: 'Enquiry',
-        icon: PhoneCall,
-        color: '#3b82f6',
-        title: `Sales Enquiry`,
-        desc: `Vehicle Interest: ${enq.vehicleInterest || enq.vehicle_interest}`
-      });
-    });
-
-    custTestDrives.forEach(td => {
-      events.push({
-        id: `td-${td.id}`,
-        date: td.date || td.created_at,
-        type: 'Test Drive',
-        icon: CalendarClock,
-        color: '#d97706',
-        title: `Test Drive Booking`,
-        desc: `Vehicle: ${td.vehicleName || td.vehicle_name} - Status: ${td.status}`
-      });
     });
 
     custFinance.forEach(fin => {
@@ -103,7 +69,7 @@ export default function CustomerHistoryModal({ isOpen, onClose, customer, sales 
     });
 
     return events.sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [customer, custSales, custServices, custTestDrives, custEnquiries, custFinance]);
+  }, [customer, custSales, custServices, custFinance]);
 
   if (!customer) return null;
 

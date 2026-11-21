@@ -12,22 +12,12 @@ const VehicleSale       = require('../models/VehicleSale');
 const VehiclePurchase   = require('../models/VehiclePurchase');
 const FinanceAccount    = require('../models/FinanceAccount');
 const Part              = require('../models/Part');
-const Lead              = require('../models/Lead');
 const Payment           = require('../models/Payment');
 const ServiceBill       = require('../models/ServiceBill');
 const JobCard           = require('../models/JobCard');
-const VehicleInspection = require('../models/VehicleInspection');
 const PaperFinance      = require('../models/PaperFinance');
 const Expense           = require('../models/Expense');
-const Vendor            = require('../models/Vendor');
-const Appointment       = require('../models/Appointment');
-const Procurement       = require('../models/Procurement');
-const Payroll           = require('../models/Payroll');
-const Warranty          = require('../models/Warranty');
-const TestDrive         = require('../models/TestDrive');
-const Quotation         = require('../models/Quotation');
 const VehicleDocument   = require('../models/VehicleDocument');
-const Feedback          = require('../models/Feedback');
 const Staff             = require('../models/Staff');
 const AppSetting        = require('../models/AppSetting');
 
@@ -434,86 +424,12 @@ router.delete('/tradeins/:id', requireAuth, async (req, res) => {
 });
 
 // ==========================================
-// 5. ENQUIRIES & LEADS (CRM Pipeline)
+// 5. ENQUIRIES & LEADS (Legacy Removed - Safe Stubs)
 // ==========================================
-const formatLead = (l) => {
-  if (!l) return null;
-  const o = l.toObject ? l.toObject() : { ...l };
-  o.id = o.leadId || String(o._id);
-  o.name = o.customerName || o.name || 'Prospect';
-  o.phone = o.phone || o.customerPhone || '';
-  return o;
-};
-
-const handleGetLeads = async (req, res) => {
-  try {
-    const leads = await Lead.find().sort({ createdAt: -1 });
-    res.json(leads.map(formatLead));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-const handleCreateLead = async (req, res) => {
-  try {
-    const leadId = req.body.leadId || `ENQ-${Date.now()}`;
-    const lead = new Lead({
-      ...req.body,
-      leadId,
-      customerName: req.body.customerName || req.body.name,
-      customerPhone: req.body.customerPhone || req.body.phone
-    });
-    await lead.save();
-    res.json(formatLead(lead));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-router.get('/enquiries', requireAuth, handleGetLeads);
-router.post('/enquiries', requireAuth, handleCreateLead);
-router.get('/leads', requireAuth, handleGetLeads);
-router.post('/leads', requireAuth, handleCreateLead);
-
-router.put('/enquiries/:id', requireAuth, async (req, res) => {
-  try {
-    const lead = await Lead.findOne(buildIdQuery(req.params.id, 'leadId'));
-    if (!lead) return res.status(404).json({ error: 'Lead not found' });
-    Object.assign(lead, req.body);
-    await lead.save();
-    res.json(formatLead(lead));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-router.put('/leads/:id', requireAuth, async (req, res) => {
-  try {
-    const lead = await Lead.findOne(buildIdQuery(req.params.id, 'leadId'));
-    if (!lead) return res.status(404).json({ error: 'Lead not found' });
-    Object.assign(lead, req.body);
-    await lead.save();
-    res.json(formatLead(lead));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/enquiries/:id', requireAuth, async (req, res) => {
-  try {
-    await Lead.findOneAndDelete(buildIdQuery(req.params.id, 'leadId'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-router.delete('/leads/:id', requireAuth, async (req, res) => {
-  try {
-    await Lead.findOneAndDelete(buildIdQuery(req.params.id, 'leadId'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get(['/enquiries', '/leads'], requireAuth, (req, res) => res.json([]));
+router.post(['/enquiries', '/leads'], requireAuth, (req, res) => res.json({ success: true, message: 'Leads module removed' }));
+router.put(['/enquiries/:id', '/leads/:id'], requireAuth, (req, res) => res.json({ success: true }));
+router.delete(['/enquiries/:id', '/leads/:id'], requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
 // 6. SALES & INVOICES (Orders & Billing)
@@ -867,100 +783,12 @@ router.delete('/parts/:id', requireAuth, async (req, res) => {
 });
 
 // ==========================================
-// 9. PRE-DELIVERY INSPECTION (PDI & Quality Audit)
+// 9. PRE-DELIVERY INSPECTION (Legacy Removed - Safe Stubs)
 // ==========================================
-const formatPDI = (d) => {
-  if (!d) return null;
-  const o = d.toObject ? d.toObject() : { ...d };
-  o.id = o.inspectionNo || String(o._id);
-  o.pdiNo = o.inspectionNo || o.id;
-  o.vehicleName = o.vehicleName || 'Inspected Vehicle';
-  o.customerName = o.customerName || 'Showroom Stock';
-  o.overallStatus = o.overallStatus || (o.status === 'Passed' ? 'READY_FOR_SALE' : 'UNDER_REPAIR');
-  return o;
-};
-
-const handleGetPDI = async (req, res) => {
-  try {
-    const data = await VehicleInspection.find().sort({ createdAt: -1 });
-    res.json(data.map(formatPDI));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-const handleCreatePDI = async (req, res) => {
-  try {
-    const inspectionNo = req.body.inspectionNo || req.body.pdiNo || `PDI-${Date.now()}`;
-    const pdi = new VehicleInspection({
-      ...req.body,
-      inspectionNo
-    });
-    await pdi.save();
-
-    // Auto-update linked vehicle status in fleet
-    if (req.body.vehicleId) {
-      const newStatus = req.body.overallStatus === 'READY_FOR_SALE'
-        ? 'Available'
-        : req.body.overallStatus === 'UNDER_REPAIR'
-          ? 'Under Repair'
-          : 'Available';
-      await Vehicle.findOneAndUpdate(
-        buildIdQuery(req.body.vehicleId, 'vehicleId'),
-        { status: newStatus }
-      );
-    }
-
-    res.json(formatPDI(pdi));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-router.get('/pdi', requireAuth, handleGetPDI);
-router.post('/pdi', requireAuth, handleCreatePDI);
-router.get('/vehicle-inspections', requireAuth, handleGetPDI);
-router.post('/vehicle-inspections', requireAuth, handleCreatePDI);
-
-router.put('/pdi/:id', requireAuth, async (req, res) => {
-  try {
-    const pdi = await VehicleInspection.findOne(buildIdQuery(req.params.id, 'inspectionNo'));
-    if (!pdi) return res.status(404).json({ error: 'PDI record not found' });
-    Object.assign(pdi, req.body);
-    await pdi.save();
-    res.json(formatPDI(pdi));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-router.put('/vehicle-inspections/:id', requireAuth, async (req, res) => {
-  try {
-    const pdi = await VehicleInspection.findOne(buildIdQuery(req.params.id, 'inspectionNo'));
-    if (!pdi) return res.status(404).json({ error: 'Inspection not found' });
-    Object.assign(pdi, req.body);
-    await pdi.save();
-    res.json(formatPDI(pdi));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/pdi/:id', requireAuth, async (req, res) => {
-  try {
-    await VehicleInspection.findOneAndDelete(buildIdQuery(req.params.id, 'inspectionNo'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-router.delete('/vehicle-inspections/:id', requireAuth, async (req, res) => {
-  try {
-    await VehicleInspection.findOneAndDelete(buildIdQuery(req.params.id, 'inspectionNo'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get(['/pdi', '/vehicle-inspections'], requireAuth, (req, res) => res.json([]));
+router.post(['/pdi', '/vehicle-inspections'], requireAuth, (req, res) => res.json({ success: true, message: 'PDI module removed' }));
+router.put(['/pdi/:id', '/vehicle-inspections/:id'], requireAuth, (req, res) => res.json({ success: true }));
+router.delete(['/pdi/:id', '/vehicle-inspections/:id'], requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
 // 10. WORKSHOP SERVICES & JOB CARDS
@@ -1281,158 +1109,28 @@ router.delete('/expenses/:id', requireAuth, async (req, res) => {
 });
 
 // ==========================================
-// 14. SUPPLIERS & VENDORS (Real DB CRUD)
+// 14. SUPPLIERS & VENDORS (Legacy Removed - Safe Stubs)
 // ==========================================
-const formatVendor = (v) => {
-  if (!v) return null;
-  const o = v.toObject ? v.toObject() : { ...v };
-  o.id = o.vendorId || String(o._id);
-  return o;
-};
-
-router.get('/vendors', requireAuth, async (req, res) => {
-  try {
-    const vendors = await Vendor.find().sort({ createdAt: -1 });
-    res.json(vendors.map(formatVendor));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.post('/vendors', requireAuth, async (req, res) => {
-  try {
-    const vendorId = req.body.vendorId || `VND-${Date.now()}`;
-    const vendor = new Vendor({ ...req.body, vendorId });
-    await vendor.save();
-    res.json(formatVendor(vendor));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.put('/vendors/:id', requireAuth, async (req, res) => {
-  try {
-    const vendor = await Vendor.findOne(buildIdQuery(req.params.id, 'vendorId'));
-    if (!vendor) return res.status(404).json({ error: 'Vendor not found' });
-    Object.assign(vendor, req.body);
-    await vendor.save();
-    res.json(formatVendor(vendor));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/vendors/:id', requireAuth, async (req, res) => {
-  try {
-    await Vendor.findOneAndDelete(buildIdQuery(req.params.id, 'vendorId'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get('/vendors', requireAuth, (req, res) => res.json([]));
+router.post('/vendors', requireAuth, (req, res) => res.json({ success: true }));
+router.put('/vendors/:id', requireAuth, (req, res) => res.json({ success: true }));
+router.delete('/vendors/:id', requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
-// 15. SERVICE APPOINTMENTS (Real DB CRUD)
+// 15. SERVICE APPOINTMENTS (Legacy Removed - Safe Stubs)
 // ==========================================
-const formatAppointment = (a) => {
-  if (!a) return null;
-  const o = a.toObject ? a.toObject() : { ...a };
-  o.id = o.appointmentId || String(o._id);
-  return o;
-};
-
-router.get('/appointments', requireAuth, async (req, res) => {
-  try {
-    const appointments = await Appointment.find().sort({ createdAt: -1 });
-    res.json(appointments.map(formatAppointment));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.post('/appointments', requireAuth, async (req, res) => {
-  try {
-    const appointmentId = req.body.appointmentId || `APT-${Date.now()}`;
-    const appointment = new Appointment({ ...req.body, appointmentId });
-    await appointment.save();
-    res.json(formatAppointment(appointment));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.put('/appointments/:id', requireAuth, async (req, res) => {
-  try {
-    const appointment = await Appointment.findOne(buildIdQuery(req.params.id, 'appointmentId'));
-    if (!appointment) return res.status(404).json({ error: 'Appointment not found' });
-    Object.assign(appointment, req.body);
-    await appointment.save();
-    res.json(formatAppointment(appointment));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/appointments/:id', requireAuth, async (req, res) => {
-  try {
-    await Appointment.findOneAndDelete(buildIdQuery(req.params.id, 'appointmentId'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get('/appointments', requireAuth, (req, res) => res.json([]));
+router.post('/appointments', requireAuth, (req, res) => res.json({ success: true }));
+router.put('/appointments/:id', requireAuth, (req, res) => res.json({ success: true }));
+router.delete('/appointments/:id', requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
-// 16. PROCUREMENT & FACTORY ORDERS (Real DB CRUD)
+// 16. PROCUREMENT & FACTORY ORDERS (Legacy Removed - Safe Stubs)
 // ==========================================
-const formatProcurement = (p) => {
-  if (!p) return null;
-  const o = p.toObject ? p.toObject() : { ...p };
-  o.id = o.poNumber || String(o._id);
-  o.purchaseCost = Number(o.purchaseCost || 0);
-  return o;
-};
-
-router.get('/procurement', requireAuth, async (req, res) => {
-  try {
-    const orders = await Procurement.find().sort({ createdAt: -1 });
-    res.json(orders.map(formatProcurement));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.post('/procurement', requireAuth, async (req, res) => {
-  try {
-    const poNumber = req.body.poNumber || `PO-${Date.now()}`;
-    const order = new Procurement({ ...req.body, poNumber });
-    await order.save();
-    res.json(formatProcurement(order));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.put('/procurement/:id', requireAuth, async (req, res) => {
-  try {
-    const order = await Procurement.findOne(buildIdQuery(req.params.id, 'poNumber'));
-    if (!order) return res.status(404).json({ error: 'Order not found' });
-    Object.assign(order, req.body);
-    await order.save();
-    res.json(formatProcurement(order));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/procurement/:id', requireAuth, async (req, res) => {
-  try {
-    await Procurement.findOneAndDelete(buildIdQuery(req.params.id, 'poNumber'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get('/procurement', requireAuth, (req, res) => res.json([]));
+router.post('/procurement', requireAuth, (req, res) => res.json({ success: true }));
+router.put('/procurement/:id', requireAuth, (req, res) => res.json({ success: true }));
+router.delete('/procurement/:id', requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
 // 17. STAFF & USERS (Real DB CRUD)
@@ -1486,265 +1184,36 @@ router.delete('/staff/:id', requireAuth, async (req, res) => {
 });
 
 // ==========================================
-// 18. PAYROLL LEDGER (Real DB CRUD + Batch)
+// 18. PAYROLL LEDGER (Legacy Removed - Safe Stubs)
 // ==========================================
-const formatPayroll = (p) => {
-  if (!p) return null;
-  const o = p.toObject ? p.toObject() : { ...p };
-  o.id = o.payrollId || String(o._id);
-  return o;
-};
-
-router.get('/payroll', requireAuth, async (req, res) => {
-  try {
-    const records = await Payroll.find().sort({ createdAt: -1 });
-    res.json(records.map(formatPayroll));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.post('/payroll', requireAuth, async (req, res) => {
-  try {
-    const payrollId = req.body.payrollId || `PAY-${Date.now()}`;
-    const record = new Payroll({ ...req.body, payrollId });
-    await record.save();
-    res.json(formatPayroll(record));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-const handleBatchPayroll = async (req, res) => {
-  try {
-    const { period = '2026-10' } = req.body;
-    const allStaff = await Staff.find({ status: 'Active' });
-    const created = [];
-    for (const member of allStaff) {
-      const existing = await Payroll.findOne({ staff_id: member.staffId, payroll_period: period });
-      if (!existing) {
-        const item = new Payroll({
-          payrollId: `PAY-${period}-${member.staffId}`,
-          staff_id: member.staffId,
-          staff_name: member.name,
-          payroll_period: period,
-          base_salary: member.salary || 45000,
-          sales_incentive: (member.salesClosed || 0) * 2000,
-          allowances: 3500,
-          deductions: 2250,
-          status: 'Paid',
-          payment_mode: 'Direct Bank Transfer'
-        });
-        await item.save();
-        created.push(formatPayroll(item));
-      }
-    }
-    res.json({ success: true, count: created.length, records: created });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-router.post('/payroll/batch', requireAuth, handleBatchPayroll);
-router.post('/payroll/generate-batch', requireAuth, handleBatchPayroll);
-
-router.put('/payroll/:id', requireAuth, async (req, res) => {
-  try {
-    const record = await Payroll.findOne(buildIdQuery(req.params.id, 'payrollId'));
-    if (!record) return res.status(404).json({ error: 'Payroll record not found' });
-    Object.assign(record, req.body);
-    await record.save();
-    res.json(formatPayroll(record));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/payroll/:id', requireAuth, async (req, res) => {
-  try {
-    await Payroll.findOneAndDelete(buildIdQuery(req.params.id, 'payrollId'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get('/payroll', requireAuth, (req, res) => res.json([]));
+router.post(['/payroll', '/payroll/batch', '/payroll/generate-batch'], requireAuth, (req, res) => res.json({ success: true, count: 0, records: [] }));
+router.put('/payroll/:id', requireAuth, (req, res) => res.json({ success: true }));
+router.delete('/payroll/:id', requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
-// 19. WARRANTIES (Real DB CRUD)
+// 19. WARRANTIES (Legacy Removed - Safe Stubs)
 // ==========================================
-const formatWarranty = (w) => {
-  if (!w) return null;
-  const o = w.toObject ? w.toObject() : { ...w };
-  o.id = o.warrantyId || String(o._id);
-  return o;
-};
-
-router.get('/warranties', requireAuth, async (req, res) => {
-  try {
-    const warranties = await Warranty.find().sort({ createdAt: -1 });
-    res.json(warranties.map(formatWarranty));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.post('/warranties', requireAuth, async (req, res) => {
-  try {
-    const warrantyId = req.body.warrantyId || `WAR-${Date.now()}`;
-    const warranty = new Warranty({ ...req.body, warrantyId });
-    await warranty.save();
-    res.json(formatWarranty(warranty));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.put('/warranties/:id', requireAuth, async (req, res) => {
-  try {
-    const warranty = await Warranty.findOne(buildIdQuery(req.params.id, 'warrantyId', 'policyNo'));
-    if (!warranty) return res.status(404).json({ error: 'Warranty not found' });
-    Object.assign(warranty, req.body);
-    await warranty.save();
-    res.json(formatWarranty(warranty));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/warranties/:id', requireAuth, async (req, res) => {
-  try {
-    await Warranty.findOneAndDelete(buildIdQuery(req.params.id, 'warrantyId', 'policyNo'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get('/warranties', requireAuth, (req, res) => res.json([]));
+router.post('/warranties', requireAuth, (req, res) => res.json({ success: true }));
+router.put('/warranties/:id', requireAuth, (req, res) => res.json({ success: true }));
+router.delete('/warranties/:id', requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
-// 20. TEST DRIVES (Real DB CRUD)
+// 20. TEST DRIVES (Legacy Removed - Safe Stubs)
 // ==========================================
-const formatTestDrive = (td) => {
-  if (!td) return null;
-  const o = td.toObject ? td.toObject() : { ...td };
-  o.id = o.testDriveId || String(o._id);
-  return o;
-};
-
-router.get('/testdrives', requireAuth, async (req, res) => {
-  try {
-    const drives = await TestDrive.find().sort({ createdAt: -1 });
-    res.json(drives.map(formatTestDrive));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.post('/testdrives', requireAuth, async (req, res) => {
-  try {
-    const testDriveId = req.body.testDriveId || `TD-${Date.now()}`;
-    const drive = new TestDrive({ ...req.body, testDriveId });
-    await drive.save();
-    res.json(formatTestDrive(drive));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.put('/testdrives/:id', requireAuth, async (req, res) => {
-  try {
-    const drive = await TestDrive.findOne(buildIdQuery(req.params.id, 'testDriveId'));
-    if (!drive) return res.status(404).json({ error: 'Test drive not found' });
-    Object.assign(drive, req.body);
-    await drive.save();
-    res.json(formatTestDrive(drive));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/testdrives/:id', requireAuth, async (req, res) => {
-  try {
-    await TestDrive.findOneAndDelete(buildIdQuery(req.params.id, 'testDriveId'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get(['/testdrives', '/test-drives'], requireAuth, (req, res) => res.json([]));
+router.post(['/testdrives', '/test-drives'], requireAuth, (req, res) => res.json({ success: true }));
+router.put(['/testdrives/:id', '/test-drives/:id'], requireAuth, (req, res) => res.json({ success: true }));
+router.delete(['/testdrives/:id', '/test-drives/:id'], requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
-// 21. QUOTATIONS & ESTIMATES (Real DB CRUD)
+// 21. QUOTATIONS & ESTIMATES (Legacy Removed - Safe Stubs)
 // ==========================================
-const formatQuotation = (q) => {
-  if (!q) return null;
-  const o = q.toObject ? q.toObject() : { ...q };
-  o.id = o.quotationNo || String(o._id);
-  return o;
-};
-
-const handleGetQuotations = async (req, res) => {
-  try {
-    const quotes = await Quotation.find().sort({ createdAt: -1 });
-    res.json(quotes.map(formatQuotation));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-const handleCreateQuotation = async (req, res) => {
-  try {
-    const quotationNo = req.body.quotationNo || `QUO-${Date.now()}`;
-    const quote = new Quotation({ ...req.body, quotationNo });
-    await quote.save();
-    res.json(formatQuotation(quote));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-router.get('/quotations', requireAuth, handleGetQuotations);
-router.post('/quotations', requireAuth, handleCreateQuotation);
-router.get('/estimates', requireAuth, handleGetQuotations);
-router.post('/estimates', requireAuth, handleCreateQuotation);
-
-router.put('/quotations/:id', requireAuth, async (req, res) => {
-  try {
-    const quote = await Quotation.findOne(buildIdQuery(req.params.id, 'quotationNo'));
-    if (!quote) return res.status(404).json({ error: 'Quotation not found' });
-    Object.assign(quote, req.body);
-    await quote.save();
-    res.json(formatQuotation(quote));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-router.put('/estimates/:id', requireAuth, async (req, res) => {
-  try {
-    const quote = await Quotation.findOne(buildIdQuery(req.params.id, 'quotationNo'));
-    if (!quote) return res.status(404).json({ error: 'Estimate not found' });
-    Object.assign(quote, req.body);
-    await quote.save();
-    res.json(formatQuotation(quote));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/quotations/:id', requireAuth, async (req, res) => {
-  try {
-    await Quotation.findOneAndDelete(buildIdQuery(req.params.id, 'quotationNo'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-router.delete('/estimates/:id', requireAuth, async (req, res) => {
-  try {
-    await Quotation.findOneAndDelete(buildIdQuery(req.params.id, 'quotationNo'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get(['/quotations', '/estimates'], requireAuth, (req, res) => res.json([]));
+router.post(['/quotations', '/estimates'], requireAuth, (req, res) => res.json({ success: true }));
+router.put(['/quotations/:id', '/estimates/:id'], requireAuth, (req, res) => res.json({ success: true }));
+router.delete(['/quotations/:id', '/estimates/:id'], requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
 // 22. VEHICLE DOCUMENTS & ATTACHMENTS (Real DB CRUD)
@@ -1846,33 +1315,10 @@ router.delete('/documents/:id', requireAuth, async (req, res) => {
 });
 
 // ==========================================
-// 23. CUSTOMER FEEDBACK (Real DB CRUD)
+// 23. CUSTOMER FEEDBACK (Legacy Removed - Safe Stubs)
 // ==========================================
-router.get('/feedback', requireAuth, async (req, res) => {
-  try {
-    const feedback = await Feedback.find().sort({ createdAt: -1 });
-    res.json(feedback.map(f => {
-      const o = f.toObject ? f.toObject() : { ...f };
-      o.id = o.feedbackId || String(o._id);
-      return o;
-    }));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.post('/feedback', requireAuth, async (req, res) => {
-  try {
-    const feedbackId = req.body.feedbackId || `FB-${Date.now()}`;
-    const fb = new Feedback({ ...req.body, feedbackId });
-    await fb.save();
-    const o = fb.toObject();
-    o.id = o.feedbackId || String(o._id);
-    res.json(o);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.get('/feedback', requireAuth, (req, res) => res.json([]));
+router.post('/feedback', requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
 // 24. MASTERS & DEALERSHIP SETTINGS
@@ -1909,11 +1355,10 @@ router.post('/settings', requireAuth, async (req, res) => {
 // ==========================================
 router.get('/dashboard', requireAuth, async (req, res) => {
   try {
-    const [vehicles, sales, customers, leads, jobs, serviceBills, parts, accounts, payments] = await Promise.all([
+    const [vehicles, sales, customers, jobs, serviceBills, parts, accounts, payments] = await Promise.all([
       Vehicle.find(),
       VehicleSale.find().sort({ createdAt: -1 }),
       Customer.find(),
-      Lead.find().sort({ createdAt: -1 }),
       JobCard.find().sort({ createdAt: -1 }),
       ServiceBill.find(),
       Part.find(),
@@ -1980,7 +1425,6 @@ router.get('/dashboard', requireAuth, async (req, res) => {
       financeOutstanding: financeOutstanding,
       pendingPayments: pendingPayments,
       activeCustomersCount: customers.length,
-      totalLeads: leads.length,
       activeJobs: jobs.filter(j => j.status !== 'Completed').length
     };
 
@@ -1993,10 +1437,8 @@ router.get('/dashboard', requireAuth, async (req, res) => {
       vehiclesInStock: availableStock,
       totalSold: soldStock,
       activeCustomers: customers.length,
-      totalLeads: leads.length,
       activeJobs: jobs.filter(j => j.status !== 'Completed').length,
-      recentSales: sales.slice(0, 6).map(formatSale),
-      recentLeads: leads.slice(0, 6).map(formatLead)
+      recentSales: sales.slice(0, 6).map(formatSale)
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2115,25 +1557,9 @@ router.post('/dealership-settings', requireAuth, async (req, res) => {
   }
 });
 
-// Test-drive aliases
-router.get('/test-drives', requireAuth, async (req, res) => {
-  try {
-    const drives = await TestDrive.find().sort({ createdAt: -1 });
-    res.json(drives.map(formatTestDrive));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-router.post('/test-drives', requireAuth, async (req, res) => {
-  try {
-    const testDriveId = req.body.testDriveId || `TD-${Date.now()}`;
-    const drive = new TestDrive({ ...req.body, testDriveId });
-    await drive.save();
-    res.json(formatTestDrive(drive));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+// Test-drive aliases (Legacy Removed - Safe Stubs)
+router.get('/test-drives', requireAuth, (req, res) => res.json([]));
+router.post('/test-drives', requireAuth, (req, res) => res.json({ success: true }));
 
 // Invoices & Receipts
 router.get('/invoices', requireAuth, async (req, res) => {

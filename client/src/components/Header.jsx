@@ -13,7 +13,6 @@ const Header = React.memo(function Header({
   onNavigate,
   vehicles = [],
   customers = [],
-  quotations = [],
   sales = [],
   onOpenMobileMenu
 }) {

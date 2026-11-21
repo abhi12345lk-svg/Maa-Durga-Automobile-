@@ -36,7 +36,6 @@ export default function Inventory({
   onEditVehicle, 
   onDeleteVehicle,
   onSellVehicle,
-  onBookTestDrive,
   onViewHistory,
   onRefreshData
 }) {
@@ -526,13 +525,6 @@ export default function Inventory({
                     </div>
 
                     <div style={{ display: 'flex', gap: '6px' }}>
-                      <button 
-                        onClick={() => onBookTestDrive(vehicle)} 
-                        className="btn btn-secondary btn-sm"
-                      >
-                        <CalendarClock size={13} />
-                        <span>Drive</span>
-                      </button>
                       {stage !== 'SOLD' && (
                         <button 
                           onClick={() => onSellVehicle(vehicle)} 

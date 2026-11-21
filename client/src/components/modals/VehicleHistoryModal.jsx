@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import Modal from '../Modal';
-import { Clock, Receipt, Wrench, FileText, CalendarClock } from 'lucide-react';
+import { Clock, Receipt, Wrench, FileText } from 'lucide-react';
 
-export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = [], services = [], testdrives = [], pdiList = [], financeApps = [] }) {
+export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = [], services = [], financeApps = [] }) {
   const vehicleSales = useMemo(() => {
     if (!vehicle?.id) return [];
     return sales.filter(s => s.vehicle_id === vehicle.id);
@@ -12,16 +12,6 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
     if (!vehicle?.id) return [];
     return services.filter(s => s.vehicle_id === vehicle.id);
   }, [services, vehicle?.id]);
-
-  const vehicleTestDrives = useMemo(() => {
-    if (!vehicle?.id) return [];
-    return testdrives.filter(t => t.vehicle_id === vehicle.id);
-  }, [testdrives, vehicle?.id]);
-
-  const vehiclePDI = useMemo(() => {
-    if (!vehicle?.id) return [];
-    return pdiList.filter(p => p.vehicle_id === vehicle.id);
-  }, [pdiList, vehicle?.id]);
 
   const vehicleFinance = useMemo(() => {
     if (!vehicle?.id) return [];
@@ -40,30 +30,6 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
       color: '#64748b',
       title: 'Vehicle Added to Inventory',
       desc: `Registered as ${vehicle.lifecycle_stage || 'Available'}`
-    });
-
-    vehicleTestDrives.forEach(td => {
-      events.push({
-        id: `td-${td.id}`,
-        date: td.date || td.created_at,
-        type: 'Test Drive',
-        icon: CalendarClock,
-        color: '#d97706',
-        title: `Test Drive by ${td.customerName || td.customer_name}`,
-        desc: `Status: ${td.status}`
-      });
-    });
-
-    vehiclePDI.forEach(pdi => {
-      events.push({
-        id: `pdi-${pdi.id}`,
-        date: pdi.inspection_date || pdi.created_at,
-        type: 'Inspection',
-        icon: FileText,
-        color: '#2563eb',
-        title: `PDI Inspection - ${pdi.overall_status}`,
-        desc: `Inspector: ${pdi.inspector_name}`
-      });
     });
 
     vehicleServices.forEach(srv => {
@@ -103,7 +69,7 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
     });
 
     return events.sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [vehicle, vehicleSales, vehicleServices, vehicleTestDrives, vehiclePDI, vehicleFinance]);
+  }, [vehicle, vehicleSales, vehicleServices, vehicleFinance]);
 
   if (!vehicle) return null;
 
@@ -148,16 +114,16 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
             <h4 style={{ fontSize: '0.9rem', marginBottom: '12px', color: '#0f172a' }}>Activity Summary</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.8rem', color: '#475569' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Test Drives:</span>
-                <strong style={{ color: '#0f172a' }}>{vehicleTestDrives.length}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Inspections:</span>
-                <strong style={{ color: '#0f172a' }}>{vehiclePDI.length}</strong>
+                <span>Sales Status:</span>
+                <strong style={{ color: vehicleSales.length > 0 ? '#16a34a' : '#2563eb' }}>{vehicleSales.length > 0 ? 'Sold' : 'In Stock'}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Service Visits:</span>
                 <strong style={{ color: '#0f172a' }}>{vehicleServices.length}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Finance Records:</span>
+                <strong style={{ color: '#0f172a' }}>{vehicleFinance.length}</strong>
               </div>
             </div>
           </div>

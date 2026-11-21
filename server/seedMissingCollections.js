@@ -5,7 +5,6 @@ const path = require('path');
 
 const Part = require('./models/Part');
 const JobCard = require('./models/JobCard');
-const Payroll = require('./models/Payroll');
 const ServiceBill = require('./models/ServiceBill');
 const FinanceAccount = require('./models/FinanceAccount');
 const PaperFinance = require('./models/PaperFinance');
@@ -75,28 +74,6 @@ async function seedMissing() {
         totalPartsCost: j.parts_total_cost || 0,
         totalBill: j.total_service_cost || (j.labor_charges || 2500),
         status: j.status || 'In Progress'
-      });
-    }
-  }
-
-  // 3. Payroll
-  const payCount = await Payroll.countDocuments();
-  if (payCount === 0 && data.payroll && data.payroll.length > 0) {
-    console.log(`Seeding ${data.payroll.length} Payroll Records...`);
-    for (const py of data.payroll) {
-      await Payroll.create({
-        payrollId: py.id || `PAY-${Date.now()}`,
-        staff_id: py.staff_id || 'STF-101',
-        staff_name: py.staff_name || 'Staff Member',
-        payroll_period: py.month || py.payroll_period || '2026-10',
-        base_salary: py.base_salary || 50000,
-        sales_incentive: py.incentive || py.sales_incentive || 0,
-        allowances: py.bonus || py.allowances || 0,
-        deductions: py.deductions || 0,
-        net_salary: py.net_pay || py.net_salary || 50000,
-        payment_mode: py.payment_method || 'Direct Bank Transfer',
-        status: py.status || 'Paid',
-        payment_date: py.payment_date || '2026-10-01'
       });
     }
   }
