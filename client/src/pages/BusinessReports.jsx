@@ -110,12 +110,12 @@ export default function BusinessReports({ settings = {} }) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-semibold text-[#141413] tracking-tight">Business Reports &amp; Financial Audits</h1>
-            <span className="px-2 py-0.5 text-[0.7rem] font-medium bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Business Reports &amp; Financial Audits</h1>
+            <span className="px-2 py-0.5 text-[0.75rem] font-bold bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
               Module 4
             </span>
           </div>
-          <p className="text-xs text-[#7a7872] mt-1">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Complete suite of 12 automobile ERP transaction reports, profit &amp; loss audits, Excel exports, and printable statements.
           </p>
         </div>
@@ -164,12 +164,25 @@ export default function BusinessReports({ settings = {} }) {
         {Object.entries(summary).map(([key, val], idx) => {
           const isCurrency = typeof val === 'number' && (key.toLowerCase().includes('cost') || key.toLowerCase().includes('revenue') || key.toLowerCase().includes('profit') || key.toLowerCase().includes('collected') || key.toLowerCase().includes('valuation') || key.toLowerCase().includes('total') || key.toLowerCase().includes('disbursed') || key.toLowerCase().includes('outstanding'));
           const formattedKey = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+          const isProfit = key.toLowerCase().includes('profit');
+          const isOutflow = key.toLowerCase().includes('cost') || key.toLowerCase().includes('outstanding') || key.toLowerCase().includes('loss');
+          const isValuation = key.toLowerCase().includes('valuation') || key.toLowerCase().includes('disbursed');
+
+          let colorClass = 'text-[#1d4ed8]';
+          if (isProfit) {
+            colorClass = Number(val) >= 0 ? 'text-[#15803d]' : 'text-[#c81e1e]';
+          } else if (isOutflow) {
+            colorClass = 'text-[#c81e1e]';
+          } else if (isValuation) {
+            colorClass = 'text-[#7e22ce]';
+          }
+
           return (
             <div key={idx} className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-              <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">
                 {formattedKey}
               </span>
-              <span className={`text-lg font-bold mt-1 block ${key.toLowerCase().includes('profit') ? (Number(val) >= 0 ? 'text-[#137333]' : 'text-[#c81e1e]') : 'text-[#141413]'}`}>
+              <span className={`text-2xl sm:text-3xl font-extrabold mt-1 block ${colorClass}`}>
                 {isCurrency ? `₹${Number(val).toLocaleString('en-IN')}` : (typeof val === 'number' ? val.toLocaleString('en-IN') : String(val))}
               </span>
             </div>

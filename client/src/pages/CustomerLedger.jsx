@@ -175,12 +175,12 @@ export default function CustomerLedger() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-semibold text-[#141413] tracking-tight">Customer Ledger & Running Accounts</h1>
-            <span className="px-2 py-0.5 text-[0.7rem] font-medium bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Customer Ledger & Running Accounts</h1>
+            <span className="px-2 py-0.5 text-[0.75rem] font-bold bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
               Module 4
             </span>
           </div>
-          <p className="text-xs text-[#7a7872] mt-1">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Real-time double-entry debit/credit ledger, vehicle-wise accounting statements, and running receivables.
           </p>
         </div>
@@ -210,45 +210,45 @@ export default function CustomerLedger() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Total Debited (Dr)</span>
-            <div className="w-6 h-6 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
-              <ArrowUpRight size={13} />
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Debited (Dr)</span>
+            <div className="w-7 h-7 rounded-full bg-[#fef2f2] text-[#c81e1e] flex items-center justify-center font-bold">
+              <ArrowUpRight size={14} />
             </div>
           </div>
-          <span className="text-lg font-bold text-[#141413] mt-2 block">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#c81e1e] mt-2 block">
             ₹{(viewMode === 'CUSTOMER_STATEMENT' && customerStatement ? customerStatement.summary.totalDebits : summary.totalDebits || 0).toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Total Invoiced / Receivable Charges</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Total Invoiced / Receivable Charges</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Total Credited (Cr)</span>
-            <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <ArrowDownRight size={13} />
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Credited (Cr)</span>
+            <div className="w-7 h-7 rounded-full bg-[#f0fdf4] text-[#15803d] flex items-center justify-center font-bold">
+              <ArrowDownRight size={14} />
             </div>
           </div>
-          <span className="text-lg font-bold text-[#141413] mt-2 block">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-2 block">
             ₹{(viewMode === 'CUSTOMER_STATEMENT' && customerStatement ? customerStatement.summary.totalCredits : summary.totalCredits || 0).toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Total Payments Received</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Total Payments Received</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Net Position / Balance</span>
-            <span className="text-[0.65rem] px-2 py-0.5 rounded font-bold bg-[#f5f4ef] text-[#141413]">
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Net Position / Balance</span>
+            <span className="text-[0.75rem] px-2 py-0.5 rounded font-bold bg-[#f5f4ef] text-[#141413]">
               {(viewMode === 'CUSTOMER_STATEMENT' && customerStatement ? customerStatement.summary.netClosingBalance : summary.netReceivable || 0) >= 0 ? 'Dr (Receivable)' : 'Cr (Advance)'}
             </span>
           </div>
-          <span className={`text-lg font-bold mt-2 block ${
+          <span className={`text-2xl sm:text-3xl font-extrabold mt-2 block ${
             (viewMode === 'CUSTOMER_STATEMENT' && customerStatement ? customerStatement.summary.netClosingBalance : summary.netReceivable || 0) > 0 
               ? 'text-[#c81e1e]' 
-              : 'text-[#137333]'
+              : 'text-[#15803d]'
           }`}>
             ₹{Math.abs(viewMode === 'CUSTOMER_STATEMENT' && customerStatement ? customerStatement.summary.netClosingBalance : summary.netReceivable || 0).toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">
             {viewMode === 'CUSTOMER_STATEMENT' && customerStatement 
               ? customerStatement.summary.status 
               : 'Dealership Net Customer Receivables'}

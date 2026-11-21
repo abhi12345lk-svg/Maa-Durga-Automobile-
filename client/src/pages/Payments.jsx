@@ -223,12 +223,12 @@ export default function Payments({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-semibold text-[#141413] tracking-tight">Payments & Cashbook Management</h1>
-            <span className="px-2 py-0.5 text-[0.7rem] font-medium bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Payments & Cashbook Management</h1>
+            <span className="px-2 py-0.5 text-[0.75rem] font-bold bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
               Module 5
             </span>
           </div>
-          <p className="text-xs text-[#7a7872] mt-1">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Centralized money receipts, expense disbursement vouchers, cashbook register, and daily showroom reconciliation.
           </p>
         </div>
@@ -252,15 +252,15 @@ export default function Payments({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Total Inflow (Receipts)</span>
-            <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <ArrowDownRight size={13} />
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Inflow (Receipts)</span>
+            <div className="w-7 h-7 rounded-full bg-[#f0fdf4] text-[#15803d] flex items-center justify-center font-bold">
+              <ArrowDownRight size={14} />
             </div>
           </div>
-          <span className="text-lg font-bold text-[#137333] mt-2 block">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-2 block">
             ₹{(cashbookSummary.totalMoneyIn || 0).toLocaleString('en-IN')}
           </span>
-          <div className="flex items-center gap-2 text-[0.65rem] text-[#7a7872] mt-1">
+          <div className="flex items-center gap-2 text-[0.78rem] font-semibold text-[#4b5563] mt-1">
             <span>Cash: ₹{(cashbookSummary.breakdownIn?.cash || 0).toLocaleString('en-IN')}</span>
             <span>·</span>
             <span>Bank: ₹{(cashbookSummary.breakdownIn?.bank || 0).toLocaleString('en-IN')}</span>
@@ -269,43 +269,43 @@ export default function Payments({
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Total Outflow (Expenses)</span>
-            <div className="w-6 h-6 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
-              <ArrowUpRight size={13} />
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Outflow (Expenses)</span>
+            <div className="w-7 h-7 rounded-full bg-[#fef2f2] text-[#c81e1e] flex items-center justify-center font-bold">
+              <ArrowUpRight size={14} />
             </div>
           </div>
-          <span className="text-lg font-bold text-[#c81e1e] mt-2 block">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#c81e1e] mt-2 block">
             ₹{(cashbookSummary.totalMoneyOut || 0).toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Disbursements & Overheads</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Disbursements & Overheads</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Net Cashbook Balance</span>
-            <div className="w-6 h-6 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
-              <DollarSign size={13} />
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Net Cashbook Balance</span>
+            <div className="w-7 h-7 rounded-full bg-[#eff6ff] text-[#1d4ed8] flex items-center justify-center font-bold">
+              <DollarSign size={14} />
             </div>
           </div>
-          <span className={`text-lg font-bold mt-2 block ${
-            (cashbookSummary.netCashbookBalance || 0) >= 0 ? 'text-[#141413]' : 'text-red-600'
+          <span className={`text-2xl sm:text-3xl font-extrabold mt-2 block ${
+            (cashbookSummary.netCashbookBalance || 0) >= 0 ? 'text-[#1d4ed8]' : 'text-[#c81e1e]'
           }`}>
             ₹{(cashbookSummary.netCashbookBalance || 0).toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Net Dealership Liquidity</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Net Dealership Liquidity</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider">Uncollected Invoices</span>
-            <div className="w-6 h-6 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Clock size={13} />
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Uncollected Invoices</span>
+            <div className="w-7 h-7 rounded-full bg-[#fff7ed] text-[#c2410c] flex items-center justify-center font-bold">
+              <Clock size={14} />
             </div>
           </div>
-          <span className="text-lg font-bold text-[#b45309] mt-2 block">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#c2410c] mt-2 block">
             ₹{totalPendingReceivable.toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">{pendingInvoices.length} Pending Vehicle Deals</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">{pendingInvoices.length} Pending Vehicle Deals</span>
         </div>
       </div>
 

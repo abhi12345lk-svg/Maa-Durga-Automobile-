@@ -156,17 +156,17 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#262523]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6e5e1]">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8a8882]">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#8a8882]">
             <span>Vehicle Operations</span>
             <ChevronRight size={12} />
             <span className="text-[#c81e1e]">Procurement Desk</span>
           </div>
-          <h1 className="text-2xl font-semibold text-[#141413] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight mt-1">
             Vehicle Purchase Management
           </h1>
-          <p className="text-xs text-[#75736d] mt-0.5">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Record inward vehicle acquisition from sellers, track repair costs, calculate total landed capital, and manage RTO handover documents.
           </p>
         </div>
@@ -203,7 +203,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
             });
             setIsModalOpen(true);
           }}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-semibold rounded-md shadow-sm transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
         >
           <Plus size={15} />
           <span>+ Inward Vehicle Purchase</span>
@@ -212,35 +212,35 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Total Purchases Inward</span>
-            <span className="p-1.5 rounded-md bg-[#f6f6f4] text-[#141413]"><Car size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Purchases Inward</span>
+            <span className="p-1.5 rounded-md bg-blue-50 text-[#1d4ed8]"><Car size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">{totalPurchases}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Acquired from direct sellers</div>
+          <div className="text-2xl font-extrabold text-[#1d4ed8] mt-2">{totalPurchases}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Acquired from direct sellers</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Total Landed Capital</span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Landed Capital</span>
             <span className="p-1.5 rounded-md bg-red-50 text-[#c81e1e]"><ShoppingBag size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">
+          <div className="text-2xl font-extrabold text-[#c81e1e] mt-2">
             ₹{totalCapitalSpent.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Purchase price + repair investment</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Purchase price + repair investment</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Refurbishment & Spares</span>
-            <span className="p-1.5 rounded-md bg-amber-50 text-amber-700"><Wrench size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Refurbishment & Spares</span>
+            <span className="p-1.5 rounded-md bg-amber-50 text-[#c2410c]"><Wrench size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">
+          <div className="text-2xl font-extrabold text-[#c2410c] mt-2">
             ₹{totalRepairsInvested.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Total invested in maintenance</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Total invested in maintenance</div>
         </div>
       </div>
 

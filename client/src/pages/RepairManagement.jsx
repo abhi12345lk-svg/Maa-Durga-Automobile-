@@ -185,10 +185,10 @@ export default function RepairManagement() {
             <ChevronRight size={12} />
             <span className="text-[#c81e1e]">Vehicle Repairs</span>
           </div>
-          <h1 className="text-2xl font-semibold text-[#141413] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight mt-1">
             Vehicle Repair Management
           </h1>
-          <p className="text-xs text-[#75736d] mt-0.5">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Create repair orders, assign technicians, link spare parts with automated stock deduction, and calculate vehicle maintenance cost.
           </p>
         </div>
@@ -224,31 +224,31 @@ export default function RepairManagement() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Total Repair Jobs</span>
-            <span className="p-1.5 rounded-md bg-[#f6f6f4] text-[#141413]"><Wrench size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Repair Jobs</span>
+            <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><Wrench size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">{totalRepairs}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">All service & maintenance orders</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-2">{totalRepairs}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">All service & maintenance orders</div>
         </div>
 
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Bays In Progress</span>
-            <span className="p-1.5 rounded-md bg-amber-50 text-amber-700"><Clock size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Bays In Progress</span>
+            <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><Clock size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-amber-700 mt-2">{inProgressRepairs}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Vehicles currently being serviced</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#c2410c] mt-2">{inProgressRepairs}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Vehicles currently being serviced</div>
         </div>
 
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Total Repair Value</span>
-            <span className="p-1.5 rounded-md bg-emerald-50 text-emerald-700"><DollarSign size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Repair Value</span>
+            <span className="p-1.5 rounded-md bg-[#f0fdf4] text-[#15803d]"><DollarSign size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-2">
             ₹{totalRepairsBilled.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Parts + Labour + Spares billed</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Parts + Labour + Spares billed</div>
         </div>
       </div>
 

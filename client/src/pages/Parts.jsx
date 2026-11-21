@@ -165,17 +165,17 @@ export default function Parts() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#262523]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6e5e1]">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8a8882]">
-            <span>Inventory & Logistics</span>
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#8a8882]">
+            <span>Inventory &amp; Logistics</span>
             <ChevronRight size={12} />
-            <span className="text-[#c81e1e]">Auto Parts & Spares</span>
+            <span className="text-[#c81e1e]">Auto Parts &amp; Spares</span>
           </div>
-          <h1 className="text-2xl font-semibold text-[#141413] tracking-tight mt-1">
-            Auto Parts & Inventory Management
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight mt-1">
+            Auto Parts &amp; Inventory Management
           </h1>
-          <p className="text-xs text-[#75736d] mt-0.5">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Real-time stock control, supplier procurement, low stock alerts, stock-in/stock-out audit trail, and vehicle-wise parts usage.
           </p>
         </div>
@@ -199,7 +199,7 @@ export default function Parts() {
             });
             setIsAddEditOpen(true);
           }}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-semibold rounded-md shadow-sm transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
         >
           <Plus size={15} />
           <span>+ Add New Spare Part</span>
@@ -208,42 +208,42 @@ export default function Parts() {
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Registered SKUs</span>
-            <span className="p-1.5 rounded-md bg-[#f6f6f4] text-[#141413]"><Package size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Registered SKUs</span>
+            <span className="p-1.5 rounded-md bg-blue-50 text-[#1d4ed8]"><Package size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">{totalSKUs}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Active spare part categories</div>
+          <div className="text-2xl font-extrabold text-[#1d4ed8] mt-2">{totalSKUs}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Active spare part categories</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Total Physical Quantity</span>
-            <span className="p-1.5 rounded-md bg-blue-50 text-blue-700"><Layers size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Physical Quantity</span>
+            <span className="p-1.5 rounded-md bg-teal-50 text-[#0f766e]"><Layers size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">{totalUnits}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Units on hand in warehouse</div>
+          <div className="text-2xl font-extrabold text-[#0f766e] mt-2">{totalUnits} Units</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Units on hand in warehouse</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Inventory Capital Valuation</span>
-            <span className="p-1.5 rounded-md bg-emerald-50 text-emerald-700"><DollarSign size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Inventory Capital Valuation</span>
+            <span className="p-1.5 rounded-md bg-purple-50 text-[#7e22ce]"><DollarSign size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">
+          <div className="text-2xl font-extrabold text-[#7e22ce] mt-2">
             ₹{totalValuation.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Total purchasing capital tied up</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Total purchasing capital tied up</div>
         </div>
 
-        <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
+        <div className="bg-white border border-[#e5e4de] rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Low Stock Alerts</span>
-            <span className="p-1.5 rounded-md bg-red-50 text-[#c81e1e]"><AlertTriangle size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Low Stock Alerts</span>
+            <span className={`p-1.5 rounded-md ${lowStockCount > 0 ? 'bg-red-50 text-[#c81e1e]' : 'bg-emerald-50 text-[#15803d]'}`}><AlertTriangle size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#c81e1e] mt-2">{lowStockCount}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Items at or below reorder minimum</div>
+          <div className={`text-2xl font-extrabold mt-2 ${lowStockCount > 0 ? 'text-[#c81e1e]' : 'text-[#15803d]'}`}>{lowStockCount} SKUs</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">{lowStockCount > 0 ? 'Reorder threshold reached' : 'Stock levels healthy'}</div>
         </div>
       </div>
 

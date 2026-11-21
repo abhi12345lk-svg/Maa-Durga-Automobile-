@@ -199,12 +199,12 @@ export default function LoanManagement() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-semibold text-[#141413] tracking-tight">Refinance & Cash Loan Management</h1>
-            <span className="px-2 py-0.5 text-[0.7rem] font-medium bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Refinance & Cash Loan Management</h1>
+            <span className="px-2 py-0.5 text-[0.75rem] font-bold bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
               Module 3
             </span>
           </div>
-          <p className="text-xs text-[#7a7872] mt-1">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Collateralized vehicle refinancing & emergency cash loans with RC vault holding and EMI collections.
           </p>
         </div>
@@ -220,24 +220,24 @@ export default function LoanManagement() {
       {/* KPI Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Disbursed Capital</span>
-          <span className="text-lg font-bold text-[#141413] mt-1 block">₹{totalPrincipal.toLocaleString('en-IN')}</span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">{loans.length} Total Loans</span>
+          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Disbursed Capital</span>
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-1 block">₹{totalPrincipal.toLocaleString('en-IN')}</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">{loans.length} Total Loans</span>
         </div>
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Outstanding</span>
-          <span className="text-lg font-bold text-[#c81e1e] mt-1 block">₹{totalOutstanding.toLocaleString('en-IN')}</span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Principal & Interest Receivable</span>
+          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Outstanding</span>
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#c81e1e] mt-1 block">₹{totalOutstanding.toLocaleString('en-IN')}</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Principal & Interest Receivable</span>
         </div>
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Active Accounts</span>
-          <span className="text-lg font-bold text-[#2563eb] mt-1 block">{activeCount}</span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Active repayment cycle</span>
+          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Active Accounts</span>
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#2563eb] mt-1 block">{activeCount}</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Active repayment cycle</span>
         </div>
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">RCs in Vault</span>
-          <span className="text-lg font-bold text-[#137333] mt-1 block">{rcHeldCount}</span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Collateralized security</span>
+          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">RCs in Vault</span>
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-1 block">{rcHeldCount}</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-0.5 block">Collateralized security</span>
         </div>
       </div>
 

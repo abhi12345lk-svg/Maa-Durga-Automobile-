@@ -141,10 +141,10 @@ export default function OwnershipTransfer() {
             <ChevronRight size={12} />
             <span className="text-[#c81e1e]">Ownership Transfer</span>
           </div>
-          <h1 className="text-2xl font-semibold text-[#141413] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight mt-1">
             Ownership Transfer Management
           </h1>
-          <p className="text-xs text-[#75736d] mt-0.5">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Track vehicle name transfers, Form 29/30 submission to Raipur RTO (CG-04), smart card dispatch, and buyer handover.
           </p>
         </div>
@@ -184,29 +184,29 @@ export default function OwnershipTransfer() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Pending RTO Clearances</span>
-            <span className="p-1.5 rounded-md bg-amber-50 text-amber-700"><Clock size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Pending RTO Clearances</span>
+            <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><Clock size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-amber-700 mt-2">{pendingAlertCount}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Transfers requiring RTO processing</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#c2410c] mt-2">{pendingAlertCount}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Transfers requiring RTO processing</div>
         </div>
 
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">In Process with Agent / RTO</span>
-            <span className="p-1.5 rounded-md bg-blue-50 text-blue-700"><Building2 size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">In Process with Agent / RTO</span>
+            <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><Building2 size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">{inProcessCount}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Application filed with CG-04</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-2">{inProcessCount}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Application filed with CG-04</div>
         </div>
 
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Completed & Handed Over</span>
-            <span className="p-1.5 rounded-md bg-emerald-50 text-emerald-700"><CheckCircle2 size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Completed & Handed Over</span>
+            <span className="p-1.5 rounded-md bg-[#f0fdf4] text-[#15803d]"><CheckCircle2 size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-emerald-700 mt-2">{completedCount}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">RC Smart Cards delivered to buyers</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#15803d] mt-2">{completedCount}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">RC Smart Cards delivered to buyers</div>
         </div>
       </div>
 

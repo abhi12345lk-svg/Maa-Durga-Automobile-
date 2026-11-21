@@ -150,10 +150,10 @@ export default function RTOManagement() {
             <ChevronRight size={12} />
             <span className="text-[#c81e1e]">RTO Desk</span>
           </div>
-          <h1 className="text-2xl font-semibold text-[#141413] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight mt-1">
             RTO Management & Services
           </h1>
-          <p className="text-xs text-[#75736d] mt-0.5">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Manage PUC, Road Tax, Hypothecation (HP) Removal, Name/Address corrections, e-Challan payments, and Duplicate RC (DRC).
           </p>
         </div>
@@ -188,40 +188,40 @@ export default function RTOManagement() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Total Applications</span>
-            <span className="p-1.5 rounded-md bg-[#f6f6f4] text-[#141413]"><FileCheck size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total Applications</span>
+            <span className="p-1.5 rounded-md bg-[#eff6ff] text-[#1d4ed8]"><FileCheck size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">{totalRtoRecords}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">All RTO desk services</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#1d4ed8] mt-2">{totalRtoRecords}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">All RTO desk services</div>
         </div>
 
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Pending Clearances</span>
-            <span className="p-1.5 rounded-md bg-amber-50 text-amber-700"><Clock size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Pending Clearances</span>
+            <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><Clock size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-amber-700 mt-2">{pendingRecords}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Awaiting RTO approval</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#c2410c] mt-2">{pendingRecords}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Awaiting RTO approval</div>
         </div>
 
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Traffic e-Challans Due</span>
-            <span className="p-1.5 rounded-md bg-red-50 text-[#c81e1e]"><AlertTriangle size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Traffic e-Challans Due</span>
+            <span className="p-1.5 rounded-md bg-[#fef2f2] text-[#c81e1e]"><AlertTriangle size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#c81e1e] mt-2">{pendingChallansCount}</div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Pending settlement before sale</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#c81e1e] mt-2">{pendingChallansCount}</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Pending settlement before sale</div>
         </div>
 
         <div className="bg-white border border-[#e5e4de] rounded-lg p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#75736d]">Total RTO & Agent Fees</span>
-            <span className="p-1.5 rounded-md bg-emerald-50 text-emerald-700"><IndianRupee size={16} /></span>
+            <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Total RTO & Agent Fees</span>
+            <span className="p-1.5 rounded-md bg-[#faf5ff] text-[#7e22ce]"><IndianRupee size={16} /></span>
           </div>
-          <div className="text-2xl font-bold text-[#141413] mt-2">
+          <div className="text-2xl sm:text-3xl font-extrabold text-[#7e22ce] mt-2">
             ₹{totalAgentFeesPaid.toLocaleString('en-IN')}
           </div>
-          <div className="text-[0.72rem] text-[#8a8882] mt-1">Govt + Agent disbursements</div>
+          <div className="text-[0.8rem] font-semibold text-[#4b5563] mt-1">Govt + Agent disbursements</div>
         </div>
       </div>
 

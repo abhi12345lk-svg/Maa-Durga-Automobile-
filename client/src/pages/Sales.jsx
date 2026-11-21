@@ -49,18 +49,18 @@ export default function Sales({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-semibold text-[#141413] tracking-tight">Vehicle Selling & Profit/Loss Management</h1>
-            <span className="px-2 py-0.5 text-[0.7rem] font-medium bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Vehicle Selling &amp; Profit/Loss Management</h1>
+            <span className="px-2.5 py-1 text-[0.75rem] font-bold bg-[#f0efe9] text-[#44403c] rounded border border-[#d6d3d1]">
               Module 1
             </span>
           </div>
-          <p className="text-xs text-[#7a7872] mt-1">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Automated landed investment calculation, net profit/loss realization, sales billing, and inventory status synchronization.
           </p>
         </div>
         <button
           onClick={onAddSale}
-          className="inline-flex items-center justify-center gap-2 bg-[#141413] hover:bg-[#2b2a27] text-white px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors"
+          className="inline-flex items-center justify-center gap-2 bg-[#141413] hover:bg-[#2b2a27] text-white px-4 py-2.5 rounded-lg text-xs font-bold tracking-wide transition-colors shadow-xs"
         >
           <Plus size={15} />
           Execute Vehicle Sale
@@ -70,39 +70,39 @@ export default function Sales({
       {/* KPI Counters */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Contracted Sales</span>
-          <span className="text-lg font-bold text-[#141413] mt-1 block">₹{totalGross.toLocaleString('en-IN')}</span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">{sales.length} Deals Executed</span>
+          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Contracted Sales</span>
+          <span className="text-xl font-extrabold text-[#1d4ed8] mt-1 block">₹{totalGross.toLocaleString('en-IN')}</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">{sales.length} Deals Executed</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Total Landed Investment</span>
-          <span className="text-lg font-bold text-[#141413] mt-1 block">₹{totalInvestment.toLocaleString('en-IN')}</span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Purchase, Spares, RTO, Labour</span>
+          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Total Landed Investment</span>
+          <span className="text-xl font-extrabold text-[#475569] mt-1 block">₹{totalInvestment.toLocaleString('en-IN')}</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Purchase, Spares, RTO, Labour</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Net Profit / Margin</span>
-          <span className={`text-lg font-bold mt-1 block ${totalProfit >= 0 ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
+          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Net Profit / Margin</span>
+          <span className={`text-xl font-extrabold mt-1 block ${totalProfit >= 0 ? 'text-[#15803d]' : 'text-[#c81e1e]'}`}>
             {totalProfit >= 0 ? `+₹${totalProfit.toLocaleString('en-IN')}` : `-₹${Math.abs(totalProfit).toLocaleString('en-IN')}`}
           </span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">
             {totalGross > 0 ? `${((totalProfit / totalGross) * 100).toFixed(1)}% Realized Margin` : 'Net Landed Margin'}
           </span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Amount Received</span>
-          <span className="text-lg font-bold text-[#2563eb] mt-1 block">₹{totalCollected.toLocaleString('en-IN')}</span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Cash & Bank Inflow</span>
+          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Amount Received</span>
+          <span className="text-xl font-extrabold text-[#2563eb] mt-1 block">₹{totalCollected.toLocaleString('en-IN')}</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Cash &amp; Bank Inflow</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
-          <span className="text-[0.7rem] font-medium text-[#7a7872] uppercase tracking-wider block">Outstanding Balance</span>
-          <span className={`text-lg font-bold mt-1 block ${totalOutstanding > 0 ? 'text-[#c81e1e]' : 'text-[#137333]'}`}>
+          <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider block">Outstanding Balance</span>
+          <span className={`text-xl font-extrabold mt-1 block ${totalOutstanding > 0 ? 'text-[#c2410c]' : 'text-[#15803d]'}`}>
             ₹{totalOutstanding.toLocaleString('en-IN')}
           </span>
-          <span className="text-[0.68rem] text-[#8a8882] mt-0.5 block">Receivable Invoices</span>
+          <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Receivable Invoices</span>
         </div>
       </div>
 

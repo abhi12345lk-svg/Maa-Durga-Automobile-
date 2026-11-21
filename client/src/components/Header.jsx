@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
-  Search, Bell, Settings, LogOut, Menu, X, Hexagon
+  Search, Bell, Settings, LogOut, Menu, X, Hexagon, Sun, Moon
 } from 'lucide-react';
 
 const Header = React.memo(function Header({ 
@@ -16,7 +16,9 @@ const Header = React.memo(function Header({
   sales = [],
   onOpenMobileMenu,
   sidebarOpen = true,
-  onToggleSidebar
+  onToggleSidebar,
+  theme = 'light',
+  onToggleTheme
 }) {
   const [bellOpen, setBellOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -180,6 +182,20 @@ const Header = React.memo(function Header({
             className="hidden md:flex items-center justify-center w-9 h-9 rounded-md bg-white border border-[#e6e5e1] text-[#52514d] hover:bg-[#f6f6f4] hover:text-[#171716] transition-colors"
           >
             <Settings size={16} strokeWidth={1.8} />
+          </button>
+
+          {/* Theme Switcher Button */}
+          <button
+            onClick={onToggleTheme}
+            className="flex items-center justify-center w-9 h-9 rounded-md bg-white border border-[#e6e5e1] text-[#52514d] hover:bg-[#f6f6f4] hover:text-[#171716] transition-colors cursor-pointer shadow-2xs"
+            title={theme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+            aria-label="Toggle Theme"
+          >
+            {theme === 'dark' ? (
+              <Sun size={17} className="text-amber-400 hover:rotate-45 transition-transform" />
+            ) : (
+              <Moon size={17} className="text-[#374151] hover:-rotate-12 transition-transform" />
+            )}
           </button>
 
           {/* Notifications */}

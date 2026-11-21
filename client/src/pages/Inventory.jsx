@@ -154,43 +154,47 @@ export default function Inventory({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Top Inventory Summary Strip */}
       <div className="responsive-kpi-grid">
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '38px', height: '38px', borderRadius: '8px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb' }}>
-            <Car size={18} />
+        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1d4ed8' }}>
+            <Car size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Total Fleet Units</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>{vehicles.length} Vehicles</div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Fleet Units</div>
+            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#1d4ed8', marginTop: '2px' }}>{vehicles.length} Vehicles</div>
+            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4b5563', marginTop: '2px' }}>Showroom Registered Fleet</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '38px', height: '38px', borderRadius: '8px', background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16a34a' }}>
-            <CheckCircle size={18} />
+        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#15803d' }}>
+            <CheckCircle size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Ready for Sale</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#16a34a' }}>{availableCount} In Stock</div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Ready for Sale</div>
+            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#15803d', marginTop: '2px' }}>{availableCount} In Stock</div>
+            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4b5563', marginTop: '2px' }}>Ready on Showroom Floor</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '38px', height: '38px', borderRadius: '8px', background: '#fff7ed', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ea580c' }}>
-            <Clock size={18} />
+        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#fff7ed', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#c2410c' }}>
+            <Clock size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Workshop / Inspection</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#ea580c' }}>{underRepairCount} Units</div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Workshop / Inspection</div>
+            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#c2410c', marginTop: '2px' }}>{underRepairCount} Units</div>
+            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4b5563', marginTop: '2px' }}>Active Job Cards & Spares</div>
           </div>
         </div>
 
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '38px', height: '38px', borderRadius: '8px', background: '#faf5ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7e22ce' }}>
-            <DollarSign size={18} />
+        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-xs border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#faf5ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7e22ce' }}>
+            <DollarSign size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Inventory Valuation</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>₹{(totalValuation / 100000).toFixed(1)} Lakhs</div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Inventory Valuation</div>
+            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#7e22ce', marginTop: '2px' }}>₹{(totalValuation / 100000).toFixed(1)} Lakhs</div>
+            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4b5563', marginTop: '2px' }}>Live Portfolio Capital</div>
           </div>
         </div>
       </div>

@@ -143,10 +143,10 @@ export default function Customers({ onViewHistory }) {
             <ChevronRight size={12} />
             <span className="text-[#c81e1e]">Directory</span>
           </div>
-          <h1 className="text-2xl font-semibold text-[#141413] tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight mt-1">
             Customer & Seller Management
           </h1>
-          <p className="text-xs text-[#75736d] mt-0.5">
+          <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
             Maintain reusable profiles for Vehicle Buyers (Customers) and Vehicle Providers (Sellers) with vehicle transaction histories.
           </p>
         </div>
@@ -178,30 +178,30 @@ export default function Customers({ onViewHistory }) {
       <div className="flex items-center gap-3 border-b border-[#e5e4de] pb-1">
         <button
           onClick={() => setActivePartyTab('CUSTOMERS')}
-          className={`pb-2 px-3 text-xs font-semibold transition-colors relative flex items-center gap-2 ${
+          className={`pb-2 px-3 text-[0.875rem] font-bold transition-colors relative flex items-center gap-2 ${
             activePartyTab === 'CUSTOMERS'
               ? 'text-[#c81e1e] border-b-2 border-[#c81e1e]'
-              : 'text-[#75736d] hover:text-[#141413]'
+              : 'text-[#4b5563] hover:text-[#141413]'
           }`}
         >
-          <UserCheck size={15} />
+          <UserCheck size={16} />
           <span>Customers (Buyers)</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[0.68rem] bg-[#f6f6f4] text-[#141413] font-bold">
+          <span className="px-2 py-0.5 rounded-full text-[0.75rem] bg-[#eff6ff] text-[#1d4ed8] font-extrabold">
             {customersCount}
           </span>
         </button>
 
         <button
           onClick={() => setActivePartyTab('SELLERS')}
-          className={`pb-2 px-3 text-xs font-semibold transition-colors relative flex items-center gap-2 ${
+          className={`pb-2 px-3 text-[0.875rem] font-bold transition-colors relative flex items-center gap-2 ${
             activePartyTab === 'SELLERS'
               ? 'text-[#c81e1e] border-b-2 border-[#c81e1e]'
-              : 'text-[#75736d] hover:text-[#141413]'
+              : 'text-[#4b5563] hover:text-[#141413]'
           }`}
         >
-          <ShoppingBag size={15} />
+          <ShoppingBag size={16} />
           <span>Vehicle Sellers (Suppliers)</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[0.68rem] bg-[#f6f6f4] text-[#141413] font-bold">
+          <span className="px-2 py-0.5 rounded-full text-[0.75rem] bg-[#fff7ed] text-[#c2410c] font-extrabold">
             {sellersCount}
           </span>
         </button>
