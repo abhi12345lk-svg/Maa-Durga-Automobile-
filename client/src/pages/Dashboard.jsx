@@ -3,8 +3,21 @@ import {
   Car, ShoppingBag, CheckCircle2, TrendingUp, TrendingDown,
   Wrench, FileText, Landmark, Clock, AlertTriangle, Package,
   ArrowUpRight, ArrowDownRight, Layers, Users, Plus, ShieldAlert,
-  ChevronRight, Building2, CreditCard
+  ChevronRight, Building2, CreditCard, ShieldCheck, BellRing, ExternalLink
 } from 'lucide-react';
+import { openWhatsApp } from '../utils/whatsapp';
+
+const WhatsAppIcon = ({ size = 14, className = "" }) => (
+  <svg 
+    width={size} 
+    height={size} 
+    viewBox="0 0 24 24" 
+    fill="currentColor" 
+    className={className}
+  >
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+  </svg>
+);
 
 export default function Dashboard({
   dashboardData,
@@ -46,6 +59,33 @@ export default function Dashboard({
   const fmtINR = (val) => `₹${Number(val || 0).toLocaleString('en-IN')}`;
 
   const recentSales = safeSales.slice(0, 5);
+
+  // Operational Alerts extracted from live backend or local sales state
+  const warrantyWatchlist = (d.alerts?.activeWarrantyWatchlist && d.alerts.activeWarrantyWatchlist.length > 0)
+    ? d.alerts.activeWarrantyWatchlist
+    : safeSales.map(s => {
+        const saleDate = new Date(s.saleDate || s.createdAt || Date.now());
+        const warrantyDays = Number(s.warrantyPeriodDays || 30);
+        const expiryDate = new Date(saleDate.getTime() + warrantyDays * 24 * 60 * 60 * 1000);
+        const now = new Date();
+        const daysRemaining = Math.max(0, Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24)));
+        return {
+          saleId: s.saleId,
+          invoiceNo: s.invoiceNo,
+          vehicleName: s.vehicleName,
+          registrationNumber: s.registrationNumber,
+          customerName: s.customerName,
+          customerPhone: s.customerPhone,
+          saleDate,
+          warrantyPeriodDays: warrantyDays,
+          daysRemaining,
+          isWarrantyActive: daysRemaining > 0,
+          claimsCount: (s.warrantyClaims || []).length,
+          claimsCost: Number(s.warrantyClaimsCost || 0)
+        };
+      }).filter(w => w.daysRemaining > 0);
+
+  const pucAlerts = d.alerts?.pucAndTaxAlerts || [];
 
   return (
     <div className="space-y-6">
@@ -379,6 +419,162 @@ export default function Dashboard({
             </span>
             <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Net liquid funds in hand</span>
           </div>
+        </div>
+      </div>
+
+      {/* SECTION 5: LIVE COMPLIANCE & CUSTOMER WARRANTY RADAR (2-Column Grid) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* WIDGET 1: 30-Day After-Sale Warranty Watchlist */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 shadow-xs p-5">
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-blue-100 dark:border-blue-900/40">
+            <div className="flex items-center gap-2">
+              <span className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
+                <ShieldCheck size={17} />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <span>1-Month Warranty Watchlist</span>
+                  <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-extrabold bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+                    {warrantyWatchlist.length} Active
+                  </span>
+                </h3>
+                <p className="text-[0.72rem] text-slate-500 dark:text-slate-400 font-medium">
+                  Recently sold vehicles in 30-day showroom warranty window
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => onNavigate && onNavigate('sales')}
+              className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+            >
+              <span>Sales Book</span>
+              <span>&rarr;</span>
+            </button>
+          </div>
+
+          {warrantyWatchlist.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-500">
+              No vehicles currently under active 30-day warranty window.
+            </div>
+          ) : (
+            <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+              {warrantyWatchlist.slice(0, 5).map((w, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 hover:border-blue-300 transition-colors"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
+                        {w.vehicleName}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded font-mono text-[0.65rem] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                        {w.registrationNumber}
+                      </span>
+                    </div>
+                    <div className="text-[0.7rem] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
+                      <span>👤 {w.customerName}</span>
+                      <span>·</span>
+                      <span>📞 {w.customerPhone || 'N/A'}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pl-3">
+                    <div className="text-right">
+                      <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 block">
+                        {w.daysRemaining}d Left
+                      </span>
+                      {w.claimsCost > 0 && (
+                        <span className="text-[0.65rem] font-bold text-red-600 block mt-0.5">
+                          Claims: {fmtINR(w.claimsCost)}
+                        </span>
+                      )}
+                    </div>
+                    {w.customerPhone && (
+                      <button
+                        onClick={() => openWhatsApp(w.customerPhone, `Namaste ${w.customerName} ji! Maa Durga Automobile se hum aapki gaadi ${w.vehicleName} (${w.registrationNumber}) ke 1-Month Warranty status aur performance feedback ke sambandh me contact kar rahe hain. Gaadi kaisa chal raha hai? Kisi service ki zaroorat ho toh batayein!`)}
+                        title="Customer Warranty Follow-up via WhatsApp"
+                        className="p-1.5 rounded-lg bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all"
+                      >
+                        <WhatsAppIcon size={14} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* WIDGET 2: RTO PUC & Road Tax Compliance Radar */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-200/80 dark:border-amber-900/60 shadow-xs p-5">
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-amber-100 dark:border-amber-900/40">
+            <div className="flex items-center gap-2">
+              <span className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400">
+                <BellRing size={17} />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <span>RTO PUC &amp; Tax Compliance Radar</span>
+                  <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
+                    {pucAlerts.length} Pending
+                  </span>
+                </h3>
+                <p className="text-[0.72rem] text-slate-500 dark:text-slate-400 font-medium">
+                  Pollution Under Control &amp; Road Tax renewals currently with RTO
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => onNavigate && onNavigate('rto')}
+              className="text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1"
+            >
+              <span>RTO Section</span>
+              <span>&rarr;</span>
+            </button>
+          </div>
+
+          {pucAlerts.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-500">
+              Zero pending PUC / Road Tax services in pipeline. All fleet filings cleared!
+            </div>
+          ) : (
+            <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+              {pucAlerts.slice(0, 5).map((r, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 hover:border-amber-300 transition-colors"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-slate-900 dark:text-slate-100">
+                        {r.serviceType}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded font-mono text-[0.65rem] font-bold bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-slate-100">
+                        {r.registrationNumber}
+                      </span>
+                    </div>
+                    <div className="text-[0.7rem] text-slate-500 dark:text-slate-400 mt-0.5">
+                      <span>Assigned: {r.agentName || 'RTO Agent'}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pl-3">
+                    <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300">
+                      {r.daysPending || 1}d in RTO
+                    </span>
+                    <button
+                      onClick={() => onNavigate && onNavigate('rto')}
+                      className="p-1.5 rounded-lg bg-slate-200/60 hover:bg-slate-300 text-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 transition-all"
+                      title="Open RTO Management"
+                    >
+                      <ExternalLink size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

@@ -115,6 +115,55 @@ exports.getDashboardStats = async (req, res) => {
     const recentSales = await VehicleSale.find().sort({ createdAt: -1 }).limit(5);
     const recentRepairs = await VehicleRepair.find().sort({ createdAt: -1 }).limit(5);
 
+    // 10. Operational Alerts: PUC & Tax Expiry Alerts + 1-Month Warranty Watchlist
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    const activeWarrantySales = await VehicleSale.find({
+      $or: [
+        { saleDate: { $gte: thirtyDaysAgo } },
+        { createdAt: { $gte: thirtyDaysAgo } }
+      ]
+    }).sort({ createdAt: -1 });
+
+    const formattedWarrantyWatchlist = activeWarrantySales.map(s => {
+      const saleDate = new Date(s.saleDate || s.createdAt || now);
+      const warrantyDays = Number(s.warrantyPeriodDays || 30);
+      const expiryDate = new Date(saleDate.getTime() + warrantyDays * 24 * 60 * 60 * 1000);
+      const daysRemaining = Math.max(0, Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24)));
+      return {
+        saleId: s.saleId,
+        invoiceNo: s.invoiceNo,
+        vehicleName: s.vehicleName,
+        registrationNumber: s.registrationNumber,
+        customerName: s.customerName,
+        customerPhone: s.customerPhone,
+        saleDate,
+        warrantyPeriodDays: warrantyDays,
+        daysRemaining,
+        isWarrantyActive: daysRemaining > 0,
+        claimsCount: (s.warrantyClaims || []).length,
+        claimsCost: Number(s.warrantyClaimsCost || 0)
+      };
+    });
+
+    // Pending PUC & Road Tax service records in RTO
+    const pendingPucTaxRecords = await RtoRecord.find({
+      serviceType: { $in: ['PUC', 'Tax / Road Tax', 'Fitness Renewal'] },
+      serviceStatus: { $in: ['Pending', 'In Process'] }
+    }).sort({ applicationDate: -1 }).limit(10);
+
+    const formattedPucAlerts = pendingPucTaxRecords.map(r => ({
+      rtoRecordId: r.rtoRecordId,
+      serviceType: r.serviceType,
+      registrationNumber: r.registrationNumber,
+      vehicleName: r.vehicleName,
+      agentName: r.agentName,
+      serviceStatus: r.serviceStatus,
+      applicationDate: r.applicationDate,
+      daysPending: Math.max(0, Math.ceil((now - new Date(r.applicationDate || now)) / (1000 * 60 * 60 * 24)))
+    }));
+
     res.json({
       success: true,
       data: {
@@ -150,6 +199,10 @@ exports.getDashboardStats = async (req, res) => {
           purchases: recentPurchases,
           sales: recentSales,
           repairs: recentRepairs
+        },
+        alerts: {
+          activeWarrantyWatchlist: formattedWarrantyWatchlist,
+          pucAndTaxAlerts: formattedPucAlerts
         }
       }
     });
