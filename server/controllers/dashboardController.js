@@ -64,6 +64,8 @@ exports.getDashboardStats = async (req, res) => {
     let emiCollections = 0;
     let emiOutstanding = 0;
     let overdueAccounts = 0;
+    let bouncedAccounts = 0;
+    let bouncedEmiCount = 0;
 
     allFinanceAccounts.forEach(acc => {
       emiOutstanding += Number(acc.outstandingAmount || 0);
@@ -71,7 +73,14 @@ exports.getDashboardStats = async (req, res) => {
       (acc.paymentHistory || []).forEach(p => {
         emiCollections += Number(p.amount || 0);
       });
-      if (acc.overdueCharges > 0 || acc.vehicleSeizedStatus !== 'Normal' || (acc.installments || []).some(i => i.status === 'Overdue')) {
+      const sched = (acc.emiSchedule && acc.emiSchedule.length) ? acc.emiSchedule : (acc.installments || []);
+      const hasBounced = sched.some(i => i.status === 'Bounced');
+      const bouncedInSched = sched.filter(i => i.status === 'Bounced').length;
+      if (hasBounced) {
+        bouncedAccounts++;
+        bouncedEmiCount += bouncedInSched;
+      }
+      if (acc.overdueCharges > 0 || acc.vehicleSeizedStatus !== 'Normal' || sched.some(i => i.status === 'Overdue') || hasBounced) {
         overdueAccounts++;
       }
     });
@@ -79,7 +88,14 @@ exports.getDashboardStats = async (req, res) => {
     allLoanRecords.forEach(l => {
       emiOutstanding += Number(l.outstandingAmount || 0);
       emiCollections += Number(l.totalPaid || 0);
-      if (l.overdueCharges > 0 || (l.emiSchedule || []).some(i => i.status === 'Overdue')) {
+      const sched = (l.emiSchedule && l.emiSchedule.length) ? l.emiSchedule : (l.installments || []);
+      const hasBounced = sched.some(i => i.status === 'Bounced');
+      const bouncedInSched = sched.filter(i => i.status === 'Bounced').length;
+      if (hasBounced) {
+        bouncedAccounts++;
+        bouncedEmiCount += bouncedInSched;
+      }
+      if (l.overdueCharges > 0 || sched.some(i => i.status === 'Overdue') || hasBounced) {
         overdueAccounts++;
       }
     });
@@ -181,6 +197,8 @@ exports.getDashboardStats = async (req, res) => {
         emiCollections,
         emiOutstanding,
         overdueAccounts,
+        bouncedAccounts,
+        bouncedEmiCount,
         activeLoans,
         closedLoans,
         lowStockItems,

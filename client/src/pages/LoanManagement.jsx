@@ -5,7 +5,7 @@ import {
   Printer, X, ChevronRight, User, Car, FileText, Check, Unlock, Lock
 } from 'lucide-react';
 import { api } from '../api';
-import { shareEmiPaymentReceipt, shareEmiDueReminder } from '../utils/whatsapp';
+import { shareEmiPaymentReceipt, shareEmiDueReminder, shareEmiBouncedNotice } from '../utils/whatsapp';
 
 const WhatsAppIcon = ({ size = 14, className = "" }) => (
   <svg 
@@ -33,6 +33,12 @@ export default function LoanManagement() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCollectModalOpen, setIsCollectModalOpen] = useState(false);
   const [isReleaseModalOpen, setIsReleaseModalOpen] = useState(false);
+  const [isBounceModalOpen, setIsBounceModalOpen] = useState(false);
+  const [selectedInst, setSelectedInst] = useState(null);
+  const [bounceData, setBounceData] = useState({
+    bounceCharge: 500,
+    bounceReason: 'Cheque Return (Insufficient Balance)'
+  });
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -93,7 +99,10 @@ export default function LoanManagement() {
         (l.customerPhone || '').toLowerCase().includes(q);
 
       const matchesType = typeFilter === 'ALL' || l.loanType === typeFilter;
-      const matchesStatus = statusFilter === 'ALL' || l.accountClosedStatus === statusFilter;
+      const matchesStatus = statusFilter === 'ALL' || 
+        (statusFilter === 'Bounced' 
+          ? (l.emiSchedule || []).some(i => i.status === 'Bounced') 
+          : l.accountClosedStatus === statusFilter);
 
       return matchesSearch && matchesType && matchesStatus;
     });
@@ -104,6 +113,40 @@ export default function LoanManagement() {
   const totalOutstanding = useMemo(() => loans.reduce((acc, l) => acc + Number(l.outstandingAmount || 0), 0), [loans]);
   const activeCount = useMemo(() => loans.filter(l => l.accountClosedStatus === 'Active').length, [loans]);
   const rcHeldCount = useMemo(() => loans.filter(l => l.accountClosedStatus === 'Active' && l.documentsHeld).length, [loans]);
+  const bouncedCount = useMemo(() => loans.filter(l => (l.emiSchedule || []).some(i => i.status === 'Bounced')).length, [loans]);
+
+  // Handle Mark Loan Installment as Bounced
+  const handleOpenBounceModal = (inst) => {
+    setSelectedInst(inst);
+    setBounceData({
+      bounceCharge: 500,
+      bounceReason: 'Cheque Return (Insufficient Balance)'
+    });
+    setIsBounceModalOpen(true);
+  };
+
+  const handleConfirmBounce = async (e) => {
+    e.preventDefault();
+    if (!selectedLoan || !selectedInst) return;
+    try {
+      setSubmitting(true);
+      const res = await api.markLoanBounced(selectedLoan._id, {
+        installmentNo: selectedInst.installmentNo || selectedInst.emiNumber,
+        bounceCharge: Number(bounceData.bounceCharge || 0),
+        bounceReason: bounceData.bounceReason
+      });
+      setIsBounceModalOpen(false);
+      setSelectedInst(null);
+      await fetchLoans();
+      if (res?.data) {
+        setSelectedLoan(res.data);
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to record bounced EMI');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   // Handle Open Collect
   const handleOpenCollect = (loan) => {
@@ -284,15 +327,20 @@ export default function LoanManagement() {
 
           {/* Status Tabs */}
           <div className="flex items-center bg-[#f0efe9] p-0.5 rounded-lg border border-[#e0dfd8]">
-            {['ALL', 'Active', 'Closed'].map(s => (
+            {[
+              { id: 'ALL', label: 'All Status' },
+              { id: 'Active', label: 'Active' },
+              { id: 'Bounced', label: `⚠️ Bounced (${bouncedCount})` },
+              { id: 'Closed', label: 'Closed' }
+            ].map(s => (
               <button
-                key={s}
-                onClick={() => setStatusFilter(s)}
+                key={s.id}
+                onClick={() => setStatusFilter(s.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
-                  statusFilter === s ? 'bg-white text-[#141413] shadow-xs' : 'text-[#7a7872] hover:text-[#141413]'
+                  statusFilter === s.id ? 'bg-white text-[#141413] shadow-xs' : 'text-[#7a7872] hover:text-[#141413]'
                 }`}
               >
-                {s === 'ALL' ? 'All Status' : s}
+                {s.label}
               </button>
             ))}
           </div>
@@ -498,30 +546,35 @@ export default function LoanManagement() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0efe9]">
-                  {(selectedLoan.emiSchedule || []).map((inst) => {
+                  {(selectedLoan.emiSchedule || selectedLoan.installments || []).map((inst) => {
                     const isPaid = inst.status === 'Paid';
                     const isPartial = inst.status === 'Partial';
                     const isOverdue = inst.status === 'Overdue';
+                    const isBounced = inst.status === 'Bounced';
                     return (
-                      <tr key={inst.installmentNo}>
-                        <td className="py-2.5 px-3 font-medium text-[#7a7872]">{inst.installmentNo}</td>
+                      <tr key={inst.installmentNo || inst.emiNumber} className={isBounced ? 'bg-rose-50/70 border-l-2 border-l-rose-500' : isOverdue ? 'bg-amber-50/50' : ''}>
+                        <td className="py-2.5 px-3 font-medium text-[#7a7872]">{inst.installmentNo || inst.emiNumber}</td>
                         <td className="py-2.5 px-3 font-mono text-[#141413]">
                           {new Date(inst.dueDate).toLocaleDateString('en-IN')}
                         </td>
                         <td className="py-2.5 px-3 font-semibold text-[#141413]">
-                          ₹{inst.installmentAmount.toLocaleString('en-IN')}
+                          ₹{(inst.installmentAmount || inst.amount || 0).toLocaleString('en-IN')}
                         </td>
                         <td className="py-2.5 px-3 font-semibold text-[#2563eb]">
                           ₹{(inst.paidAmount || 0).toLocaleString('en-IN')}
                         </td>
                         <td className="py-2.5 px-3">
-                          {isPaid ? (
+                          {isBounced ? (
+                            <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                              ⚠️ Bounced {inst.bounceCharge ? `(+₹${inst.bounceCharge})` : ''}
+                            </span>
+                          ) : isPaid ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-[#e6f4ea] text-[#137333]">
                               Paid
                             </span>
                           ) : isPartial ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-amber-100 text-amber-800">
-                              Partial (Due ₹{(inst.installmentAmount - (inst.paidAmount || 0)).toLocaleString('en-IN')})
+                              Partial (Due ₹{((inst.installmentAmount || inst.amount || 0) - (inst.paidAmount || 0)).toLocaleString('en-IN')})
                             </span>
                           ) : isOverdue ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-red-100 text-red-700">
@@ -535,20 +588,51 @@ export default function LoanManagement() {
                         </td>
                         <td className="py-2.5 px-3 text-right text-[0.7rem] text-[#7a7872]">
                           <div className="flex items-center justify-end gap-1.5">
-                            <span>{inst.paidDate ? new Date(inst.paidDate).toLocaleDateString('en-IN') : '—'}</span>
-                            {isPaid && (
+                            <span>{inst.paidDate || inst.paymentDate ? new Date(inst.paidDate || inst.paymentDate).toLocaleDateString('en-IN') : '—'}</span>
+                            {!isPaid && !isBounced && (
                               <button
                                 type="button"
-                                onClick={() => shareEmiPaymentReceipt({
-                                  customerName: selectedLoan.customer,
+                                onClick={() => handleOpenBounceModal(inst)}
+                                className="px-1.5 py-0.5 rounded text-[0.65rem] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition-colors"
+                                title="Mark loan installment as Cheque / Cash Default Bounced"
+                              >
+                                Mark Bounced
+                              </button>
+                            )}
+                            {isBounced && (
+                              <button
+                                type="button"
+                                onClick={() => shareEmiBouncedNotice({
+                                  customerName: selectedLoan.customer || selectedLoan.customerName,
                                   customerMobile: selectedLoan.customerPhone,
                                   accountNumber: selectedLoan.loanId,
                                   vehicleName: selectedLoan.vehicleName,
                                   registrationNumber: selectedLoan.registrationNumber,
-                                  amountPaid: inst.paidAmount || inst.installmentAmount,
+                                  installmentNo: inst.installmentNo || inst.emiNumber,
+                                  amount: inst.installmentAmount || inst.amount,
+                                  bounceCharge: inst.bounceCharge || 500,
+                                  bounceReason: inst.bounceReason || 'Cheque / Refinance Default',
+                                  totalOutstanding: selectedLoan.outstandingAmount
+                                })}
+                                className="p-1 rounded bg-rose-100 text-rose-700 hover:bg-rose-200 transition-all"
+                                title="Send Bounced Notice via WhatsApp"
+                              >
+                                <WhatsAppIcon size={12} />
+                              </button>
+                            )}
+                            {isPaid && (
+                              <button
+                                type="button"
+                                onClick={() => shareEmiPaymentReceipt({
+                                  customerName: selectedLoan.customer || selectedLoan.customerName,
+                                  customerMobile: selectedLoan.customerPhone,
+                                  accountNumber: selectedLoan.loanId,
+                                  vehicleName: selectedLoan.vehicleName,
+                                  registrationNumber: selectedLoan.registrationNumber,
+                                  amountPaid: inst.paidAmount || inst.installmentAmount || inst.amount,
                                   paymentMode: inst.paymentMode || 'Cash',
                                   remainingOutstanding: selectedLoan.outstandingAmount,
-                                  paidDate: inst.paidDate
+                                  paidDate: inst.paidDate || inst.paymentDate
                                 })}
                                 className="p-1 rounded bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all"
                                 title="Send Loan Receipt via WhatsApp"
@@ -556,16 +640,16 @@ export default function LoanManagement() {
                                 <WhatsAppIcon size={12} />
                               </button>
                             )}
-                            {isOverdue && (
+                            {isOverdue && !isBounced && (
                               <button
                                 type="button"
                                 onClick={() => shareEmiDueReminder({
-                                  customerName: selectedLoan.customer,
+                                  customerName: selectedLoan.customer || selectedLoan.customerName,
                                   customerMobile: selectedLoan.customerPhone,
                                   accountNumber: selectedLoan.loanId,
                                   vehicleName: selectedLoan.vehicleName,
                                   registrationNumber: selectedLoan.registrationNumber,
-                                  monthlyEmi: inst.installmentAmount,
+                                  monthlyEmi: inst.installmentAmount || inst.amount,
                                   dueDate: inst.dueDate,
                                   outstandingAmount: selectedLoan.outstandingAmount,
                                   isOverdue: true
@@ -1049,6 +1133,78 @@ export default function LoanManagement() {
                   className="px-4 py-2 bg-[#141413] hover:bg-[#2b2a27] text-white text-xs font-semibold rounded-lg disabled:opacity-50"
                 >
                   {submitting ? 'Disbursing...' : 'Disburse Loan & Generate Schedule'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* ================= MODAL: RECORD BOUNCED LOAN EMI ================= */}
+      {isBounceModalOpen && selectedInst && selectedLoan && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-xl shadow-2xl border border-[#e6e5e1] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-4 bg-rose-50 border-b border-rose-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertTriangle size={18} className="text-rose-600" />
+                <h3 className="text-sm font-bold text-rose-900">
+                  Mark EMI #{selectedInst.installmentNo || selectedInst.emiNumber} as Bounced
+                </h3>
+              </div>
+              <button onClick={() => setIsBounceModalOpen(false)} className="text-rose-500 hover:text-rose-700">
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmBounce} className="p-5 space-y-4 text-xs">
+              <div className="p-3 bg-[#fbfbfa] rounded-lg border border-[#e6e5e1] space-y-1">
+                <div className="text-[0.72rem] text-[#7a7872]">Customer: <strong className="text-[#141413]">{selectedLoan.customer || selectedLoan.customerName}</strong></div>
+                <div className="text-[0.72rem] text-[#7a7872]">Loan Ref: <strong className="text-[#141413]">{selectedLoan.loanId} ({selectedLoan.loanType})</strong></div>
+                <div className="text-[0.72rem] text-[#7a7872]">Vehicle: <strong className="text-[#141413]">{selectedLoan.registrationNumber}</strong></div>
+                <div className="text-[0.72rem] text-[#7a7872]">Installment Amount: <strong className="text-rose-700">₹{(selectedInst.installmentAmount || selectedInst.amount || 0).toLocaleString('en-IN')}</strong></div>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-semibold text-[#141413] mb-1">Bounce / Return Penalty Charge (₹) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={bounceData.bounceCharge}
+                  onChange={(e) => setBounceData({ ...bounceData, bounceCharge: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg text-xs font-semibold text-rose-700 focus:outline-none focus:border-rose-500"
+                />
+                <span className="text-[0.65rem] text-[#7a7872] mt-0.5 block">Standard cheque / payment return penalty is ₹500 (automatically added to borrower's outstanding balance).</span>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-semibold text-[#141413] mb-1">Reason for Bounce *</label>
+                <select
+                  value={bounceData.bounceReason}
+                  onChange={(e) => setBounceData({ ...bounceData, bounceReason: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg text-xs focus:outline-none"
+                >
+                  <option value="Cheque Return (Insufficient Balance)">Cheque Return (Insufficient Balance)</option>
+                  <option value="NACH / Auto-Debit Mandate Failed">NACH / Auto-Debit Mandate Failed</option>
+                  <option value="Drawer Signature Mismatch">Drawer Signature Mismatch</option>
+                  <option value="Account Blocked / Frozen">Account Blocked / Frozen</option>
+                  <option value="Cash Loan Installment Defaulted">Cash Loan Installment Defaulted</option>
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#e6e5e1]">
+                <button
+                  type="button"
+                  onClick={() => setIsBounceModalOpen(false)}
+                  className="px-3 py-1.5 text-xs text-[#7a7872] hover:bg-[#f0efe9] rounded-lg border border-[#e6e5e1]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition-colors"
+                >
+                  {submitting ? 'Updating...' : 'Confirm Mark as Bounced'}
                 </button>
               </div>
             </form>

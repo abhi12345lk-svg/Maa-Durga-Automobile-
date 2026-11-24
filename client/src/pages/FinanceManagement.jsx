@@ -5,7 +5,7 @@ import {
   Printer, X, ChevronRight, User, Car, FileText, Check
 } from 'lucide-react';
 import { api } from '../api';
-import { shareEmiPaymentReceipt, shareEmiDueReminder } from '../utils/whatsapp';
+import { shareEmiPaymentReceipt, shareEmiDueReminder, shareEmiBouncedNotice } from '../utils/whatsapp';
 
 const WhatsAppIcon = ({ size = 14, className = "" }) => (
   <svg 
@@ -31,6 +31,12 @@ export default function FinanceManagement() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCollectModalOpen, setIsCollectModalOpen] = useState(false);
   const [isSeizeModalOpen, setIsSeizeModalOpen] = useState(false);
+  const [isBounceModalOpen, setIsBounceModalOpen] = useState(false);
+  const [selectedInst, setSelectedInst] = useState(null);
+  const [bounceData, setBounceData] = useState({
+    bounceCharge: 500,
+    bounceReason: 'Cheque Return (Insufficient Balance)'
+  });
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -94,7 +100,8 @@ export default function FinanceManagement() {
 
       let matchesFilter = true;
       if (statusFilter === 'ACTIVE') matchesFilter = !acc.isAccountClosed && acc.vehicleSeizedStatus === 'Normal';
-      else if (statusFilter === 'OVERDUE') matchesFilter = (acc.overdueCharges > 0 || acc.installments?.some(i => i.status === 'Overdue'));
+      else if (statusFilter === 'BOUNCED') matchesFilter = (acc.installments || acc.emiSchedule || []).some(i => i.status === 'Bounced');
+      else if (statusFilter === 'OVERDUE') matchesFilter = (acc.overdueCharges > 0 || (acc.installments || acc.emiSchedule || []).some(i => i.status === 'Overdue' || i.status === 'Bounced'));
       else if (statusFilter === 'SEIZED') matchesFilter = acc.vehicleSeizedStatus === 'Seized' || acc.vehicleSeizedStatus === 'Notice Issued';
       else if (statusFilter === 'CLOSED') matchesFilter = acc.isAccountClosed;
 
@@ -107,6 +114,40 @@ export default function FinanceManagement() {
   const totalOutstanding = useMemo(() => accounts.reduce((acc, curr) => acc + (curr.outstandingAmount || 0), 0), [accounts]);
   const activeCount = useMemo(() => accounts.filter(a => !a.isAccountClosed).length, [accounts]);
   const overdueCount = useMemo(() => accounts.filter(a => a.overdueCharges > 0 || a.vehicleSeizedStatus !== 'Normal').length, [accounts]);
+  const bouncedCount = useMemo(() => accounts.filter(a => (a.installments || a.emiSchedule || []).some(i => i.status === 'Bounced')).length, [accounts]);
+
+  // Handle Mark Installment as Bounced
+  const handleOpenBounceModal = (inst) => {
+    setSelectedInst(inst);
+    setBounceData({
+      bounceCharge: 500,
+      bounceReason: 'Cheque Return (Insufficient Balance)'
+    });
+    setIsBounceModalOpen(true);
+  };
+
+  const handleConfirmBounce = async (e) => {
+    e.preventDefault();
+    if (!selectedAccount || !selectedInst) return;
+    try {
+      setSubmitting(true);
+      const res = await api.markFinanceBounced(selectedAccount._id, {
+        installmentNo: selectedInst.installmentNo || selectedInst.emiNumber,
+        bounceCharge: Number(bounceData.bounceCharge || 0),
+        bounceReason: bounceData.bounceReason
+      });
+      setIsBounceModalOpen(false);
+      setSelectedInst(null);
+      await fetchAccounts();
+      if (res?.data) {
+        setSelectedAccount(res.data);
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to record bounced EMI');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   // Open Schedule Drawer
   const handleViewSchedule = (account) => {
@@ -285,6 +326,7 @@ export default function FinanceManagement() {
           {[
             { id: 'ALL', label: 'All Accounts' },
             { id: 'ACTIVE', label: 'Active' },
+            { id: 'BOUNCED', label: `⚠️ Bounced (${bouncedCount})` },
             { id: 'OVERDUE', label: 'Overdue / Alerts' },
             { id: 'SEIZED', label: 'Seized / Notice' },
             { id: 'CLOSED', label: 'Closed (Settled)' },
@@ -511,30 +553,35 @@ export default function FinanceManagement() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0efe9]">
-                  {(selectedAccount.installments || []).map((inst) => {
+                  {(selectedAccount.installments || selectedAccount.emiSchedule || []).map((inst) => {
                     const isPaid = inst.status === 'Paid';
                     const isPartial = inst.status === 'Partial';
                     const isOverdue = inst.status === 'Overdue';
+                    const isBounced = inst.status === 'Bounced';
                     return (
-                      <tr key={inst.installmentNo} className={isOverdue ? 'bg-amber-50/50' : ''}>
-                        <td className="py-2.5 px-3 font-medium text-[#7a7872]">{inst.installmentNo}</td>
+                      <tr key={inst.installmentNo || inst.emiNumber} className={isBounced ? 'bg-rose-50/70 border-l-2 border-l-rose-500' : isOverdue ? 'bg-amber-50/50' : ''}>
+                        <td className="py-2.5 px-3 font-medium text-[#7a7872]">{inst.installmentNo || inst.emiNumber}</td>
                         <td className="py-2.5 px-3 font-mono text-[#141413]">
                           {new Date(inst.dueDate).toLocaleDateString('en-IN')}
                         </td>
                         <td className="py-2.5 px-3 font-semibold text-[#141413]">
-                          ₹{inst.installmentAmount.toLocaleString('en-IN')}
+                          ₹{(inst.installmentAmount || inst.amount || 0).toLocaleString('en-IN')}
                         </td>
                         <td className="py-2.5 px-3 font-semibold text-[#2563eb]">
                           ₹{(inst.paidAmount || 0).toLocaleString('en-IN')}
                         </td>
                         <td className="py-2.5 px-3">
-                          {isPaid ? (
+                          {isBounced ? (
+                            <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                              ⚠️ Bounced {inst.bounceCharge ? `(+₹${inst.bounceCharge})` : ''}
+                            </span>
+                          ) : isPaid ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-[#e6f4ea] text-[#137333]">
                               Paid
                             </span>
                           ) : isPartial ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-amber-100 text-amber-800">
-                              Partial (Due ₹{(inst.installmentAmount - (inst.paidAmount || 0)).toLocaleString('en-IN')})
+                              Partial (Due ₹{((inst.installmentAmount || inst.amount || 0) - (inst.paidAmount || 0)).toLocaleString('en-IN')})
                             </span>
                           ) : isOverdue ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-red-100 text-red-700">
@@ -548,20 +595,51 @@ export default function FinanceManagement() {
                         </td>
                         <td className="py-2.5 px-3 text-right text-[0.7rem] text-[#7a7872]">
                           <div className="flex items-center justify-end gap-1.5">
-                            <span>{inst.paidDate ? new Date(inst.paidDate).toLocaleDateString('en-IN') : '—'}</span>
+                            <span>{inst.paidDate || inst.paymentDate ? new Date(inst.paidDate || inst.paymentDate).toLocaleDateString('en-IN') : '—'}</span>
+                            {!isPaid && !isBounced && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenBounceModal(inst)}
+                                className="px-1.5 py-0.5 rounded text-[0.65rem] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition-colors"
+                                title="Mark installment as Cheque / ECS Bounced"
+                              >
+                                Mark Bounced
+                              </button>
+                            )}
+                            {isBounced && (
+                              <button
+                                type="button"
+                                onClick={() => shareEmiBouncedNotice({
+                                  customerName: selectedAccount.customerName,
+                                  customerMobile: selectedAccount.customerMobile,
+                                  accountNumber: selectedAccount.accountNumber || selectedAccount.financeId,
+                                  vehicleName: selectedAccount.vehicleName,
+                                  registrationNumber: selectedAccount.registrationNumber,
+                                  installmentNo: inst.installmentNo || inst.emiNumber,
+                                  amount: inst.installmentAmount || inst.amount,
+                                  bounceCharge: inst.bounceCharge || 500,
+                                  bounceReason: inst.bounceReason || 'Cheque / Mandate Return',
+                                  totalOutstanding: selectedAccount.outstandingAmount
+                                })}
+                                className="p-1 rounded bg-rose-100 text-rose-700 hover:bg-rose-200 transition-all"
+                                title="Send Cheque Bounced Notice via WhatsApp"
+                              >
+                                <WhatsAppIcon size={12} />
+                              </button>
+                            )}
                             {isPaid && (
                               <button
                                 type="button"
                                 onClick={() => shareEmiPaymentReceipt({
                                   customerName: selectedAccount.customerName,
                                   customerMobile: selectedAccount.customerMobile,
-                                  accountNumber: selectedAccount.accountNumber,
+                                  accountNumber: selectedAccount.accountNumber || selectedAccount.financeId,
                                   vehicleName: selectedAccount.vehicleName,
                                   registrationNumber: selectedAccount.registrationNumber,
-                                  amountPaid: inst.paidAmount || inst.installmentAmount,
+                                  amountPaid: inst.paidAmount || inst.installmentAmount || inst.amount,
                                   paymentMode: inst.paymentMode || 'Cash',
                                   remainingOutstanding: selectedAccount.outstandingAmount,
-                                  paidDate: inst.paidDate
+                                  paidDate: inst.paidDate || inst.paymentDate
                                 })}
                                 className="p-1 rounded bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all"
                                 title="Send Receipt via WhatsApp"
@@ -569,16 +647,16 @@ export default function FinanceManagement() {
                                 <WhatsAppIcon size={12} />
                               </button>
                             )}
-                            {isOverdue && (
+                            {isOverdue && !isBounced && (
                               <button
                                 type="button"
                                 onClick={() => shareEmiDueReminder({
                                   customerName: selectedAccount.customerName,
                                   customerMobile: selectedAccount.customerMobile,
-                                  accountNumber: selectedAccount.accountNumber,
+                                  accountNumber: selectedAccount.accountNumber || selectedAccount.financeId,
                                   vehicleName: selectedAccount.vehicleName,
                                   registrationNumber: selectedAccount.registrationNumber,
-                                  monthlyEmi: inst.installmentAmount,
+                                  monthlyEmi: inst.installmentAmount || inst.amount,
                                   dueDate: inst.dueDate,
                                   outstandingAmount: selectedAccount.outstandingAmount,
                                   isOverdue: true
@@ -1024,6 +1102,77 @@ export default function FinanceManagement() {
                   className="px-4 py-2 bg-[#141413] hover:bg-[#2b2a27] text-white text-xs font-semibold rounded-lg disabled:opacity-50"
                 >
                   {submitting ? 'Generating Schedule...' : 'Disburse & Generate Amortization'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* ================= MODAL: RECORD BOUNCED EMI ================= */}
+      {isBounceModalOpen && selectedInst && selectedAccount && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-xl shadow-2xl border border-[#e6e5e1] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-4 bg-rose-50 border-b border-rose-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertTriangle size={18} className="text-rose-600" />
+                <h3 className="text-sm font-bold text-rose-900">
+                  Mark EMI #{selectedInst.installmentNo || selectedInst.emiNumber} as Bounced
+                </h3>
+              </div>
+              <button onClick={() => setIsBounceModalOpen(false)} className="text-rose-500 hover:text-rose-700">
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmBounce} className="p-5 space-y-4 text-xs">
+              <div className="p-3 bg-[#fbfbfa] rounded-lg border border-[#e6e5e1] space-y-1">
+                <div className="text-[0.72rem] text-[#7a7872]">Customer: <strong className="text-[#141413]">{selectedAccount.customerName}</strong></div>
+                <div className="text-[0.72rem] text-[#7a7872]">Vehicle: <strong className="text-[#141413]">{selectedAccount.registrationNumber} ({selectedAccount.vehicleName})</strong></div>
+                <div className="text-[0.72rem] text-[#7a7872]">Installment Amount: <strong className="text-rose-700">₹{(selectedInst.installmentAmount || selectedInst.amount || 0).toLocaleString('en-IN')}</strong></div>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-semibold text-[#141413] mb-1">Bounce / Return Penalty Charge (₹) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={bounceData.bounceCharge}
+                  onChange={(e) => setBounceData({ ...bounceData, bounceCharge: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg text-xs font-semibold text-rose-700 focus:outline-none focus:border-rose-500"
+                />
+                <span className="text-[0.65rem] text-[#7a7872] mt-0.5 block">Standard bank cheque return penalty is ₹500 (automatically added to customer balance).</span>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-semibold text-[#141413] mb-1">Reason for Bounce *</label>
+                <select
+                  value={bounceData.bounceReason}
+                  onChange={(e) => setBounceData({ ...bounceData, bounceReason: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg text-xs focus:outline-none"
+                >
+                  <option value="Cheque Return (Insufficient Balance)">Cheque Return (Insufficient Balance)</option>
+                  <option value="NACH / Auto-Debit Mandate Failed">NACH / Auto-Debit Mandate Failed</option>
+                  <option value="Drawer Signature Mismatch">Drawer Signature Mismatch</option>
+                  <option value="Account Blocked / Frozen">Account Blocked / Frozen</option>
+                  <option value="Stop Payment Notice from Customer">Stop Payment Notice from Customer</option>
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#e6e5e1]">
+                <button
+                  type="button"
+                  onClick={() => setIsBounceModalOpen(false)}
+                  className="px-3 py-1.5 text-xs text-[#7a7872] hover:bg-[#f0efe9] rounded-lg border border-[#e6e5e1]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition-colors"
+                >
+                  {submitting ? 'Updating...' : 'Confirm Mark as Bounced'}
                 </button>
               </div>
             </form>

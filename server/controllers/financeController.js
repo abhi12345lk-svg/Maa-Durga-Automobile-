@@ -232,3 +232,55 @@ exports.updateFinanceStatus = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+// @desc Mark an EMI installment as Bounced with optional bounce penalty
+exports.markInstallmentBounced = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { installmentNo, bounceCharge = 500, bounceReason = 'Cheque Return / ECS Return' } = req.body;
+
+    let account = null;
+    if (id.match(/^[0-9a-fA-F]{24}$/)) account = await FinanceAccount.findById(id);
+    if (!account) account = await FinanceAccount.findOne({ financeId: id });
+    if (!account) return res.status(404).json({ error: 'Finance account not found' });
+
+    const num = Number(installmentNo);
+    const schedule = (account.emiSchedule && account.emiSchedule.length) ? account.emiSchedule : (account.installments || []);
+    const installment = schedule.find(i => Number(i.emiNumber || i.installmentNo) === num);
+
+    if (!installment) {
+      return res.status(404).json({ error: `Installment #${installmentNo} not found in schedule` });
+    }
+
+    installment.status = 'Bounced';
+    installment.bounceDate = new Date();
+    installment.bounceCharge = Number(bounceCharge || 0);
+    installment.bounceReason = bounceReason || 'Cheque / ECS Mandate Return';
+
+    if (Number(bounceCharge) > 0) {
+      account.overdueCharges = (account.overdueCharges || 0) + Number(bounceCharge);
+    }
+
+    // Pre-save recalculates outstandingAmount
+    await account.save();
+
+    try {
+      const { logActivity } = require('../services/activityLogger');
+      logActivity({
+        action: 'BOUNCED_EMI',
+        entityType: 'FINANCE',
+        entityId: account.financeId,
+        details: `EMI #${num} marked as BOUNCED for ${account.registrationNumber}. Bounce penalty ₹${bounceCharge} added.`,
+        performedBy: req.user?.name || 'Admin'
+      });
+    } catch (_) {}
+
+    res.json({
+      success: true,
+      message: `EMI #${num} marked as Bounced. Penalty ₹${bounceCharge} added.`,
+      data: account
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};

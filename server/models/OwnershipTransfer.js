@@ -18,6 +18,12 @@ const ownershipTransferSchema = new mongoose.Schema({
   documentsSentToRTO:   { type: String, default: 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC' },
   documentsPending:     { type: String, default: 'None' },
   
+  // Parivahan Vahan 4.0 OTP Verification
+  sellerOtpStatus:      { type: String, enum: ['Pending', 'Verified', 'Exempted'], default: 'Pending' },
+  buyerOtpStatus:       { type: String, enum: ['Pending', 'Verified', 'Exempted'], default: 'Pending' },
+  sellerOtpDate:        { type: Date },
+  buyerOtpDate:         { type: Date },
+  
   rtoSubmissionDate:    { type: Date, default: Date.now },
   expectedCompletionDate: { type: Date },
   completedDate:        { type: Date },

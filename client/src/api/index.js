@@ -835,6 +835,7 @@ export const api = {
   getTransfers: (params = '') => request(`/transfers${params ? '?' + new URLSearchParams(params) : ''}`),
   createTransfer: (data) => request('/transfers', { method: 'POST', body: JSON.stringify(data) }),
   updateTransfer: (id, data) => request(`/transfers/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  updateTransferOtp: (id, data) => request(`/transfers/${id}/otp`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteTransfer: (id) => request(`/transfers/${id}`, { method: 'DELETE' }),
 
   // Core Business Module 6: Auto Parts & Inventory Stock Movement
@@ -859,12 +860,14 @@ export const api = {
   getFinanceAccounts: (params = '') => request(`/finance-accounts${params ? '?' + new URLSearchParams(params) : ''}`),
   createFinanceAccount: (data) => request('/finance-accounts', { method: 'POST', body: JSON.stringify(data) }),
   collectFinanceEmi: (id, data) => request(`/finance-accounts/${id}/collect-emi`, { method: 'POST', body: JSON.stringify(data) }),
+  markFinanceBounced: (id, data) => request(`/finance-accounts/${id}/bounce`, { method: 'POST', body: JSON.stringify(data) }),
   updateFinanceStatus: (id, data) => request(`/finance-accounts/${id}/status`, { method: 'PUT', body: JSON.stringify(data) }),
 
   // Step 3 Module 3: Refinance & Cash Loan Management
   getLoans: (params = '') => request(`/loans${params ? '?' + new URLSearchParams(params) : ''}`),
   createLoan: (data) => request('/loans', { method: 'POST', body: JSON.stringify(data) }),
   collectLoanEmi: (id, data) => request(`/loans/${id}/collect-emi`, { method: 'POST', body: JSON.stringify(data) }),
+  markLoanBounced: (id, data) => request(`/loans/${id}/bounce`, { method: 'POST', body: JSON.stringify(data) }),
   releaseLoanDocuments: (id, data) => request(`/loans/${id}/release-documents`, { method: 'PUT', body: JSON.stringify(data) }),
 
   // Step 3 Module 4: Customer Ledger

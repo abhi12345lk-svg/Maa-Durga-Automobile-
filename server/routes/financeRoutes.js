@@ -8,6 +8,7 @@ router.get('/:id', requireAuth, financeController.getFinanceAccountById);
 
 router.post('/', requireAuth, authorize('ADMIN', 'ACCOUNTANT', 'MANAGER'), financeController.createFinanceAccount);
 router.post('/:id/collect-emi', requireAuth, authorize('ADMIN', 'ACCOUNTANT'), financeController.collectEmi);
+router.post('/:id/bounce', requireAuth, authorize('ADMIN', 'ACCOUNTANT'), financeController.markInstallmentBounced);
 router.put('/:id/status', requireAuth, authorize('ADMIN', 'ACCOUNTANT'), financeController.updateFinanceStatus);
 
 module.exports = router;

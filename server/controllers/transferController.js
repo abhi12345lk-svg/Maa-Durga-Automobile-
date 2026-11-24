@@ -86,6 +86,10 @@ exports.createTransfer = async (req, res) => {
       applicationNo,
       documentsSentToRTO = 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC',
       documentsPending = 'None',
+      sellerOtpStatus = 'Pending',
+      buyerOtpStatus = 'Pending',
+      sellerOtpDate,
+      buyerOtpDate,
       rtoSubmissionDate,
       expectedCompletionDate,
       transferStatus = 'Pending',
@@ -124,6 +128,10 @@ exports.createTransfer = async (req, res) => {
       applicationNo: (applicationNo || '').trim(),
       documentsSentToRTO,
       documentsPending,
+      sellerOtpStatus,
+      buyerOtpStatus,
+      sellerOtpDate: sellerOtpStatus === 'Verified' ? (sellerOtpDate ? new Date(sellerOtpDate) : new Date()) : undefined,
+      buyerOtpDate: buyerOtpStatus === 'Verified' ? (buyerOtpDate ? new Date(buyerOtpDate) : new Date()) : undefined,
       rtoSubmissionDate: rtoSubmissionDate ? new Date(rtoSubmissionDate) : new Date(),
       expectedCompletionDate: expectedCompletionDate ? new Date(expectedCompletionDate) : undefined,
       transferStatus,
@@ -163,12 +171,20 @@ exports.updateTransfer = async (req, res) => {
       'currentOwner', 'newOwner', 'buyerPhone', 'sellerPhone', 'rtoOffice',
       'applicationNo', 'documentsSentToRTO', 'documentsPending', 'rtoSubmissionDate',
       'expectedCompletionDate', 'completedDate', 'transferStatus', 'status',
+      'sellerOtpStatus', 'buyerOtpStatus', 'sellerOtpDate', 'buyerOtpDate',
       'agentName', 'agentFee', 'rtoGovtFee', 'remarks', 'documents'
     ];
 
     fields.forEach(f => {
       if (req.body[f] !== undefined) transfer[f] = req.body[f];
     });
+
+    if (transfer.sellerOtpStatus === 'Verified' && !transfer.sellerOtpDate) {
+      transfer.sellerOtpDate = new Date();
+    }
+    if (transfer.buyerOtpStatus === 'Verified' && !transfer.buyerOtpDate) {
+      transfer.buyerOtpDate = new Date();
+    }
 
     if (transfer.transferStatus === 'Completed' && !transfer.completedDate) {
       transfer.completedDate = new Date();
@@ -196,6 +212,43 @@ exports.deleteTransfer = async (req, res) => {
 
     await OwnershipTransfer.findByIdAndDelete(transfer._id);
     res.json({ success: true, message: 'Transfer record deleted' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// @desc Quick update Seller or Buyer Parivahan OTP status
+exports.updateOtpStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { party, status } = req.body; // party: 'seller' | 'buyer', status: 'Pending' | 'Verified' | 'Exempted'
+    
+    let transfer = null;
+    if (id.match(/^[0-9a-fA-F]{24}$/)) {
+      transfer = await OwnershipTransfer.findById(id);
+    }
+    if (!transfer) {
+      transfer = await OwnershipTransfer.findOne({ transferId: id });
+    }
+    if (!transfer) return res.status(404).json({ error: 'Ownership transfer record not found' });
+
+    const newStatus = status || 'Verified';
+    if (party === 'seller') {
+      transfer.sellerOtpStatus = newStatus;
+      transfer.sellerOtpDate = newStatus === 'Verified' ? new Date() : undefined;
+    } else if (party === 'buyer') {
+      transfer.buyerOtpStatus = newStatus;
+      transfer.buyerOtpDate = newStatus === 'Verified' ? new Date() : undefined;
+    } else {
+      return res.status(400).json({ error: 'Valid party (seller or buyer) required' });
+    }
+
+    await transfer.save();
+    res.json({
+      success: true,
+      message: `${party.toUpperCase()} Parivahan OTP marked as ${newStatus}`,
+      data: transfer
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

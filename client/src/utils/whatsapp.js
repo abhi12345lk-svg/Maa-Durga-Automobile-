@@ -149,3 +149,42 @@ Maa Durga Automobile · Station Road, Raipur (C.G.)
 
   openWhatsApp(sale.customerPhone, msg);
 };
+
+/**
+ * 4. Share Cheque / EMI Bounced Notice via WhatsApp
+ */
+export const shareEmiBouncedNotice = ({
+  customerName,
+  customerMobile,
+  accountNumber,
+  vehicleName,
+  registrationNumber,
+  installmentNo,
+  amount = 0,
+  bounceCharge = 500,
+  bounceReason = 'Cheque Return / ECS Mandate Return',
+  totalOutstanding = 0
+}) => {
+  const msg =
+`⚠️ *MAA DURGA AUTOMOBILE - URGENT BOUNCE NOTICE*
+────────────────────────
+Dear *${customerName || 'Customer'}*,
+Your vehicle installment payment has *BOUNCED* / returned unpaid.
+
+• *Vehicle:* ${vehicleName || ''} (${registrationNumber || 'N/A'})
+• *Account / Loan No:* ${accountNumber || 'N/A'}
+• *Installment #:* ${installmentNo || 1}
+• *EMI Amount:* ₹${Number(amount || 0).toLocaleString('en-IN')}
+• *Return / Bounce Charge:* ₹${Number(bounceCharge || 0).toLocaleString('en-IN')}
+• *Return Reason:* ${bounceReason}
+• *Current Outstanding:* ₹${Number(totalOutstanding || 0).toLocaleString('en-IN')}
+
+🚨 *Action Required:*
+Please clear this overdue installment immediately along with the return charge at our showroom counter to prevent vehicle seizure and adverse credit reporting.
+
+────────────────────────
+Maa Durga Automobile · Station Road, Raipur (C.G.)
+📞 Helpline: +91 98271 23456`;
+
+  openWhatsApp(customerMobile, msg);
+};

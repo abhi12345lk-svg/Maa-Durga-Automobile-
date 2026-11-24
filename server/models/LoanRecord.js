@@ -5,10 +5,13 @@ const loanEmiSchema = new mongoose.Schema({
   dueDate:         { type: Date, required: true },
   amount:          { type: Number, required: true },
   paidAmount:      { type: Number, default: 0 },
-  status:          { type: String, enum: ['Pending', 'Partial', 'Paid', 'Overdue'], default: 'Pending' },
+  status:          { type: String, enum: ['Pending', 'Partial', 'Paid', 'Overdue', 'Bounced'], default: 'Pending' },
   paymentDate:     { type: Date },
   receiptNo:       { type: String, default: '' },
-  penaltyApplied:  { type: Number, default: 0 }
+  penaltyApplied:  { type: Number, default: 0 },
+  bounceDate:      { type: Date },
+  bounceCharge:    { type: Number, default: 0 },
+  bounceReason:    { type: String, default: '' }
 }, { _id: false });
 
 const loanRecordSchema = new mongoose.Schema({

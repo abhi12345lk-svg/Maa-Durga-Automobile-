@@ -52,6 +52,8 @@ export default function Dashboard({
   const emiCollections = Number(d.emiCollections ?? 0);
   const emiOutstanding = Number(d.emiOutstanding ?? 0);
   const overdueAccounts = Number(d.overdueAccounts ?? 0);
+  const bouncedAccounts = Number(d.bouncedAccounts ?? 0);
+  const bouncedEmiCount = Number(d.bouncedEmiCount ?? 0);
   const activeLoans = Number(d.activeLoans ?? 0);
   const closedLoans = Number(d.closedLoans ?? 0);
   const lowStockItems = Number(d.lowStockItems ?? 0);
@@ -326,11 +328,20 @@ export default function Dashboard({
             className="bg-white p-4 rounded-lg border border-[#e6e5e1] shadow-xs cursor-pointer hover:border-[#c2410c] transition-colors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Overdue Delinquency</span>
+              <span className="text-[0.78rem] font-bold text-[#374151] uppercase tracking-wider">Overdue &amp; Bounced</span>
               <span className="p-1.5 rounded-md bg-[#fff7ed] text-[#c2410c]"><AlertTriangle size={16} /></span>
             </div>
-            <span className="text-xl sm:text-2xl font-extrabold text-[#c2410c] mt-2 block num-tabular">{overdueAccounts}</span>
-            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">Accounts requiring collection notice</span>
+            <div className="flex items-baseline gap-2 mt-2">
+              <span className="text-xl sm:text-2xl font-extrabold text-[#c2410c] num-tabular">{overdueAccounts}</span>
+              {bouncedAccounts > 0 && (
+                <span className="text-[0.68rem] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300">
+                  {bouncedAccounts} Bounced
+                </span>
+              )}
+            </div>
+            <span className="text-[0.8rem] font-semibold text-[#4b5563] mt-1 block">
+              {bouncedAccounts > 0 ? `⚠️ ${bouncedEmiCount} Cheque/ECS Bounced cases` : 'Accounts requiring collection notice'}
+            </span>
           </div>
 
           <div 

@@ -248,3 +248,54 @@ exports.releaseLoanDocuments = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+// @desc Mark a Loan EMI installment as Bounced with optional bounce penalty
+exports.markInstallmentBounced = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { installmentNo, bounceCharge = 500, bounceReason = 'Cheque Return / Cash Loan Default' } = req.body;
+
+    let loan = null;
+    if (id.match(/^[0-9a-fA-F]{24}$/)) loan = await LoanRecord.findById(id);
+    if (!loan) loan = await LoanRecord.findOne({ loanId: id });
+    if (!loan) return res.status(404).json({ error: 'Loan record not found' });
+
+    const num = Number(installmentNo);
+    const schedule = (loan.emiSchedule && loan.emiSchedule.length) ? loan.emiSchedule : (loan.installments || []);
+    const installment = schedule.find(i => Number(i.emiNumber || i.installmentNo) === num);
+
+    if (!installment) {
+      return res.status(404).json({ error: `Installment #${installmentNo} not found in schedule` });
+    }
+
+    installment.status = 'Bounced';
+    installment.bounceDate = new Date();
+    installment.bounceCharge = Number(bounceCharge || 0);
+    installment.bounceReason = bounceReason || 'Cheque / Cash Loan Default';
+
+    if (Number(bounceCharge) > 0) {
+      loan.overdueCharges = (loan.overdueCharges || 0) + Number(bounceCharge);
+    }
+
+    await loan.save();
+
+    try {
+      const { logActivity } = require('../services/activityLogger');
+      logActivity({
+        action: 'BOUNCED_LOAN_EMI',
+        entityType: 'LOAN',
+        entityId: loan.loanId,
+        details: `${loan.loanType} EMI #${num} marked as BOUNCED for ${loan.registrationNumber}. Penalty ₹${bounceCharge} added.`,
+        performedBy: req.user?.name || 'Admin'
+      });
+    } catch (_) {}
+
+    res.json({
+      success: true,
+      message: `EMI #${num} marked as Bounced. Penalty ₹${bounceCharge} added.`,
+      data: loan
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};

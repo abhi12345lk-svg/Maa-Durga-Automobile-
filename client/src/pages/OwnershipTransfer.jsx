@@ -28,6 +28,8 @@ export default function OwnershipTransfer({ currentUser }) {
     applicationNo: '',
     documentsSentToRTO: 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC',
     documentsPending: 'None',
+    sellerOtpStatus: 'Pending',
+    buyerOtpStatus: 'Pending',
     rtoSubmissionDate: new Date().toISOString().substring(0, 10),
     expectedCompletionDate: '',
     transferStatus: 'Pending',
@@ -106,6 +108,8 @@ export default function OwnershipTransfer({ currentUser }) {
       applicationNo: t.applicationNo || '',
       documentsSentToRTO: t.documentsSentToRTO || 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC',
       documentsPending: t.documentsPending || 'None',
+      sellerOtpStatus: t.sellerOtpStatus || 'Pending',
+      buyerOtpStatus: t.buyerOtpStatus || 'Pending',
       rtoSubmissionDate: t.rtoSubmissionDate ? new Date(t.rtoSubmissionDate).toISOString().substring(0, 10) : new Date().toISOString().substring(0, 10),
       expectedCompletionDate: t.expectedCompletionDate ? new Date(t.expectedCompletionDate).toISOString().substring(0, 10) : '',
       transferStatus: t.transferStatus || t.status || 'Pending',
@@ -115,6 +119,16 @@ export default function OwnershipTransfer({ currentUser }) {
       remarks: t.remarks || ''
     });
     setIsModalOpen(true);
+  };
+
+  const handleToggleOtp = async (transferId, party, currentStatus) => {
+    const nextStatus = currentStatus === 'Verified' ? 'Pending' : 'Verified';
+    try {
+      await api.updateTransferOtp(transferId, { party, status: nextStatus });
+      await fetchTransfers();
+    } catch (err) {
+      alert(err.message || 'Failed to update OTP status');
+    }
   };
 
   const handleDelete = async (id) => {
@@ -131,6 +145,7 @@ export default function OwnershipTransfer({ currentUser }) {
   const pendingAlertCount = transfers.filter(t => (t.transferStatus || t.status) !== 'Completed').length;
   const inProcessCount = transfers.filter(t => (t.transferStatus || t.status) === 'In Process').length;
   const completedCount = transfers.filter(t => (t.transferStatus || t.status) === 'Completed').length;
+  const pendingOtpCount = transfers.filter(t => (t.sellerOtpStatus !== 'Verified' || t.buyerOtpStatus !== 'Verified') && (t.transferStatus || t.status) !== 'Completed').length;
 
   return (
     <div className="space-y-6">
@@ -164,6 +179,8 @@ export default function OwnershipTransfer({ currentUser }) {
               applicationNo: '',
               documentsSentToRTO: 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC',
               documentsPending: 'None',
+              sellerOtpStatus: 'Pending',
+              buyerOtpStatus: 'Pending',
               rtoSubmissionDate: new Date().toISOString().substring(0, 10),
               expectedCompletionDate: '',
               transferStatus: 'Pending',
@@ -182,8 +199,8 @@ export default function OwnershipTransfer({ currentUser }) {
       </div>
 
       {/* Metrics — Spacious & Balanced */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-5">
+        <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Pending RTO Clearances</span>
             <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-[#c2410c] dark:text-amber-400 border border-amber-200 dark:border-amber-900/40"><Clock size={18} /></span>
@@ -192,16 +209,25 @@ export default function OwnershipTransfer({ currentUser }) {
           <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Transfers requiring RTO processing</div>
         </div>
 
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+        <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">In Process with Agent / RTO</span>
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">In Process at RTO</span>
             <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><Building2 size={18} /></span>
           </div>
           <div className="text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-3 num-tabular">{inProcessCount}</div>
           <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Application filed with CG-04</div>
         </div>
 
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+        <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Parivahan OTP Pending</span>
+            <span className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40"><UserCheck size={18} /></span>
+          </div>
+          <div className="text-3xl font-black text-rose-700 dark:text-rose-400 mt-3 num-tabular">{pendingOtpCount}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Seller / Buyer Aadhaar OTP awaited</div>
+        </div>
+
+        <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Completed &amp; Handed Over</span>
             <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#15803d] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40"><CheckCircle2 size={18} /></span>
@@ -268,6 +294,7 @@ export default function OwnershipTransfer({ currentUser }) {
                 <th className="py-3 px-3.5">To (Buyer / New Owner)</th>
                 <th className="py-3 px-3.5">RTO Office & App No</th>
                 <th className="py-3 px-3.5">Submission Date</th>
+                <th className="py-3 px-3.5 text-center">Parivahan OTP</th>
                 <th className="py-3 px-3.5 text-center">Status</th>
                 <th className="py-3 px-3.5 text-right">Actions</th>
               </tr>
@@ -275,13 +302,13 @@ export default function OwnershipTransfer({ currentUser }) {
             <tbody className="divide-y divide-[#e5e4de]">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="text-center py-8 text-[#8a8882]">
+                  <td colSpan="9" className="text-center py-8 text-[#8a8882]">
                     Loading transfer records from MongoDB Atlas...
                   </td>
                 </tr>
               ) : filteredTransfers.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="text-center py-8 text-[#8a8882]">
+                  <td colSpan="9" className="text-center py-8 text-[#8a8882]">
                     No ownership transfer records found. Click "+ New Ownership Transfer" to start tracking.
                   </td>
                 </tr>
@@ -316,6 +343,42 @@ export default function OwnershipTransfer({ currentUser }) {
                       </td>
                       <td className="py-3 px-3.5 text-[#75736d]">
                         {t.rtoSubmissionDate ? new Date(t.rtoSubmissionDate).toLocaleDateString('en-IN') : 'N/A'}
+                      </td>
+                      <td className="py-3 px-3.5">
+                        <div className="flex flex-col gap-1 items-start min-w-[130px]">
+                          <div className="flex items-center gap-1.5 w-full justify-between">
+                            <span className="text-[0.66rem] text-[#75736d] font-semibold">Seller:</span>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleOtp(t._id || t.transferId, 'seller', t.sellerOtpStatus)}
+                              title="Click to toggle Seller OTP status"
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-bold border transition-colors ${
+                                t.sellerOtpStatus === 'Verified'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                                  : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                              }`}
+                            >
+                              {t.sellerOtpStatus === 'Verified' ? <CheckCircle2 size={10} className="text-emerald-600" /> : <Clock size={10} className="text-amber-600" />}
+                              <span>{t.sellerOtpStatus === 'Verified' ? 'Verified' : 'Pending'}</span>
+                            </button>
+                          </div>
+                          <div className="flex items-center gap-1.5 w-full justify-between">
+                            <span className="text-[0.66rem] text-[#75736d] font-semibold">Buyer:</span>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleOtp(t._id || t.transferId, 'buyer', t.buyerOtpStatus)}
+                              title="Click to toggle Buyer OTP status"
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-bold border transition-colors ${
+                                t.buyerOtpStatus === 'Verified'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                                  : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                              }`}
+                            >
+                              {t.buyerOtpStatus === 'Verified' ? <CheckCircle2 size={10} className="text-emerald-600" /> : <Clock size={10} className="text-amber-600" />}
+                              <span>{t.buyerOtpStatus === 'Verified' ? 'Verified' : 'Pending'}</span>
+                            </button>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-3 px-3.5 text-center">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold border ${statusBadge}`}>
@@ -481,6 +544,47 @@ export default function OwnershipTransfer({ currentUser }) {
                   onChange={(e) => setFormData({ ...formData, documentsSentToRTO: e.target.value })}
                   className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
                 />
+              </div>
+
+              {/* Parivahan Vahan 4.0 OTP Verification Box */}
+              <div className="p-3 bg-amber-50/70 rounded-lg border border-amber-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-[0.72rem] font-bold text-amber-900 uppercase tracking-wide flex items-center gap-1.5">
+                    <UserCheck size={14} className="text-[#c81e1e]" />
+                    Parivahan Aadhaar OTP Verification (Seller &amp; Buyer)
+                  </label>
+                  <span className="text-[0.65rem] text-[#75736d]">Both OTPs required for transfer</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-[0.7rem] font-semibold text-[#141413] mb-1">Seller Parivahan OTP Status</label>
+                    <select
+                      value={formData.sellerOtpStatus || 'Pending'}
+                      onChange={(e) => setFormData({ ...formData, sellerOtpStatus: e.target.value })}
+                      className={`w-full px-2.5 py-1.5 rounded font-semibold text-xs border focus:outline-none ${
+                        formData.sellerOtpStatus === 'Verified' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-amber-800 border-amber-300'
+                      }`}
+                    >
+                      <option value="Pending">⏳ Pending (Seller OTP Awaited)</option>
+                      <option value="Verified">✅ Verified (OTP Submitted)</option>
+                      <option value="Exempted">Exempted / Offline Physical NOC</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[0.7rem] font-semibold text-[#141413] mb-1">Buyer Parivahan OTP Status</label>
+                    <select
+                      value={formData.buyerOtpStatus || 'Pending'}
+                      onChange={(e) => setFormData({ ...formData, buyerOtpStatus: e.target.value })}
+                      className={`w-full px-2.5 py-1.5 rounded font-semibold text-xs border focus:outline-none ${
+                        formData.buyerOtpStatus === 'Verified' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-amber-800 border-amber-300'
+                      }`}
+                    >
+                      <option value="Pending">⏳ Pending (Buyer OTP Awaited)</option>
+                      <option value="Verified">✅ Verified (OTP Submitted)</option>
+                      <option value="Exempted">Exempted / Offline Physical NOC</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
               <div>
