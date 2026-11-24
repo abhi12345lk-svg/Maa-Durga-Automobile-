@@ -62,7 +62,6 @@ const Sidebar = React.memo(function Sidebar({
       items: [
         { id: 'reports', label: '12 Business Reports', icon: BarChart3 },
         { id: 'activity-logs', label: 'Activity Logs & Audit Trail', icon: History },
-        { id: 'staff', label: 'User Management & Roles', icon: UserCheck, badge: counts.staff },
         { id: 'settings', label: 'Showroom Settings', icon: Settings },
       ]
     }

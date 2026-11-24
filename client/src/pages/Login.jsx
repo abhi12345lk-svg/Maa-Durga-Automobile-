@@ -8,7 +8,7 @@ import {
 import { api } from '../api';
 
 export default function Login({ onLogin }) {
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -465,10 +465,10 @@ export default function Login({ onLogin }) {
             </div>
           </div>
 
-          <div className="mda-form-eyebrow">Admin Panel</div>
-          <h2 className="mda-form-title">Sign in to continue</h2>
+          <div className="mda-form-eyebrow">Owner Master Console</div>
+          <h2 className="mda-form-title">Maa Durga Automobile</h2>
           <p className="mda-form-sub">
-            Enter your administrator credentials for Maa Durga Auto, Raipur.
+            Single Admin Control Center · Raipur &amp; Dhamtari (C.G.)
           </p>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
@@ -480,7 +480,7 @@ export default function Login({ onLogin }) {
             )}
 
             <div className="mda-field">
-              <label htmlFor="mda-username" className="mda-label">Username</label>
+              <label htmlFor="mda-username" className="mda-label">Admin Username</label>
               <div className="mda-input-wrap">
                 <input
                   id="mda-username"
@@ -489,7 +489,6 @@ export default function Login({ onLogin }) {
                   onChange={(e) => setUsername(e.target.value)}
                   required
                   autoComplete="username"
-                  autoFocus
                   className="mda-input"
                   placeholder="admin"
                 />
@@ -497,7 +496,7 @@ export default function Login({ onLogin }) {
             </div>
 
             <div className="mda-field">
-              <label htmlFor="mda-password" className="mda-label">Password</label>
+              <label htmlFor="mda-password" className="mda-label">Master Password</label>
               <div className="mda-input-wrap">
                 <input
                   id="mda-password"
@@ -505,9 +504,10 @@ export default function Login({ onLogin }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  autoFocus
                   autoComplete="current-password"
                   className="mda-input has-toggle"
-                  placeholder="Enter password"
+                  placeholder="Enter password (e.g. admin123)"
                 />
                 <button
                   type="button"
