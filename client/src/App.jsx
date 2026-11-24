@@ -19,6 +19,7 @@ import LoanManagement from './pages/LoanManagement';
 import CustomerLedger from './pages/CustomerLedger';
 import BusinessReports from './pages/BusinessReports';
 import Payments from './pages/Payments';
+import ActivityLogs from './pages/ActivityLogs';
 
 import InvoiceModal from './components/InvoiceModal';
 import VehicleModal from './components/modals/VehicleModal';
@@ -621,6 +622,11 @@ export default function App() {
                 <BusinessReports 
                   settings={settings}
                 />
+              )}
+
+              {/* Dedicated Activity Logs & Audit Trail Page */}
+              {(activeTab === 'activity-logs' || activeTab === 'audit-logs' || activeTab === 'logs') && (
+                <ActivityLogs />
               )}
 
               {/* User Management / Staff Directory */}

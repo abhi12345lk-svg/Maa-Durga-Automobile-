@@ -7,7 +7,10 @@ require('dotenv').config(); // Fallback to root .env if present
 const connectDB = require('./config/db');
 
 // Initialize MongoDB Connection
-connectDB();
+connectDB().then(() => {
+  const { seedInitialActivityLogs } = require('./services/activityLogger');
+  seedInitialActivityLogs().catch(() => {});
+});
 
 const apiRouter = require('./routes/apiRouter');
 

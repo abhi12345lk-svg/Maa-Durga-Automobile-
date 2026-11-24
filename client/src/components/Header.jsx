@@ -54,6 +54,8 @@ const Header = React.memo(function Header({
     'customer-ledger': 'Customer Ledger',
     'collections': 'Cashbook & Payments',
     'reports': '12 Business Reports',
+    'activity-logs': 'Activity Logs & Audit Trail',
+    'audit-logs': 'Activity Logs & Audit Trail',
     'staff': 'User Management & Roles',
     'settings': 'Showroom Settings'
   };

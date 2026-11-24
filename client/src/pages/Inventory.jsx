@@ -312,6 +312,22 @@ export default function Inventory({
         </div>
       </div>
 
+      {/* SECTION BANNER: Fleet Stock & Inventory Volume */}
+      <div className="flex items-center justify-between px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#1d4ed8]"></span>
+          <h2 className="text-[0.82rem] font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">
+            1. Fleet Stock &amp; Inventory Volume
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-100/80 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300">
+            {filteredVehicles.length} of {vehicles.length} Units
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Live Showroom Inventory
+        </div>
+      </div>
+
       {/* Grid, Table, or Costing View */}
       {filteredVehicles.length === 0 ? (
         <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '50px 20px', textAlign: 'center', color: '#64748b' }}>

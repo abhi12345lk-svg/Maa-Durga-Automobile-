@@ -7,6 +7,7 @@ const Expense = require('../models/Expense');
 const Customer = require('../models/Customer');
 const Payment = require('../models/Payment');
 const financialService = require('../services/financialService');
+const { logActivity } = require('../services/activityLogger');
 
 const generateSaleId = async (prefix = 'MDA-SALE') => {
   const count = await VehicleSale.countDocuments();
@@ -453,6 +454,17 @@ exports.createSale = async (req, res) => {
       vehicleRegNo: regNo,
       paymentMode,
       notes: `Vehicle Sale Invoice #${invoiceNo} (${newSale.vehicleName})`
+    });
+
+    logActivity({
+      action: 'PAYMENT',
+      module: 'SALES',
+      description: `Executed vehicle sales deal Invoice #${invoiceNo} for ${newSale.vehicleName} (${regNo}) to customer ${custName}. Selling Price: ₹${sPrice.toLocaleString('en-IN')}, Landed Profit: +₹${netProfit.toLocaleString('en-IN')}.`,
+      entityId: invoiceNo,
+      entityType: 'VehicleSale',
+      severity: 'SUCCESS',
+      metadata: { invoiceNo, sellingPrice: sPrice, netProfit, customer: custName, registrationNumber: regNo },
+      req
     });
 
     res.status(201).json({

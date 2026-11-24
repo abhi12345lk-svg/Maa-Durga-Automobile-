@@ -195,6 +195,19 @@ exports.processEmiCollection = async ({
     });
   }
 
+  try {
+    const { logActivity } = require('./activityLogger');
+    logActivity({
+      action: 'PAYMENT',
+      module: accountDoc.loanType ? 'LOANS' : 'FINANCE',
+      description: `Collected EMI payment of ₹${collectionAmount.toLocaleString('en-IN')} (Receipt #${receiptNo}) from ${accountDoc.customer || accountDoc.customerName} for ${accountDoc.registrationNumber}. Mode: ${paymentMode}.`,
+      entityId: receiptNo,
+      entityType: accountDoc.loanType ? 'LoanRecord' : 'FinanceAccount',
+      severity: 'SUCCESS',
+      metadata: { receiptNo, amount: collectionAmount, registrationNumber: accountDoc.registrationNumber }
+    });
+  } catch {}
+
   return {
     receiptNo,
     paymentRecord,

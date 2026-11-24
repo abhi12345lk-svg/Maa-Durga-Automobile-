@@ -889,6 +889,12 @@ export const api = {
   // Step 4 Module 6: Dealership Operational Notifications
   getDealershipNotifications: () => request('/notifications'),
 
+  // Dedicated Activity Log & Audit Trail
+  getActivityLogs: (params = {}) => request(`/activity-logs?${new URLSearchParams(params)}`),
+  createActivityLog: (data) => request('/activity-logs', { method: 'POST', body: JSON.stringify(data) }),
+  clearActivityLogs: (days = 90) => request(`/activity-logs/clear?days=${days}`, { method: 'DELETE' }),
+  exportActivityLogsCSVUrl: (params = {}) => `${API_BASE}/activity-logs/export?${new URLSearchParams(params)}`,
+
   // Generic Request Handlers
   get: (endpoint) => request(endpoint, {}),
   post: (endpoint, body) => request(endpoint, { method: 'POST', body: JSON.stringify(body) }),

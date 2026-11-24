@@ -4,7 +4,7 @@ import {
   Receipt, Users, Building2, Banknote, Wrench, 
   FileSpreadsheet, Building, CreditCard, BarChart3, Settings, 
   UserCheck, Printer, Package, X, LogOut, Hexagon, Landmark, 
-  CheckCircle2, Search, Calculator, CalendarCheck
+  CheckCircle2, Search, Calculator, CalendarCheck, History
 } from 'lucide-react';
 
 const Sidebar = React.memo(function Sidebar({ 
@@ -60,6 +60,7 @@ const Sidebar = React.memo(function Sidebar({
       group: 'REPORTS & SYSTEM',
       items: [
         { id: 'reports', label: '12 Business Reports', icon: BarChart3 },
+        { id: 'activity-logs', label: 'Activity Logs & Audit Trail', icon: History },
         { id: 'staff', label: 'User Management & Roles', icon: UserCheck, badge: counts.staff },
         { id: 'settings', label: 'Showroom Settings', icon: Settings },
       ]

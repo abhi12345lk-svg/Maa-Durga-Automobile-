@@ -2,6 +2,7 @@ const VehicleRepair = require('../models/VehicleRepair');
 const Vehicle = require('../models/Vehicle');
 const Customer = require('../models/Customer');
 const financialService = require('../services/financialService');
+const { logActivity } = require('../services/activityLogger');
 
 const generateRepairId = async () => {
   const count = await VehicleRepair.countDocuments();
@@ -154,6 +155,17 @@ exports.createRepair = async (req, res) => {
       v.totalCost = (v.purchaseCost || 0) + v.repairCost;
       await v.save();
     }
+
+    logActivity({
+      action: 'CREATE',
+      module: 'REPAIRS',
+      description: `Created Workshop Job Card #${repair.repairId} for ${repair.registrationNumber}: "${repair.repairDescription}". Total Billed: ₹${Number(repair.totalRepairCost || 0).toLocaleString('en-IN')}.`,
+      entityId: repair.repairId,
+      entityType: 'VehicleRepair',
+      severity: 'INFO',
+      metadata: { repairId: repair.repairId, partsCost: repair.partsCost, labourCharges: repair.labourCharges },
+      req
+    });
 
     res.status(201).json({
       success: true,

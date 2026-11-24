@@ -1,6 +1,7 @@
 const VehiclePurchase = require('../models/VehiclePurchase');
 const Vehicle = require('../models/Vehicle');
 const Customer = require('../models/Customer');
+const { logActivity } = require('../services/activityLogger');
 
 // Helper to generate unique ID
 const generatePurchaseId = async () => {
@@ -215,6 +216,17 @@ exports.createPurchase = async (req, res) => {
       linkedVehicleId: vehicle._id
     });
 
+    logActivity({
+      action: 'CREATE',
+      module: 'PURCHASES',
+      description: `Inward purchase agreement recorded for ${purchase.vehicleName || purchase.model} (${purchase.registrationNumber}) from seller ${purchase.sellerName} at ₹${Number(purchase.purchasePrice || 0).toLocaleString('en-IN')}.`,
+      entityId: purchase.registrationNumber,
+      entityType: 'VehiclePurchase',
+      severity: 'SUCCESS',
+      metadata: { purchaseId: purchase.purchaseId, purchasePrice: purchase.purchasePrice },
+      req
+    });
+
     res.status(201).json({
       success: true,
       data: purchase,
@@ -284,6 +296,17 @@ exports.deletePurchase = async (req, res) => {
     if (!purchase) return res.status(404).json({ error: 'Purchase record not found' });
 
     await VehiclePurchase.findByIdAndDelete(purchase._id);
+
+    logActivity({
+      action: 'DELETE',
+      module: 'PURCHASES',
+      description: `Deleted purchase record ${purchase.purchaseId} for ${purchase.registrationNumber} (Seller: ${purchase.sellerName}).`,
+      entityId: purchase.registrationNumber,
+      entityType: 'VehiclePurchase',
+      severity: 'WARNING',
+      req
+    });
+
     res.json({ success: true, message: 'Purchase record deleted' });
   } catch (err) {
     res.status(500).json({ error: err.message });
