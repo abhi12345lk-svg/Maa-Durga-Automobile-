@@ -6,8 +6,9 @@ import {
   Info, Eye, Calendar, ArrowRight, Check, Trash2, SlidersHorizontal
 } from 'lucide-react';
 import { api } from '../api';
+import { canClearAuditLogs } from '../utils/permissions';
 
-export default function ActivityLogs() {
+export default function ActivityLogs({ currentUser }) {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({

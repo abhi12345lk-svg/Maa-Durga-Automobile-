@@ -33,7 +33,8 @@ import PartModal from './components/modals/PartModal';
 import ReceiptModal from './components/ReceiptModal';
 
 import { api } from './api';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { CheckCircle2, AlertCircle, ShieldAlert } from 'lucide-react';
+import { canAccessTab, canDeleteRecord } from './utils/permissions';
 
 export default function App() {
   // Authentication state (persisted across page refresh via localStorage & sessionStorage)
@@ -190,6 +191,18 @@ export default function App() {
     setActiveTab('dashboard');
     showToast('Logged out of dealership session.');
   };
+
+  // Role preview switcher for Owner / Admin testing
+  const handleSwitchRole = useCallback((newRole) => {
+    setCurrentUser(prev => {
+      const updated = { ...(prev || { name: 'Admin' }), role: newRole };
+      try {
+        localStorage.setItem('apex_user', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    showToast(`Switched active session view to: ${newRole}`);
+  }, []);
 
   // Fetch live datasets for the 12 active business modules
   const loadAllData = useCallback(async () => {
@@ -480,6 +493,7 @@ export default function App() {
           setSearchQuery={setSearchQuery}
           currentUser={currentUser}
           onLogout={handleLogout}
+          onSwitchRole={handleSwitchRole}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           sidebarOpen={sidebarOpen}
           onToggleSidebar={toggleSidebar}
@@ -508,6 +522,22 @@ export default function App() {
               <div className="spinner" />
               <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Connecting to Maa Durga Automobile Cloud Engine...</p>
             </div>
+          ) : !canAccessTab(currentUser?.role, activeTab) ? (
+            <div className="flex flex-col items-center justify-center min-h-[50vh] p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm max-w-lg mx-auto mt-12">
+              <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4 shadow-xs">
+                <ShieldAlert size={32} />
+              </div>
+              <h2 className="text-xl font-black text-slate-900 dark:text-white">Module Access Restricted</h2>
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 max-w-sm mt-1.5 mb-6">
+                Your currently active role (<span className="text-red-600 dark:text-red-400 uppercase font-bold">{currentUser?.role || 'STAFF'}</span>) does not have access permissions for this department.
+              </p>
+              <button 
+                onClick={() => setActiveTab('dashboard')} 
+                className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+              >
+                Return to Dashboard
+              </button>
+            </div>
           ) : (
             <>
               {/* 1. Executive Dashboard (16 Real KPIs) */}
@@ -518,6 +548,7 @@ export default function App() {
                   sales={sales}
                   services={services}
                   customers={customers}
+                  currentUser={currentUser}
                   onNavigate={setActiveTab}
                   onViewInvoice={(sale) => { setSelectedInvoiceSale(sale); setIsInvoiceOpen(true); }}
                   onOpenAddSale={() => { setPreselectedVehicleForSale(null); setIsSaleModalOpen(true); }}
@@ -528,6 +559,7 @@ export default function App() {
               {/* 2. Vehicle Purchases & Landed Cost */}
               {(activeTab === 'purchases' || activeTab === 'tradeins' || activeTab === 'vehicle-purchase') && (
                 <Purchases 
+                  currentUser={currentUser}
                   onSelectVehicleForSale={handleSelectVehicleForSale}
                   onOpenInvoice={handleOpenInvoice}
                 />
@@ -548,12 +580,15 @@ export default function App() {
 
               {/* 4. Vehicle Repairs & Job Cards */}
               {(activeTab === 'service' || activeTab === 'repairs') && (
-                <RepairManagement />
+                <RepairManagement 
+                  currentUser={currentUser}
+                />
               )}
 
               {/* 5. Auto Parts & Inventory Management */}
               {activeTab === 'parts' && (
                 <Parts
+                  currentUser={currentUser}
                   parts={parts}
                   onAddPart={() => { setEditingPart(null); setIsPartModalOpen(true); }}
                   onEditPart={(p) => { setEditingPart(p); setIsPartModalOpen(true); }}
@@ -564,17 +599,22 @@ export default function App() {
 
               {/* 6. Ownership Transfer Management */}
               {(activeTab === 'transfers' || activeTab === 'ownership-transfers') && (
-                <OwnershipTransfer />
+                <OwnershipTransfer 
+                  currentUser={currentUser}
+                />
               )}
 
               {/* 7. RTO Management */}
               {(activeTab === 'rto' || activeTab === 'rto-management') && (
-                <RTOManagement />
+                <RTOManagement 
+                  currentUser={currentUser}
+                />
               )}
 
               {/* 8. Vehicle Sales & Invoices */}
               {activeTab === 'sales' && (
                 <Sales 
+                  currentUser={currentUser}
                   activeTab={activeTab}
                   sales={sales}
                   onAddSale={() => { setPreselectedVehicleForSale(null); setIsSaleModalOpen(true); }}
@@ -587,28 +627,36 @@ export default function App() {
               {/* 9. Customers & Sellers Directory */}
               {activeTab === 'customers' && (
                 <Customers 
+                  currentUser={currentUser}
                   onViewHistory={(c) => { setSelectedCustomerForHistory(c); setIsCustomerHistoryOpen(true); }}
                 />
               )}
 
               {/* 10. Institutional & Showroom Finance */}
               {(activeTab === 'finance-accounts' || activeTab === 'finance-management') && (
-                <FinanceManagement />
+                <FinanceManagement 
+                  currentUser={currentUser}
+                />
               )}
 
               {/* 11. Refinance & Cash Loans */}
               {(activeTab === 'paper-finance' || activeTab === 'loans' || activeTab === 'loan-management' || activeTab === 'finance-apps') && (
-                <LoanManagement />
+                <LoanManagement 
+                  currentUser={currentUser}
+                />
               )}
 
               {/* 12. Customer Ledger */}
               {(activeTab === 'customer-ledger' || activeTab === 'ledger') && (
-                <CustomerLedger />
+                <CustomerLedger 
+                  currentUser={currentUser}
+                />
               )}
 
               {/* Centralized Payments & Cashbook */}
               {(activeTab === 'collections' || activeTab === 'payments') && (
                 <Payments 
+                  currentUser={currentUser}
                   activeTab={activeTab}
                   sales={sales}
                   settings={settings}
@@ -620,18 +668,22 @@ export default function App() {
               {/* 12 Business Reports */}
               {activeTab === 'reports' && (
                 <BusinessReports 
+                  currentUser={currentUser}
                   settings={settings}
                 />
               )}
 
               {/* Dedicated Activity Logs & Audit Trail Page */}
               {(activeTab === 'activity-logs' || activeTab === 'audit-logs' || activeTab === 'logs') && (
-                <ActivityLogs />
+                <ActivityLogs 
+                  currentUser={currentUser}
+                />
               )}
 
               {/* User Management / Staff Directory */}
               {activeTab === 'staff' && (
                 <Staff 
+                  currentUser={currentUser}
                   staff={staff}
                   onAddStaff={() => { setEditingStaff(null); setIsStaffModalOpen(true); }}
                   onEditStaff={(member) => { setEditingStaff(member); setIsStaffModalOpen(true); }}
@@ -642,6 +694,7 @@ export default function App() {
               {/* Showroom Settings */}
               {activeTab === 'settings' && (
                 <Settings 
+                  currentUser={currentUser}
                   settings={settings}
                   onSaveSettings={handleSaveSettings}
                 />

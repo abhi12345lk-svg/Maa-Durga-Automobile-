@@ -5,8 +5,9 @@ import {
   X, Car, Clock, CheckCircle2, Building
 } from 'lucide-react';
 import { api } from '../api';
+import { canDeleteRecord } from '../utils/permissions';
 
-export default function Customers({ onViewHistory }) {
+export default function Customers({ onViewHistory, currentUser }) {
   const [activePartyTab, setActivePartyTab] = useState('CUSTOMERS'); // 'CUSTOMERS' or 'SELLERS'
   const [parties, setParties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -322,13 +323,15 @@ export default function Customers({ onViewHistory }) {
                           >
                             <Edit size={13} />
                           </button>
-                          <button
-                            onClick={() => handleDelete(p._id || p.customerId)}
-                            title="Delete Profile"
-                            className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                          {canDeleteRecord(currentUser?.role) && (
+                            <button
+                              onClick={() => handleDelete(p._id || p.customerId)}
+                              title="Delete Profile (Admin Only)"
+                              className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

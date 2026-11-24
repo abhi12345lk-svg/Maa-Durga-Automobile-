@@ -5,8 +5,9 @@ import {
   Car, Wrench, Shield, ChevronRight, X
 } from 'lucide-react';
 import { api } from '../api';
+import { canDeleteRecord } from '../utils/permissions';
 
-export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
+export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, currentUser }) {
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -369,13 +370,15 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
                           >
                             <Edit size={13} />
                           </button>
-                          <button
-                            onClick={() => handleDelete(p._id || p.purchaseId)}
-                            title="Delete Record"
-                            className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                          {canDeleteRecord(currentUser?.role) && (
+                            <button
+                              onClick={() => handleDelete(p._id || p.purchaseId)}
+                              title="Delete Record (Admin Only)"
+                              className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

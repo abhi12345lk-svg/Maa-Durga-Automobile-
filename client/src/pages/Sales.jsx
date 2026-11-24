@@ -3,6 +3,7 @@ import {
   Plus, Search, Eye, FileText, Trash2, CreditCard, 
   CheckCircle2, Clock, DollarSign, TrendingUp, TrendingDown, Receipt, X
 } from 'lucide-react';
+import { canDeleteRecord, canCreateSale } from '../utils/permissions';
 
 export default function Sales({ 
   activeTab,
@@ -10,7 +11,8 @@ export default function Sales({
   onAddSale, 
   onDeleteSale, 
   onViewInvoice,
-  onRecordPayment
+  onRecordPayment,
+  currentUser
 }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -261,11 +263,11 @@ export default function Sales({
                               Collect
                             </button>
                           )}
-                          {onDeleteSale && (
+                          {canDeleteRecord(currentUser?.role) && onDeleteSale && (
                             <button
                               onClick={() => onDeleteSale(sale._id || sale.id)}
                               className="p-1 text-[#7a7872] hover:text-[#c81e1e] transition-colors"
-                              title="Cancel / Revert Deal"
+                              title="Cancel / Revert Deal (Admin Only)"
                             >
                               <Trash2 size={13} />
                             </button>

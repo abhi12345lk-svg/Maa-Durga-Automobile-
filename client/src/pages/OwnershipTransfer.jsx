@@ -5,8 +5,9 @@ import {
   Building2, UserCheck, ShieldAlert
 } from 'lucide-react';
 import { api } from '../api';
+import { canDeleteRecord } from '../utils/permissions';
 
-export default function OwnershipTransfer() {
+export default function OwnershipTransfer({ currentUser }) {
   const [transfers, setTransfers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -330,13 +331,15 @@ export default function OwnershipTransfer() {
                           >
                             <Edit size={13} />
                           </button>
-                          <button
-                            onClick={() => handleDelete(t._id || t.transferId)}
-                            title="Delete Record"
-                            className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                          {canDeleteRecord(currentUser?.role) && (
+                            <button
+                              onClick={() => handleDelete(t._id || t.transferId)}
+                              title="Delete Record (Admin Only)"
+                              className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

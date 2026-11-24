@@ -6,6 +6,7 @@ import {
   UserCheck, Printer, Package, X, LogOut, Hexagon, Landmark, 
   CheckCircle2, Search, Calculator, CalendarCheck, History
 } from 'lucide-react';
+import { canAccessTab, normalizeRole } from '../utils/permissions';
 
 const Sidebar = React.memo(function Sidebar({ 
   activeTab, 
@@ -69,14 +70,19 @@ const Sidebar = React.memo(function Sidebar({
 
   const visibleGroups = useMemo(() => {
     const q = searchFilter.trim().toLowerCase();
+    const userRole = currentUser?.role || 'ADMIN';
+
     return menuGroups.map(group => {
+      // Role-based filtering: hide modules not allowed for current role
+      const roleAllowedItems = group.items.filter(item => canAccessTab(userRole, item.id));
+
       const filteredItems = q 
-        ? group.items.filter(item => item.label.toLowerCase().includes(q) || group.group.toLowerCase().includes(q))
-        : group.items;
+        ? roleAllowedItems.filter(item => item.label.toLowerCase().includes(q) || group.group.toLowerCase().includes(q))
+        : roleAllowedItems;
 
       return { ...group, items: filteredItems };
     }).filter(group => group.items.length > 0);
-  }, [menuGroups, searchFilter]);
+  }, [menuGroups, searchFilter, currentUser]);
 
   const userName = currentUser?.name || 'Administrator';
   const userInitials = userName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'AD';
@@ -203,7 +209,7 @@ const Sidebar = React.memo(function Sidebar({
           )}
         </div>
 
-        {/* User Footer */}
+        {/* User Footer with Role Badge */}
         <div className="p-3.5 border-t border-[#242321] bg-[#141413] flex flex-col gap-2.5">
           <div className="flex items-center gap-2.5 px-1">
             <div className="w-8 h-8 rounded-md bg-[#232220] border border-[#32312d] flex items-center justify-center text-[#f0efe9] font-semibold text-xs shrink-0">
@@ -211,7 +217,17 @@ const Sidebar = React.memo(function Sidebar({
             </div>
             <div className="overflow-hidden">
               <div className="text-[0.82rem] font-medium text-[#f0efe9] truncate">{userName}</div>
-              <div className="text-[0.7rem] text-[#7a7872]">Raipur, Chhattisgarh</div>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className={`text-[0.62rem] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${
+                  role === 'ADMIN' ? 'bg-red-950/80 text-red-400 border border-red-900/60' :
+                  role === 'ACCOUNTANT' ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-900/60' :
+                  role === 'WORKSHOP' ? 'bg-amber-950/80 text-amber-400 border border-amber-900/60' :
+                  'bg-blue-950/80 text-blue-400 border border-blue-900/60'
+                }`}>
+                  {role}
+                </span>
+                <span className="text-[0.68rem] text-[#7a7872]">Raipur</span>
+              </div>
             </div>
           </div>
           <button

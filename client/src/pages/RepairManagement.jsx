@@ -5,8 +5,9 @@ import {
   X, Car, User, DollarSign, Package
 } from 'lucide-react';
 import { api } from '../api';
+import { canDeleteRecord } from '../utils/permissions';
 
-export default function RepairManagement() {
+export default function RepairManagement({ currentUser }) {
   const [repairs, setRepairs] = useState([]);
   const [partsList, setPartsList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -377,13 +378,15 @@ export default function RepairManagement() {
                           >
                             <Edit size={13} />
                           </button>
-                          <button
-                            onClick={() => handleDelete(r._id || r.repairId)}
-                            title="Delete Record"
-                            className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                          {canDeleteRecord(currentUser?.role) && (
+                            <button
+                              onClick={() => handleDelete(r._id || r.repairId)}
+                              title="Delete Record (Admin Only)"
+                              className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

@@ -5,6 +5,7 @@ import {
   ChevronRight, X, History, Car, CheckCircle2, ShieldCheck
 } from 'lucide-react';
 import { api } from '../api';
+import { canDeleteRecord } from '../utils/permissions';
 
 const CATEGORIES = [
   'All',
@@ -18,7 +19,7 @@ const CATEGORIES = [
   'General Spares'
 ];
 
-export default function Parts() {
+export default function Parts({ currentUser }) {
   const [parts, setParts] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -423,13 +424,15 @@ export default function Parts() {
                           >
                             <Edit size={13} />
                           </button>
-                          <button
-                            onClick={() => handleDelete(p._id || p.partId)}
-                            title="Delete Part"
-                            className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                          {canDeleteRecord(currentUser?.role) && (
+                            <button
+                              onClick={() => handleDelete(p._id || p.partId)}
+                              title="Delete Part (Admin Only)"
+                              className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

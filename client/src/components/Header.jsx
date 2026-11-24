@@ -11,6 +11,7 @@ const Header = React.memo(function Header({
   currentUser = { role: 'admin', name: 'Admin' },
   onLogout,
   onNavigate,
+  onSwitchRole,
   vehicles = [],
   customers = [],
   sales = [],
@@ -257,21 +258,59 @@ const Header = React.memo(function Header({
               {initial}
             </div>
             <div className="hidden lg:flex flex-col text-left">
-              <span className="text-[0.82rem] font-semibold text-[#171716] leading-tight">{currentUser?.name || 'Admin'}</span>
-              <span className="text-[0.68rem] font-medium text-[#7a7872]">Admin Panel</span>
+              <span className="text-[0.82rem] font-semibold text-[#171716] dark:text-white leading-tight">{currentUser?.name || 'Admin'}</span>
+              <span className={`text-[0.62rem] font-black uppercase tracking-wider ${
+                (currentUser?.role || 'ADMIN').toUpperCase() === 'ADMIN' ? 'text-red-600 dark:text-red-400' :
+                (currentUser?.role || '').toUpperCase() === 'ACCOUNTANT' ? 'text-emerald-600 dark:text-emerald-400' :
+                (currentUser?.role || '').toUpperCase() === 'WORKSHOP' ? 'text-amber-600 dark:text-amber-400' :
+                'text-blue-600 dark:text-blue-400'
+              }`}>
+                {currentUser?.role || 'ADMIN'}
+              </span>
             </div>
           </button>
 
           {userMenuOpen && (
-            <div className="absolute top-12 right-0 w-48 bg-white rounded-lg border border-[#e6e5e1] shadow-lg overflow-hidden z-50">
-              <div className="px-3.5 py-2.5 border-b border-[#efeee9] bg-[#faf9f7]">
-                <div className="text-[0.83rem] font-semibold text-[#171716] truncate">{currentUser?.name || 'Admin'}</div>
-                <div className="text-[0.72rem] text-[#7a7872]">Maa Durga Auto · Raipur</div>
+            <div className="absolute top-12 right-0 w-52 bg-white dark:bg-slate-900 rounded-lg border border-[#e6e5e1] dark:border-slate-800 shadow-xl overflow-hidden z-50">
+              <div className="px-3.5 py-2.5 border-b border-[#efeee9] dark:border-slate-800 bg-[#faf9f7] dark:bg-slate-800/80">
+                <div className="text-[0.83rem] font-semibold text-[#171716] dark:text-white truncate">{currentUser?.name || 'Admin'}</div>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="text-[0.62rem] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    {currentUser?.role || 'ADMIN'}
+                  </span>
+                  <span className="text-[0.7rem] text-[#7a7872]">Raipur Showroom</span>
+                </div>
               </div>
+
+              {/* Role Simulation Switcher for Testing */}
+              {onSwitchRole && (
+                <div className="p-2 border-b border-[#efeee9] dark:border-slate-800">
+                  <div className="text-[0.64rem] font-bold text-slate-400 uppercase tracking-wider px-1 mb-1.5">
+                    Test Role Permissions:
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 text-[0.72rem]">
+                    {['ADMIN', 'MANAGER', 'ACCOUNTANT', 'WORKSHOP', 'STAFF'].map(r => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => { onSwitchRole(r); setUserMenuOpen(false); }}
+                        className={`px-2 py-1 rounded text-left font-semibold transition-colors ${
+                          (currentUser?.role || 'ADMIN').toUpperCase() === r 
+                            ? 'bg-blue-600 text-white shadow-2xs' 
+                            : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="p-1.5">
                 <button
                   onClick={() => { setUserMenuOpen(false); if (onLogout) onLogout(); }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 text-[0.82rem] font-medium text-[#991b1b] hover:bg-[#fef2f2] rounded-md transition-colors"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 text-[0.82rem] font-medium text-[#991b1b] hover:bg-[#fef2f2] dark:hover:bg-red-950/40 rounded-md transition-colors"
                 >
                   <LogOut size={15} /> Sign out
                 </button>

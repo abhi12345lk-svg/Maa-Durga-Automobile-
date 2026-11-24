@@ -14,7 +14,8 @@ export default function Dashboard({
   customers = [],
   onNavigate,
   onViewInvoice,
-  onOpenAddSale
+  onOpenAddSale,
+  currentUser
 }) {
   const d = dashboardData?.data || dashboardData || {};
 

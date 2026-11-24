@@ -6,14 +6,17 @@ import {
   Mail, 
   Phone, 
   Trash2, 
-  Edit2
+  Edit2,
+  ShieldCheck
 } from 'lucide-react';
+import { canManageStaff, canDeleteRecord } from '../utils/permissions';
 
 export default function Staff({ 
   staff = [], 
   onAddStaff, 
   onEditStaff, 
-  onDeleteStaff 
+  onDeleteStaff,
+  currentUser
 }) {
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
@@ -65,10 +68,12 @@ export default function Staff({
             </select>
           </div>
 
-          <button onClick={onAddStaff} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ height: '36px', fontSize: '0.85rem', flexShrink: 0 }}>
-            <Plus size={15} />
-            <span>Add Staff Member</span>
-          </button>
+          {canManageStaff(currentUser?.role) && (
+            <button onClick={onAddStaff} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all cursor-pointer" style={{ height: '36px', fontSize: '0.85rem', flexShrink: 0 }}>
+              <Plus size={15} />
+              <span>Add Staff Member</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -165,22 +170,26 @@ export default function Staff({
               paddingTop: '10px',
               borderTop: '1px solid #f1f5f9'
             }}>
-              <button 
-                onClick={() => onEditStaff(member)} 
-                className="btn btn-secondary btn-icon"
-                style={{ width: '28px', height: '28px' }}
-                title="Edit"
-              >
-                <Edit2 size={12} />
-              </button>
-              <button 
-                onClick={() => onDeleteStaff(member.id)} 
-                className="btn btn-danger btn-icon"
-                style={{ width: '28px', height: '28px' }}
-                title="Remove"
-              >
-                <Trash2 size={12} />
-              </button>
+              {canManageStaff(currentUser?.role) && (
+                <button 
+                  onClick={() => onEditStaff(member)} 
+                  className="btn btn-secondary btn-icon"
+                  style={{ width: '28px', height: '28px' }}
+                  title="Edit Staff Permissions"
+                >
+                  <Edit2 size={12} />
+                </button>
+              )}
+              {canDeleteRecord(currentUser?.role) && (
+                <button 
+                  onClick={() => onDeleteStaff(member.id)} 
+                  className="btn btn-danger btn-icon"
+                  style={{ width: '28px', height: '28px' }}
+                  title="Remove Staff (Admin Only)"
+                >
+                  <Trash2 size={12} />
+                </button>
+              )}
             </div>
           </div>
         ))}

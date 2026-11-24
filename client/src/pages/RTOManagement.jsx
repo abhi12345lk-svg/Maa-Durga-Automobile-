@@ -5,6 +5,7 @@ import {
   FileCheck, IndianRupee, HelpCircle
 } from 'lucide-react';
 import { api } from '../api';
+import { canDeleteRecord } from '../utils/permissions';
 
 const SERVICE_TYPES = [
   'PUC', 
@@ -20,7 +21,7 @@ const SERVICE_TYPES = [
   'Other'
 ];
 
-export default function RTOManagement() {
+export default function RTOManagement({ currentUser }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -355,13 +356,15 @@ export default function RTOManagement() {
                           >
                             <Edit size={13} />
                           </button>
-                          <button
-                            onClick={() => handleDelete(r._id || r.rtoRecordId)}
-                            title="Delete Record"
-                            className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                          {canDeleteRecord(currentUser?.role) && (
+                            <button
+                              onClick={() => handleDelete(r._id || r.rtoRecordId)}
+                              title="Delete Record (Admin Only)"
+                              className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

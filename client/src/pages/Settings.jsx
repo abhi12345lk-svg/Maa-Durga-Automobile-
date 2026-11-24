@@ -26,6 +26,7 @@ import {
   X
 } from 'lucide-react';
 import { api } from '../api';
+import { canEditSettings, canManageBackups } from '../utils/permissions';
 
 const getDisplayLogo = (url) => {
   if (!url) return null;
@@ -35,7 +36,7 @@ const getDisplayLogo = (url) => {
   return `/${url}`;
 };
 
-export default function Settings({ settings = {}, onSaveSettings }) {
+export default function Settings({ settings = {}, onSaveSettings, currentUser }) {
   const [formData, setFormData] = useState({
     showroomName: '',
     tagline: '',
@@ -969,17 +970,19 @@ export default function Settings({ settings = {}, onSaveSettings }) {
               <span>Direct Export JSON</span>
             </a>
 
-            <label className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer ml-auto">
-              {isRestoring ? <RefreshCw size={14} className="animate-spin" /> : <UploadCloud size={14} />}
-              <span>Restore Backup (.json)</span>
-              <input
-                type="file"
-                accept=".json"
-                onChange={handleRestoreFile}
-                disabled={isRestoring}
-                className="hidden"
-              />
-            </label>
+            {canManageBackups(currentUser?.role) && (
+              <label className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer ml-auto">
+                {isRestoring ? <RefreshCw size={14} className="animate-spin" /> : <UploadCloud size={14} />}
+                <span>Restore Backup (.json)</span>
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={handleRestoreFile}
+                  disabled={isRestoring}
+                  className="hidden"
+                />
+              </label>
+            )}
           </div>
 
           {/* Stored Backups Table */}
@@ -1074,19 +1077,26 @@ export default function Settings({ settings = {}, onSaveSettings }) {
                 <CheckCircle2 size={18} />
                 <span>Showroom settings saved &amp; synchronized successfully!</span>
               </div>
+            ) : !canEditSettings(currentUser?.role) ? (
+              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-semibold text-xs">
+                <AlertTriangle size={16} className="shrink-0" />
+                <span>Settings locked in View-Only mode for role: <b>{currentUser?.role || 'STAFF'}</b>. Admin permissions required to modify settings.</span>
+              </div>
             ) : (
               <span className="settings-subtext font-medium">
                 Changes apply immediately across all Invoices, Quotes, and Delivery Challans.
               </span>
             )}
           </div>
-          <button
-            type="submit"
-            className="flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all w-full sm:w-auto cursor-pointer"
-          >
-            <Save size={16} />
-            <span>Save Showroom Settings</span>
-          </button>
+          {canEditSettings(currentUser?.role) && (
+            <button
+              type="submit"
+              className="flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all w-full sm:w-auto cursor-pointer"
+            >
+              <Save size={16} />
+              <span>Save Showroom Settings</span>
+            </button>
+          )}
         </div>
       </form>
     </div>
