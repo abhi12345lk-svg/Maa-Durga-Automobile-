@@ -217,15 +217,10 @@ const Sidebar = React.memo(function Sidebar({
             <div className="overflow-hidden">
               <div className="text-[0.82rem] font-medium text-[#f0efe9] truncate">{userName}</div>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <span className={`text-[0.62rem] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${
-                  role === 'ADMIN' ? 'bg-red-950/80 text-red-400 border border-red-900/60' :
-                  role === 'ACCOUNTANT' ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-900/60' :
-                  role === 'WORKSHOP' ? 'bg-amber-950/80 text-amber-400 border border-amber-900/60' :
-                  'bg-blue-950/80 text-blue-400 border border-blue-900/60'
-                }`}>
-                  {role}
+                <span className="text-[0.62rem] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-red-950/80 text-red-400 border border-red-900/60">
+                  MASTER ADMIN
                 </span>
-                <span className="text-[0.68rem] text-[#7a7872]">Raipur</span>
+                <span className="text-[0.68rem] text-[#7a7872]">Full Dealership Access</span>
               </div>
             </div>
           </div>

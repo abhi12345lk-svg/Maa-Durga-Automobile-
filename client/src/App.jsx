@@ -192,18 +192,6 @@ export default function App() {
     showToast('Logged out of dealership session.');
   };
 
-  // Role preview switcher for Owner / Admin testing
-  const handleSwitchRole = useCallback((newRole) => {
-    setCurrentUser(prev => {
-      const updated = { ...(prev || { name: 'Admin' }), role: newRole };
-      try {
-        localStorage.setItem('apex_user', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-    showToast(`Switched active session view to: ${newRole}`);
-  }, []);
-
   // Fetch live datasets for the 12 active business modules
   const loadAllData = useCallback(async () => {
     if (!currentUser) return;
@@ -493,7 +481,6 @@ export default function App() {
           setSearchQuery={setSearchQuery}
           currentUser={currentUser}
           onLogout={handleLogout}
-          onSwitchRole={handleSwitchRole}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           sidebarOpen={sidebarOpen}
           onToggleSidebar={toggleSidebar}
