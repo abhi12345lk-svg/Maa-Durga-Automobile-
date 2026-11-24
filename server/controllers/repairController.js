@@ -1,5 +1,6 @@
 const VehicleRepair = require('../models/VehicleRepair');
 const Vehicle = require('../models/Vehicle');
+const VehicleSale = require('../models/VehicleSale');
 const Customer = require('../models/Customer');
 const financialService = require('../services/financialService');
 const { logActivity } = require('../services/activityLogger');
@@ -86,6 +87,9 @@ exports.createRepair = async (req, res) => {
       labourCharges = 0,
       otherRepairExpenses = 0,
       repairStatus = 'In Progress',
+      repairType = 'Pre-Delivery Refurbishment',
+      isWarrantyClaim = false,
+      warrantyClaimDetails = {},
       remarks
     } = req.body;
 
@@ -102,6 +106,7 @@ exports.createRepair = async (req, res) => {
       ]
     });
 
+    const isWarranty = Boolean(isWarrantyClaim) || repairType === 'Warranty Claim (After-Sale Complaint)';
     const repairId = await generateRepairId();
 
     // Format spare parts
@@ -114,6 +119,9 @@ exports.createRepair = async (req, res) => {
       sellingPrice: Number(p.sellingPrice || 0),
       totalCost: Number(p.totalCost || (Number(p.quantity || 1) * Number(p.unitCost || 0)))
     }));
+
+    const calculatedPartsCost = partsFormatted.reduce((sum, p) => sum + p.totalCost, 0);
+    const calculatedTotalRepairCost = calculatedPartsCost + Number(labourCharges || 0) + Number(otherRepairExpenses || 0);
 
     const repair = new VehicleRepair({
       repairId,
@@ -129,10 +137,23 @@ exports.createRepair = async (req, res) => {
       technicianName,
       bayNumber,
       sparePartsUsed: partsFormatted,
+      partsCost: calculatedPartsCost,
       labourCharges: Number(labourCharges || 0),
       otherRepairExpenses: Number(otherRepairExpenses || 0),
+      totalRepairCost: calculatedTotalRepairCost,
       repairStatus,
       status: repairStatus,
+      repairType: isWarranty ? 'Warranty Claim (After-Sale Complaint)' : repairType,
+      isWarrantyClaim: isWarranty,
+      warrantyClaimDetails: isWarranty ? {
+        saleId: warrantyClaimDetails?.saleId || '',
+        invoiceNo: warrantyClaimDetails?.invoiceNo || '',
+        saleDate: warrantyClaimDetails?.saleDate ? new Date(warrantyClaimDetails.saleDate) : undefined,
+        complaintReportedDate: warrantyClaimDetails?.complaintReportedDate ? new Date(warrantyClaimDetails.complaintReportedDate) : new Date(),
+        warrantyCovered: warrantyClaimDetails?.warrantyCovered !== false,
+        costBorneBy: warrantyClaimDetails?.costBorneBy || 'Dealership (Full)'
+      } : {},
+      paymentStatus: isWarranty ? 'Free Under Warranty' : (req.body.paymentStatus || 'Billed to Fleet'),
       stockDeducted: false,
       remarks: remarks || '',
       linkedVehicleId: v?._id
@@ -150,20 +171,77 @@ exports.createRepair = async (req, res) => {
         return res.status(400).json({ error: stockErr.message });
       }
     } else if (v) {
-      // Just update vehicle repair cost
-      v.repairCost = (v.repairCost || 0) + repair.totalRepairCost;
-      v.totalCost = (v.purchaseCost || 0) + v.repairCost;
+      // Just update vehicle repair cost if not already handled by deductPartsForRepair
+      if (isWarranty) {
+        v.warrantyCost = (Number(v.warrantyCost) || 0) + calculatedTotalRepairCost;
+      } else {
+        v.repairCost = (Number(v.repairCost) || 0) + calculatedTotalRepairCost;
+      }
+      v.totalCost = Number(v.purchaseCost || 0) + Number(v.repairCost || 0) + Number(v.warrantyCost || 0);
       await v.save();
+    }
+
+    // Crucial Business Logic: If it's a post-sale Warranty Claim, update VehicleSale warranty expenses & adjusted net profit!
+    if (isWarranty) {
+      let sale = null;
+      if (warrantyClaimDetails?.saleId) {
+        sale = await VehicleSale.findOne({ saleId: warrantyClaimDetails.saleId });
+      }
+      if (!sale && regNo) {
+        sale = await VehicleSale.findOne({
+          $or: [
+            { registrationNumber: regNo },
+            { registrationNo: regNo },
+            { vehicleId: v?.vehicleId || vehicleId }
+          ]
+        }).sort({ createdAt: -1 });
+      }
+
+      if (sale) {
+        if (!repair.warrantyClaimDetails?.saleId) {
+          repair.warrantyClaimDetails = {
+            ...repair.warrantyClaimDetails,
+            saleId: sale.saleId,
+            invoiceNo: sale.invoiceNo || ''
+          };
+          await repair.save();
+        }
+
+        const claimExpense = calculatedTotalRepairCost;
+        sale.warrantyClaimsCost = (Number(sale.warrantyClaimsCost) || 0) + claimExpense;
+        const baseProfit = Number(sale.netProfit !== undefined ? sale.netProfit : (sale.profit || 0));
+        sale.adjustedNetProfit = baseProfit - sale.warrantyClaimsCost;
+
+        sale.warrantyClaims.push({
+          claimId: `CLM-${repair.repairId}`,
+          repairId: repair.repairId,
+          repairJobId: repair.repairId,
+          complaintDate: repair.repairDate || new Date(),
+          complaintText: repair.complaint || repair.repairDescription,
+          customerComplaint: repair.complaint || repair.repairDescription,
+          partsReplaced: partsFormatted.map(p => `${p.partName} x${p.quantity}`).join(', '),
+          costBorne: claimExpense,
+          totalClaimCost: claimExpense,
+          partsCost: repair.partsCost,
+          labourCost: repair.labourCharges,
+          resolvedDate: repair.repairStatus === 'Completed' ? new Date() : undefined,
+          technicianName: repair.technicianName,
+          resolutionSummary: `Warranty repair executed under 30-day showroom guarantee`,
+          costBorneBy: warrantyClaimDetails?.costBorneBy || 'Dealership (Full)',
+          status: repair.repairStatus === 'Completed' ? 'Resolved' : 'In Progress'
+        });
+        await sale.save();
+      }
     }
 
     logActivity({
       action: 'CREATE',
       module: 'REPAIRS',
-      description: `Created Workshop Job Card #${repair.repairId} for ${repair.registrationNumber}: "${repair.repairDescription}". Total Billed: ₹${Number(repair.totalRepairCost || 0).toLocaleString('en-IN')}.`,
+      description: `Created Workshop Job Card #${repair.repairId} for ${repair.registrationNumber}: "${repair.repairDescription}" [${repair.repairType}]. Total Billed: ₹${Number(repair.totalRepairCost || 0).toLocaleString('en-IN')}.`,
       entityId: repair.repairId,
       entityType: 'VehicleRepair',
-      severity: 'INFO',
-      metadata: { repairId: repair.repairId, partsCost: repair.partsCost, labourCharges: repair.labourCharges },
+      severity: isWarranty ? 'WARNING' : 'INFO',
+      metadata: { repairId: repair.repairId, partsCost: repair.partsCost, labourCharges: repair.labourCharges, isWarrantyClaim: isWarranty },
       req
     });
 
@@ -189,6 +267,7 @@ exports.updateRepair = async (req, res) => {
     const fields = [
       'repairDescription', 'complaint', 'technicianName', 'bayNumber',
       'labourCharges', 'otherRepairExpenses', 'repairStatus', 'status',
+      'repairType', 'isWarrantyClaim', 'paymentStatus',
       'remarks', 'completionDate'
     ];
 
@@ -201,6 +280,29 @@ exports.updateRepair = async (req, res) => {
     }
 
     await repair.save();
+
+    // If this repair is a warranty claim and status is Completed, sync the claim in VehicleSale
+    if (repair.isWarrantyClaim && (repair.repairStatus === 'Completed' || repair.repairStatus === 'Delivered')) {
+      const sale = await VehicleSale.findOne({
+        $or: [
+          { 'warrantyClaims.repairId': repair.repairId },
+          { registrationNumber: repair.registrationNumber },
+          { registrationNo: repair.registrationNumber }
+        ]
+      });
+
+      if (sale && Array.isArray(sale.warrantyClaims)) {
+        let updated = false;
+        sale.warrantyClaims.forEach(claim => {
+          if (claim.repairId === repair.repairId || claim.repairJobId === repair.repairId) {
+            claim.status = 'Resolved';
+            claim.resolvedDate = repair.completionDate || new Date();
+            updated = true;
+          }
+        });
+        if (updated) await sale.save();
+      }
+    }
 
     // Sync vehicle status if completed
     if (repair.repairStatus === 'Completed' && repair.registrationNumber) {

@@ -105,6 +105,7 @@ exports.createPurchase = async (req, res) => {
       documents = [],
       pendingChallanAmount = 0,
       challanStatus = 'None',
+      challanPaidBy = 'Pending',
       challanNumber = '',
       challanReceiptUrl = '',
       rcPhotoUrl = '',
@@ -217,6 +218,7 @@ exports.createPurchase = async (req, res) => {
       totalCost,
       pendingChallanAmount: Number(pendingChallanAmount || 0),
       challanStatus: challanStatus || 'None',
+      challanPaidBy: challanPaidBy || 'Pending',
       challanNumber: challanNumber || '',
       challanReceiptUrl: challanReceiptUrl || '',
       rcPhotoUrl: rcPhotoUrl || '',
@@ -275,7 +277,7 @@ exports.updatePurchase = async (req, res) => {
       'engineNo', 'purchaseDate', 'purchasePrice', 'amountPaid', 'paymentMode',
       'requiredRepairs', 'requiredSpareParts', 'estimatedRepairCost', 'actualRepairCost',
       'documentsReceived', 'documentsPending', 'documents', 'remarks', 'status',
-      'pendingChallanAmount', 'challanStatus', 'challanNumber', 'challanReceiptUrl',
+      'pendingChallanAmount', 'challanStatus', 'challanPaidBy', 'challanNumber', 'challanReceiptUrl',
       'rcPhotoUrl', 'vehicleImages'
     ];
 

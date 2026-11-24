@@ -82,6 +82,7 @@ exports.createRtoRecord = async (req, res) => {
       amountPaidToAgent = 0,
       govtFee = 0,
       serviceStatus = 'Pending',
+      challanPaidBy = 'Business',
       challanNumber = '',
       applicationNumber = '',
       remarks = '',
@@ -116,6 +117,7 @@ exports.createRtoRecord = async (req, res) => {
       totalCost: Number(amountPaidToAgent || 0) + Number(govtFee || 0),
       serviceStatus,
       status: serviceStatus,
+      challanPaidBy: challanPaidBy || 'Business',
       challanNumber: (challanNumber || '').trim(),
       applicationNumber: (applicationNumber || '').trim(),
       remarks: remarks || '',
@@ -143,7 +145,7 @@ exports.updateRtoRecord = async (req, res) => {
 
     const fields = [
       'serviceType', 'applicationDate', 'documentSubmissionDetails', 'agentName',
-      'amountPaidToAgent', 'govtFee', 'serviceStatus', 'status', 'challanNumber',
+      'amountPaidToAgent', 'govtFee', 'serviceStatus', 'status', 'challanPaidBy', 'challanNumber',
       'applicationNumber', 'completionDate', 'remarks', 'documents'
     ];
 

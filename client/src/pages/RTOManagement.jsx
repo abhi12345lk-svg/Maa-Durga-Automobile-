@@ -12,6 +12,7 @@ const SERVICE_TYPES = [
   'PUC', 
   'Tax / Road Tax', 
   'HP Termination', 
+  'Ownership Transfer',
   'Name Correction', 
   'Address Correction', 
   'Challan', 
@@ -56,6 +57,7 @@ export default function RTOManagement({ currentUser }) {
     amountPaidToAgent: 0,
     govtFee: 0,
     serviceStatus: 'Pending',
+    challanPaidBy: 'Business',
     challanNumber: '',
     applicationNumber: '',
     remarks: ''
@@ -215,6 +217,7 @@ export default function RTOManagement({ currentUser }) {
       amountPaidToAgent: r.amountPaidToAgent || 0,
       govtFee: r.govtFee || 0,
       serviceStatus: r.serviceStatus || r.status || 'Pending',
+      challanPaidBy: r.challanPaidBy || 'Business',
       challanNumber: r.challanNumber || '',
       applicationNumber: r.applicationNumber || '',
       remarks: r.remarks || ''
@@ -287,6 +290,7 @@ export default function RTOManagement({ currentUser }) {
                   amountPaidToAgent: 0,
                   govtFee: 0,
                   serviceStatus: 'Pending',
+                  challanPaidBy: 'Business',
                   challanNumber: '',
                   applicationNumber: '',
                   remarks: ''
@@ -499,7 +503,12 @@ export default function RTOManagement({ currentUser }) {
                             <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">{r.vehicleName || 'Vehicle'}</div>
                           </td>
                           <td className="py-3 px-3.5 font-semibold text-[#141413]">
-                            {r.serviceType}
+                            <div>{r.serviceType}</div>
+                            {r.serviceType === 'Challan' && r.challanPaidBy && (
+                              <span className="inline-block mt-0.5 text-[0.62rem] font-medium text-slate-500">
+                                Paid By: {r.challanPaidBy}
+                              </span>
+                            )}
                           </td>
                           <td className="py-3 px-3.5 text-[#75736d] font-medium">
                             {r.applicationDate ? new Date(r.applicationDate).toLocaleDateString('en-IN') : 'N/A'}
@@ -863,6 +872,22 @@ export default function RTOManagement({ currentUser }) {
                   />
                 </div>
               </div>
+
+              {formData.serviceType === 'Challan' && (
+                <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-md">
+                  <label className="block text-[0.72rem] font-semibold text-amber-900 mb-1">Traffic Challan Paid By / Liability</label>
+                  <select
+                    value={formData.challanPaidBy || 'Business'}
+                    onChange={(e) => setFormData({ ...formData, challanPaidBy: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded font-semibold text-xs focus:outline-none"
+                  >
+                    <option value="Business">Dealership (Business Paid)</option>
+                    <option value="Seller">Seller (Deducted from Seller Settlement)</option>
+                    <option value="Buyer">Buyer (Purchaser Liability)</option>
+                    <option value="Pending">Pending Decision / Holdback</option>
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Remarks & Details</label>

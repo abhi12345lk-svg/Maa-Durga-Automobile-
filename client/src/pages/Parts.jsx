@@ -181,30 +181,55 @@ export default function Parts({ currentUser }) {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            setSelectedPart(null);
-            setPartForm({
-              partName: '',
-              sku: `SKU-${Math.floor(1000 + Math.random() * 9000)}`,
-              category: 'Lubricants & Oils',
-              compatibleModel: 'Universal',
-              quantity: 0,
-              minStock: 3,
-              purchasePrice: 0,
-              sellingPrice: 0,
-              supplier: 'Raipur Petro Distributors',
-              supplierPhone: '',
-              location: 'Bay A1',
-              notes: ''
-            });
-            setIsAddEditOpen(true);
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
-        >
-          <Plus size={15} />
-          <span>+ Add New Spare Part</span>
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={() => {
+              const defaultP = parts[0] || null;
+              if (defaultP) {
+                setMovementPart(defaultP);
+                setMovementForm({
+                  type: 'IN',
+                  quantity: 1,
+                  reason: 'Stock Inward Purchase',
+                  vehicleRegNo: '',
+                  supplier: defaultP.supplier || 'Raipur Petro Distributors'
+                });
+                setIsMovementModalOpen(true);
+              } else {
+                alert('Please add a spare part first before recording stock movement.');
+              }
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
+          >
+            <ArrowDownLeft size={15} />
+            <span>+ Quick Stock Inward</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setSelectedPart(null);
+              setPartForm({
+                partName: '',
+                sku: `SKU-${Math.floor(1000 + Math.random() * 9000)}`,
+                category: 'Lubricants & Oils',
+                compatibleModel: 'Universal',
+                quantity: 0,
+                minStock: 3,
+                purchasePrice: 0,
+                sellingPrice: 0,
+                supplier: 'Raipur Petro Distributors',
+                supplierPhone: '',
+                location: 'Bay A1',
+                notes: ''
+              });
+              setIsAddEditOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
+          >
+            <Plus size={15} />
+            <span>+ Add New Spare Part</span>
+          </button>
+        </div>
       </div>
 
       {/* Metric Cards — Spacious & Balanced */}
@@ -624,6 +649,27 @@ export default function Parts({ currentUser }) {
                   {error}
                 </div>
               )}
+
+              <div>
+                <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Target Spare Part *</label>
+                <select
+                  value={movementPart._id || movementPart.partId}
+                  onChange={(e) => {
+                    const selected = parts.find(p => (p._id === e.target.value || p.partId === e.target.value));
+                    if (selected) {
+                      setMovementPart(selected);
+                      setMovementForm({ ...movementForm, supplier: selected.supplier || movementForm.supplier });
+                    }
+                  }}
+                  className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded font-semibold text-xs focus:outline-none"
+                >
+                  {parts.map(p => (
+                    <option key={p._id || p.partId} value={p._id || p.partId}>
+                      {p.partName || p.name} (In Stock: {p.quantity !== undefined ? p.quantity : (p.stock || 0)} | SKU: {p.sku || p.partNo})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               <div className="p-3 bg-[#f6f6f4] rounded border border-[#e5e4de] flex items-center justify-between">
                 <span className="text-[#75736d]">Current Physical Stock:</span>

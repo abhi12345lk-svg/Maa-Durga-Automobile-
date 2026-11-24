@@ -35,6 +35,7 @@ const initialFormState = {
   documentsPending: 'None',
   pendingChallanAmount: 0,
   challanStatus: 'None',
+  challanPaidBy: 'Pending',
   challanNumber: '',
   challanReceiptUrl: '',
   rcPhotoUrl: '',
@@ -199,6 +200,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
       documentsPending: p.documentsPending || 'None',
       pendingChallanAmount: p.pendingChallanAmount || 0,
       challanStatus: p.challanStatus || 'None',
+      challanPaidBy: p.challanPaidBy || 'Pending',
       challanNumber: p.challanNumber || '',
       challanReceiptUrl: p.challanReceiptUrl || '',
       rcPhotoUrl: p.rcPhotoUrl || '',
@@ -435,19 +437,27 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                       <td className="py-3 px-3.5 text-center">
                         {p.challanStatus === 'Unpaid' || Number(p.pendingChallanAmount || 0) > 0 ? (
                           <div className="inline-flex flex-col items-center">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[0.68rem] font-bold bg-red-50 text-red-700 border border-red-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[0.68rem] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                               <AlertTriangle size={10} />
-                              <span>Unpaid: ₹{Number(p.pendingChallanAmount || 0).toLocaleString('en-IN')}</span>
+                              <span>₹{Number(p.pendingChallanAmount || 0).toLocaleString('en-IN')}</span>
+                            </span>
+                            <span className="text-[0.62rem] text-slate-500 font-semibold mt-0.5">
+                              By: {p.challanPaidBy || 'Pending'}
                             </span>
                             {p.challanNumber && (
-                              <span className="text-[0.62rem] text-slate-500 font-mono mt-0.5">{p.challanNumber}</span>
+                              <span className="text-[0.6rem] text-slate-400 font-mono">{p.challanNumber}</span>
                             )}
                           </div>
                         ) : p.challanStatus === 'Paid' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[0.68rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircle2 size={10} />
-                            <span>Cleared</span>
-                          </span>
+                          <div className="inline-flex flex-col items-center">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[0.68rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 size={10} />
+                              <span>Cleared</span>
+                            </span>
+                            {p.challanPaidBy && p.challanPaidBy !== 'Pending' && (
+                              <span className="text-[0.6rem] text-emerald-700 font-medium mt-0.5">By: {p.challanPaidBy}</span>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-[0.68rem] text-slate-400 font-medium">None</span>
                         )}
@@ -699,7 +709,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                   </div>
                   <span className="text-[0.68rem] text-slate-500 font-normal">Raipur / State Police Challans</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Challan Status</label>
                     <select
@@ -709,8 +719,21 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                     >
                       <option value="None">No Pending Challans (None)</option>
                       <option value="Paid">Paid / Cleared Before Purchase</option>
-                      <option value="Unpaid">Unpaid (Seller Liability / Holdback)</option>
+                      <option value="Unpaid">Unpaid (Holdback / Outstanding)</option>
                       <option value="Pending Verification">Pending Online Verification</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Challan Paid By</label>
+                    <select
+                      value={formData.challanPaidBy || 'Pending'}
+                      onChange={(e) => setFormData({ ...formData, challanPaidBy: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded font-semibold text-xs focus:outline-none"
+                    >
+                      <option value="Pending">Pending / Holdback</option>
+                      <option value="Seller">Seller (Deducted from Seller)</option>
+                      <option value="Buyer">Buyer (Purchaser Liability)</option>
+                      <option value="Business">Dealership (Business Paid)</option>
                     </select>
                   </div>
                   <div>

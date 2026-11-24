@@ -12,6 +12,7 @@ const rtoRecordSchema = new mongoose.Schema({
       'PUC', 
       'Tax / Road Tax', 
       'HP Termination', 
+      'Ownership Transfer',
       'Name Correction', 
       'Address Correction', 
       'Challan', 
@@ -31,6 +32,8 @@ const rtoRecordSchema = new mongoose.Schema({
   amountPaidToAgent:          { type: Number, default: 0 },
   govtFee:                    { type: Number, default: 0 },
   totalCost:                  { type: Number, default: 0 },
+  
+  challanPaidBy:              { type: String, enum: ['Business', 'Seller', 'Buyer', 'Pending'], default: 'Business' },
   
   serviceStatus: {
     type: String,

@@ -13,6 +13,7 @@ export default function RepairManagement({ currentUser }) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [typeFilter, setTypeFilter] = useState('ALL');
   
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -28,11 +29,19 @@ export default function RepairManagement({ currentUser }) {
     customerPhone: '',
     repairDate: new Date().toISOString().substring(0, 10),
     repairDescription: '',
+    complaint: '',
     technicianName: 'Head Workshop Mechanic',
     bayNumber: 'Bay 1',
     labourCharges: 0,
     otherRepairExpenses: 0,
     repairStatus: 'In Progress',
+    repairType: 'Pre-Delivery Refurbishment',
+    isWarrantyClaim: false,
+    warrantyClaimDetails: {
+      saleId: '',
+      invoiceNo: '',
+      costBorneBy: 'Dealership (Full)'
+    },
     remarks: '',
     sparePartsUsed: [] // [{ partId, sku, partName, quantity, unitCost, totalCost }]
   });
@@ -70,9 +79,16 @@ export default function RepairManagement({ currentUser }) {
         (r.technicianName || '').toLowerCase().includes(q);
 
       const matchesStatus = statusFilter === 'ALL' || (r.repairStatus || r.status) === statusFilter;
-      return matchesSearch && matchesStatus;
+      
+      const isWarranty = r.isWarrantyClaim || r.repairType === 'Warranty Claim (After-Sale Complaint)';
+      let matchesType = true;
+      if (typeFilter === 'WARRANTY') matchesType = isWarranty;
+      else if (typeFilter === 'PRE_DELIVERY') matchesType = r.repairType === 'Pre-Delivery Refurbishment' && !isWarranty;
+      else if (typeFilter === 'GENERAL') matchesType = r.repairType === 'General Service';
+
+      return matchesSearch && matchesStatus && matchesType;
     });
-  }, [repairs, search, statusFilter]);
+  }, [repairs, search, statusFilter, typeFilter]);
 
   // Dynamic Cost Calculation
   const computedPartsCost = (formData.sparePartsUsed || []).reduce((sum, p) => sum + Number(p.totalCost || 0), 0);
@@ -143,6 +159,7 @@ export default function RepairManagement({ currentUser }) {
 
   const handleEdit = (r) => {
     setSelectedRepair(r);
+    const isW = Boolean(r.isWarrantyClaim) || r.repairType === 'Warranty Claim (After-Sale Complaint)';
     setFormData({
       registrationNumber: r.registrationNumber || '',
       vehicleName: r.vehicleName || '',
@@ -150,11 +167,19 @@ export default function RepairManagement({ currentUser }) {
       customerPhone: r.customerPhone || '',
       repairDate: r.repairDate ? new Date(r.repairDate).toISOString().substring(0, 10) : new Date().toISOString().substring(0, 10),
       repairDescription: r.repairDescription || '',
+      complaint: r.complaint || '',
       technicianName: r.technicianName || 'Head Workshop Mechanic',
       bayNumber: r.bayNumber || 'Bay 1',
       labourCharges: r.labourCharges || 0,
       otherRepairExpenses: r.otherRepairExpenses || 0,
       repairStatus: r.repairStatus || r.status || 'In Progress',
+      repairType: r.repairType || (isW ? 'Warranty Claim (After-Sale Complaint)' : 'Pre-Delivery Refurbishment'),
+      isWarrantyClaim: isW,
+      warrantyClaimDetails: {
+        saleId: r.warrantyClaimDetails?.saleId || '',
+        invoiceNo: r.warrantyClaimDetails?.invoiceNo || '',
+        costBorneBy: r.warrantyClaimDetails?.costBorneBy || 'Dealership (Full)'
+      },
       remarks: r.remarks || '',
       sparePartsUsed: r.sparePartsUsed || []
     });
@@ -174,6 +199,8 @@ export default function RepairManagement({ currentUser }) {
 
   const totalRepairs = repairs.length;
   const inProgressRepairs = repairs.filter(r => (r.repairStatus || r.status) === 'In Progress').length;
+  const warrantyClaims = repairs.filter(r => r.isWarrantyClaim || r.repairType === 'Warranty Claim (After-Sale Complaint)');
+  const totalWarrantyClaimsCost = warrantyClaims.reduce((sum, r) => sum + Number(r.totalRepairCost || 0), 0);
   const totalRepairsBilled = repairs.reduce((sum, r) => sum + Number(r.totalRepairCost || 0), 0);
 
   return (
@@ -204,11 +231,19 @@ export default function RepairManagement({ currentUser }) {
               customerPhone: '',
               repairDate: new Date().toISOString().substring(0, 10),
               repairDescription: '',
+              complaint: '',
               technicianName: 'Head Workshop Mechanic',
               bayNumber: 'Bay 1',
               labourCharges: 0,
               otherRepairExpenses: 0,
               repairStatus: 'In Progress',
+              repairType: 'Pre-Delivery Refurbishment',
+              isWarrantyClaim: false,
+              warrantyClaimDetails: {
+                saleId: '',
+                invoiceNo: '',
+                costBorneBy: 'Dealership (Full)'
+              },
               remarks: '',
               sparePartsUsed: []
             });
@@ -221,8 +256,8 @@ export default function RepairManagement({ currentUser }) {
         </button>
       </div>
 
-      {/* Metric Cards — Spacious & Balanced */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      {/* Metric Cards — 4 Comprehensive Workshop KPI Panels */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Repair Jobs</span>
@@ -239,6 +274,15 @@ export default function RepairManagement({ currentUser }) {
           </div>
           <div className="text-3xl font-black text-[#c2410c] dark:text-amber-400 mt-3 num-tabular">{inProgressRepairs}</div>
           <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Vehicles currently being serviced</div>
+        </div>
+
+        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">30-Day Warranty Claims</span>
+            <span className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-[#7e22ce] dark:text-purple-400 border border-purple-200 dark:border-purple-900/40"><AlertTriangle size={18} /></span>
+          </div>
+          <div className="text-3xl font-black text-[#7e22ce] dark:text-purple-400 mt-3 num-tabular">{warrantyClaims.length}</div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">₹{totalWarrantyClaimsCost.toLocaleString('en-IN')} deducted from Net Profit</div>
         </div>
 
         <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
@@ -267,6 +311,17 @@ export default function RepairManagement({ currentUser }) {
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md px-2.5 py-1.5 focus:outline-none font-semibold"
+          >
+            <option value="ALL">All Categories</option>
+            <option value="PRE_DELIVERY">Pre-Delivery Refurbishment</option>
+            <option value="WARRANTY">🛡️ 30-Day Warranty Claims</option>
+            <option value="GENERAL">General Workshop Service</option>
+          </select>
+
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -339,7 +394,22 @@ export default function RepairManagement({ currentUser }) {
                   return (
                     <tr key={r._id || r.repairId} className="hover:bg-[#faf9f6] transition-colors">
                       <td className="py-3 px-3.5 font-bold text-[#141413]">
-                        {r.repairId || 'REP-REF'}
+                        <div>{r.repairId || 'REP-REF'}</div>
+                        <div className="mt-1">
+                          {(r.isWarrantyClaim || r.repairType === 'Warranty Claim (After-Sale Complaint)') ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.62rem] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                              🛡️ Warranty Claim
+                            </span>
+                          ) : r.repairType === 'General Service' ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.62rem] font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                              General Service
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.62rem] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                              Pre-Delivery
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-3.5">
                         <span className="vehicle-plate-badge">{r.registrationNumber}</span>
@@ -424,7 +494,90 @@ export default function RepairManagement({ currentUser }) {
                 </div>
               )}
 
-              {/* 1. Vehicle & Repair Details */}
+              {/* 1. Category & Warranty Classification */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Repair Category / Purpose *</label>
+                  <select
+                    value={formData.repairType}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const isW = val === 'Warranty Claim (After-Sale Complaint)';
+                      setFormData({
+                        ...formData,
+                        repairType: val,
+                        isWarrantyClaim: isW
+                      });
+                    }}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded font-semibold focus:outline-none"
+                  >
+                    <option value="Pre-Delivery Refurbishment">Pre-Delivery Refurbishment (Stock Vehicle Prep)</option>
+                    <option value="Warranty Claim (After-Sale Complaint)">🛡️ Warranty Claim (30-Day After-Sale Complaint)</option>
+                    <option value="General Service">General Workshop Service</option>
+                    <option value="Accidental Repair">Accidental Repair</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Customer / Owner Name</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Showroom Stock or Customer Name"
+                    value={formData.customerName}
+                    onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Dynamic 30-Day Showroom Warranty Callout */}
+              {(formData.isWarrantyClaim || formData.repairType === 'Warranty Claim (After-Sale Complaint)') && (
+                <div className="p-3 bg-purple-50/80 border border-purple-200 rounded-md text-purple-900 space-y-2">
+                  <div className="font-bold flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-1.5 text-purple-950">
+                      <AlertTriangle size={14} className="text-purple-700" />
+                      <span>30-Day Showroom Warranty Claim</span>
+                    </div>
+                    <span className="text-[0.68rem] bg-purple-200 text-purple-900 px-1.5 py-0.5 rounded font-bold">
+                      Billed to Dealership
+                    </span>
+                  </div>
+                  <p className="text-[0.7rem] text-purple-800 leading-relaxed">
+                    This job card expenses (parts + labour) will automatically be charged under the 30-day warranty guarantee, added to the vehicle landed cost, and deducted from the Net Profit of this vehicle's sale invoice!
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <div>
+                      <label className="block text-[0.68rem] font-semibold text-purple-900 mb-0.5">Cost Borne By</label>
+                      <select
+                        value={formData.warrantyClaimDetails?.costBorneBy || 'Dealership (Full)'}
+                        onChange={(e) => setFormData({
+                          ...formData,
+                          warrantyClaimDetails: { ...(formData.warrantyClaimDetails || {}), costBorneBy: e.target.value }
+                        })}
+                        className="w-full px-2 py-1 bg-white border border-purple-300 rounded text-xs font-semibold focus:outline-none"
+                      >
+                        <option value="Dealership (Full)">Dealership (Full Warranty)</option>
+                        <option value="Customer">Customer (Out of Warranty / Paid)</option>
+                        <option value="Shared">Shared (50% Dealership / 50% Customer)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[0.68rem] font-semibold text-purple-900 mb-0.5">Sale Invoice / Ref (Optional)</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. MDA-INV-001"
+                        value={formData.warrantyClaimDetails?.invoiceNo || ''}
+                        onChange={(e) => setFormData({
+                          ...formData,
+                          warrantyClaimDetails: { ...(formData.warrantyClaimDetails || {}), invoiceNo: e.target.value }
+                        })}
+                        className="w-full px-2 py-1 bg-white border border-purple-300 rounded text-xs focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 2. Vehicle & Repair Details */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Registration No. *</label>

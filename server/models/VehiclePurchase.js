@@ -46,6 +46,7 @@ const vehiclePurchaseSchema = new mongoose.Schema({
   // Traffic Challan Tracking
   pendingChallanAmount: { type: Number, default: 0 },
   challanStatus:        { type: String, enum: ['None', 'Paid', 'Unpaid', 'Pending Verification'], default: 'None' },
+  challanPaidBy:        { type: String, enum: ['Seller', 'Buyer', 'Business', 'Pending'], default: 'Pending' },
   challanNumber:        { type: String, default: '' },
   challanReceiptUrl:    { type: String, default: '' },
   
