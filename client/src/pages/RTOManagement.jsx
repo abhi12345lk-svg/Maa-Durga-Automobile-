@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Shield, Plus, Search, Filter, Edit, Trash2, 
   CheckCircle2, Clock, AlertTriangle, ChevronRight, X, 
-  FileCheck, IndianRupee, HelpCircle
+  FileCheck, IndianRupee, HelpCircle, BookOpen, UserCheck, Calendar,
+  CreditCard, Send, Check
 } from 'lucide-react';
 import { api } from '../api';
 import { canDeleteRecord } from '../utils/permissions';
@@ -22,6 +23,9 @@ const SERVICE_TYPES = [
 ];
 
 export default function RTOManagement({ currentUser }) {
+  const [activeSubTab, setActiveSubTab] = useState('services'); // 'services' | 'agent-payouts'
+
+  // Standard RTO Service Records State
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -31,6 +35,16 @@ export default function RTOManagement({ currentUser }) {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  // Agent Batch Payout Diary State
+  const [payouts, setPayouts] = useState([]);
+  const [payoutsSummary, setPayoutsSummary] = useState(null);
+  const [payoutsLoading, setPayoutsLoading] = useState(false);
+  const [payoutSearch, setPayoutSearch] = useState('');
+  const [payoutAgentFilter, setPayoutAgentFilter] = useState('ALL');
+  const [isPayoutModalOpen, setIsPayoutModalOpen] = useState(false);
+  const [payoutSubmitting, setPayoutSubmitting] = useState(false);
+  const [payoutError, setPayoutError] = useState('');
 
   const [formData, setFormData] = useState({
     registrationNumber: '',
@@ -47,6 +61,19 @@ export default function RTOManagement({ currentUser }) {
     remarks: ''
   });
 
+  const [payoutFormData, setPayoutFormData] = useState({
+    agentName: '',
+    agentPhone: '',
+    payoutDate: new Date().toISOString().substring(0, 10),
+    amountPaid: 0,
+    paymentMode: 'Cash',
+    totalFiles: 1,
+    vehicleRegNos: '',
+    serviceType: 'Ownership Transfer Batch',
+    receiptNo: '',
+    notes: ''
+  });
+
   const fetchRecords = async () => {
     try {
       setLoading(true);
@@ -60,8 +87,23 @@ export default function RTOManagement({ currentUser }) {
     }
   };
 
+  const fetchPayouts = async () => {
+    try {
+      setPayoutsLoading(true);
+      const res = await api.getRtoAgentPayouts();
+      const list = res?.data || (Array.isArray(res) ? res : []);
+      setPayouts(list);
+      if (res?.summary) setPayoutsSummary(res.summary);
+    } catch (err) {
+      console.error('Failed to load RTO agent payouts:', err);
+    } finally {
+      setPayoutsLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchRecords();
+    fetchPayouts();
   }, []);
 
   const filteredRecords = useMemo(() => {
@@ -80,6 +122,21 @@ export default function RTOManagement({ currentUser }) {
       return matchesSearch && matchesService && matchesStatus;
     });
   }, [records, search, serviceFilter, statusFilter]);
+
+  const filteredPayouts = useMemo(() => {
+    return payouts.filter(p => {
+      const q = payoutSearch.toLowerCase();
+      const matchesSearch = !q ||
+        (p.payoutId || '').toLowerCase().includes(q) ||
+        (p.agentName || '').toLowerCase().includes(q) ||
+        (p.receiptNo || '').toLowerCase().includes(q) ||
+        (p.vehicleRegNos || []).some(v => v.toLowerCase().includes(q)) ||
+        (p.notes || '').toLowerCase().includes(q);
+
+      const matchesAgent = payoutAgentFilter === 'ALL' || p.agentName === payoutAgentFilter;
+      return matchesSearch && matchesAgent;
+    });
+  }, [payouts, payoutSearch, payoutAgentFilter]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -102,6 +159,47 @@ export default function RTOManagement({ currentUser }) {
       setError(err.message || 'Failed to save RTO record');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handlePayoutSubmit = async (e) => {
+    e.preventDefault();
+    if (!payoutFormData.agentName || !payoutFormData.amountPaid) {
+      setPayoutError('Please provide Agent Name and Amount Paid.');
+      return;
+    }
+    setPayoutError('');
+    setPayoutSubmitting(true);
+    try {
+      const regList = payoutFormData.vehicleRegNos
+        ? payoutFormData.vehicleRegNos.split(',').map(s => s.trim().toUpperCase()).filter(Boolean)
+        : [];
+
+      await api.createRtoAgentPayout({
+        ...payoutFormData,
+        amountPaid: Number(payoutFormData.amountPaid),
+        totalFiles: Number(payoutFormData.totalFiles || regList.length || 1),
+        vehicleRegNos: regList
+      });
+
+      setIsPayoutModalOpen(false);
+      setPayoutFormData({
+        agentName: '',
+        agentPhone: '',
+        payoutDate: new Date().toISOString().substring(0, 10),
+        amountPaid: 0,
+        paymentMode: 'Cash',
+        totalFiles: 1,
+        vehicleRegNos: '',
+        serviceType: 'Ownership Transfer Batch',
+        receiptNo: '',
+        notes: ''
+      });
+      await fetchPayouts();
+    } catch (err) {
+      setPayoutError(err.message || 'Failed to record agent payout');
+    } finally {
+      setPayoutSubmitting(false);
     }
   };
 
@@ -135,246 +233,516 @@ export default function RTOManagement({ currentUser }) {
     }
   };
 
+  const handleDeletePayout = async (id) => {
+    if (window.confirm('Delete this RTO agent payout entry from the diary?')) {
+      try {
+        await api.deleteRtoAgentPayout(id);
+        await fetchPayouts();
+      } catch (err) {
+        alert(err.message || 'Failed to delete agent payout');
+      }
+    }
+  };
+
   // Metrics
   const totalRtoRecords = records.length;
   const pendingRecords = records.filter(r => (r.serviceStatus || r.status) !== 'Completed').length;
   const totalAgentFeesPaid = records.reduce((sum, r) => sum + Number(r.amountPaidToAgent || 0) + Number(r.govtFee || 0), 0);
   const pendingChallansCount = records.filter(r => r.serviceType === 'Challan' && (r.serviceStatus || r.status) === 'Pending').length;
 
+  const totalPayoutsAmount = payouts.reduce((sum, p) => sum + Number(p.amountPaid || 0), 0);
+  const totalFilesDispatched = payouts.reduce((sum, p) => sum + Number(p.totalFiles || 1), 0);
+  const uniqueAgents = Array.from(new Set(payouts.map(p => p.agentName).filter(Boolean)));
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#262523]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6e5e1]">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8a8882]">
-            <span>Legal & Compliance</span>
+            <span>Legal &amp; Compliance</span>
             <ChevronRight size={12} />
-            <span className="text-[#c81e1e]">RTO Desk</span>
+            <span className="text-[#c81e1e]">RTO Operations</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight mt-1">
-            RTO Management & Services
+            RTO Management &amp; Agent Payout Diary
           </h1>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            PUC, road tax, HP removal, challans &amp; duplicate RC.
+            PUC, road tax, HP removal, challans &amp; batch RTO agent payout diary.
           </p>
         </div>
 
+        <div className="flex items-center gap-2.5">
+          {activeSubTab === 'services' ? (
+            <button
+              onClick={() => {
+                setSelectedRecord(null);
+                setFormData({
+                  registrationNumber: '',
+                  vehicleName: '',
+                  serviceType: 'PUC',
+                  applicationDate: new Date().toISOString().substring(0, 10),
+                  documentSubmissionDetails: 'Submitted to RTO Raipur (CG-04)',
+                  agentName: 'Raipur RTO Associate',
+                  amountPaidToAgent: 0,
+                  govtFee: 0,
+                  serviceStatus: 'Pending',
+                  challanNumber: '',
+                  applicationNumber: '',
+                  remarks: ''
+                });
+                setIsModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
+            >
+              <Plus size={15} />
+              <span>+ New RTO Service Request</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                setPayoutFormData({
+                  agentName: '',
+                  agentPhone: '',
+                  payoutDate: new Date().toISOString().substring(0, 10),
+                  amountPaid: 0,
+                  paymentMode: 'Cash',
+                  totalFiles: 1,
+                  vehicleRegNos: '',
+                  serviceType: 'Ownership Transfer Batch',
+                  receiptNo: '',
+                  notes: ''
+                });
+                setIsPayoutModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#141413] hover:bg-[#2b2a27] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
+            >
+              <Plus size={15} />
+              <span>+ Record Agent Batch Payout</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Sub-Tabs Switcher */}
+      <div className="flex items-center gap-2 border-b border-[#e6e5e1] pb-1">
         <button
-          onClick={() => {
-            setSelectedRecord(null);
-            setFormData({
-              registrationNumber: '',
-              vehicleName: '',
-              serviceType: 'PUC',
-              applicationDate: new Date().toISOString().substring(0, 10),
-              documentSubmissionDetails: 'Submitted to RTO Raipur (CG-04)',
-              agentName: 'Raipur RTO Associate',
-              amountPaidToAgent: 0,
-              govtFee: 0,
-              serviceStatus: 'Pending',
-              challanNumber: '',
-              applicationNumber: '',
-              remarks: ''
-            });
-            setIsModalOpen(true);
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-semibold rounded-md shadow-sm transition-colors"
+          onClick={() => setActiveSubTab('services')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-colors ${
+            activeSubTab === 'services'
+              ? 'bg-[#141413] text-white shadow-xs'
+              : 'text-[#75736d] hover:bg-[#f0efe9]'
+          }`}
         >
-          <Plus size={15} />
-          <span>+ New RTO Service Request</span>
+          <FileCheck size={14} />
+          <span>RTO Clearances &amp; Service Filings ({records.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveSubTab('agent-payouts')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-colors ${
+            activeSubTab === 'agent-payouts'
+              ? 'bg-[#141413] text-white shadow-xs'
+              : 'text-[#75736d] hover:bg-[#f0efe9]'
+          }`}
+        >
+          <BookOpen size={14} className="text-amber-500" />
+          <span>Agent Batch Payout Diary ({payouts.length} Batches)</span>
         </button>
       </div>
 
-      {/* Metric Cards — Spacious & Balanced */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Applications</span>
-            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><FileCheck size={18} /></span>
+      {/* VIEW 1: Standard RTO Service Clearances */}
+      {activeSubTab === 'services' && (
+        <div className="space-y-6">
+          {/* Metric Cards — Spacious & Balanced */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+            <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Applications</span>
+                <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><FileCheck size={18} /></span>
+              </div>
+              <div className="text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-3 num-tabular">{totalRtoRecords}</div>
+              <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">All RTO desk services</div>
+            </div>
+
+            <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Pending Clearances</span>
+                <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-[#c2410c] dark:text-amber-400 border border-amber-200 dark:border-amber-900/40"><Clock size={18} /></span>
+              </div>
+              <div className="text-3xl font-black text-[#c2410c] dark:text-amber-400 mt-3 num-tabular">{pendingRecords}</div>
+              <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Awaiting RTO approval</div>
+            </div>
+
+            <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Traffic e-Challans Due</span>
+                <span className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#c81e1e] dark:text-red-400 border border-red-200 dark:border-red-900/40"><AlertTriangle size={18} /></span>
+              </div>
+              <div className="text-3xl font-black text-[#c81e1e] dark:text-red-400 mt-3 num-tabular">{pendingChallansCount}</div>
+              <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Pending settlement before sale</div>
+            </div>
+
+            <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total RTO &amp; Agent Fees</span>
+                <span className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-[#7e22ce] dark:text-purple-400 border border-purple-200 dark:border-purple-900/40"><IndianRupee size={18} /></span>
+              </div>
+              <div className="text-3xl font-black text-[#7e22ce] dark:text-purple-400 mt-3 num-tabular">
+                ₹{totalAgentFeesPaid.toLocaleString('en-IN')}
+              </div>
+              <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Govt + Agent disbursements</div>
+            </div>
           </div>
-          <div className="text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-3 num-tabular">{totalRtoRecords}</div>
-          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">All RTO desk services</div>
-        </div>
 
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Pending Clearances</span>
-            <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-[#c2410c] dark:text-amber-400 border border-amber-200 dark:border-amber-900/40"><Clock size={18} /></span>
+          {/* Filter and Search Bar */}
+          <div className="settings-card panel-card rounded-2xl p-4 sm:p-5 shadow-xs border flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="relative w-full sm:w-80">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+              <input
+                type="text"
+                placeholder="Search by Reg No, Challan No, App No, Agent..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md focus:outline-none focus:border-[#c81e1e]"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <select
+                value={serviceFilter}
+                onChange={(e) => setServiceFilter(e.target.value)}
+                className="text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md px-2.5 py-1.5 focus:outline-none"
+              >
+                <option value="ALL">All Services</option>
+                {SERVICE_TYPES.map(st => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md px-2.5 py-1.5 focus:outline-none"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Process">In Process</option>
+                <option value="Completed">Completed</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
           </div>
-          <div className="text-3xl font-black text-[#c2410c] dark:text-amber-400 mt-3 num-tabular">{pendingRecords}</div>
-          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Awaiting RTO approval</div>
-        </div>
 
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Traffic e-Challans Due</span>
-            <span className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#c81e1e] dark:text-red-400 border border-red-200 dark:border-red-900/40"><AlertTriangle size={18} /></span>
+          {/* SECTION BANNER: Legal & Compliance Services Register */}
+          <div className="flex items-center justify-between px-4 py-3 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900/40 rounded-xl shadow-2xs">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#4f46e5]"></span>
+              <h2 className="text-[0.82rem] font-bold text-indigo-950 dark:text-indigo-200 uppercase tracking-wider">
+                RTO Legal Filings &amp; Statutory Compliance Register
+              </h2>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-100/80 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300">
+                {filteredRecords.length} Filings
+              </span>
+            </div>
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Challans, Taxes &amp; Hypothecations
+            </div>
           </div>
-          <div className="text-3xl font-black text-[#c81e1e] dark:text-red-400 mt-3 num-tabular">{pendingChallansCount}</div>
-          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Pending settlement before sale</div>
-        </div>
 
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total RTO &amp; Agent Fees</span>
-            <span className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-[#7e22ce] dark:text-purple-400 border border-purple-200 dark:border-purple-900/40"><IndianRupee size={18} /></span>
+          {/* Data Table */}
+          <div className="bg-white border border-[#e5e4de] rounded-lg shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[#f6f6f4] border-b border-[#e5e4de] text-[#75736d] uppercase font-semibold">
+                    <th className="py-3 px-3.5">RTO Ref</th>
+                    <th className="py-3 px-3.5">Registration No.</th>
+                    <th className="py-3 px-3.5">Service Type</th>
+                    <th className="py-3 px-3.5">Application Date</th>
+                    <th className="py-3 px-3.5">Agent &amp; Govt Fee</th>
+                    <th className="py-3 px-3.5">Ref / Challan No.</th>
+                    <th className="py-3 px-3.5 text-center">Status</th>
+                    <th className="py-3 px-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e5e4de]">
+                  {loading ? (
+                    <tr>
+                      <td colSpan="8" className="text-center py-8 text-[#8a8882]">
+                        Loading RTO compliance records from MongoDB Atlas...
+                      </td>
+                    </tr>
+                  ) : filteredRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan="8" className="text-center py-8 text-[#8a8882]">
+                        No RTO records found. Click "+ New RTO Service Request" to record PUC, Challan, or RC transfer.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRecords.map(r => {
+                      const status = r.serviceStatus || r.status || 'Pending';
+                      let statusBadge = 'bg-amber-50 text-amber-700 border-amber-200';
+                      if (status === 'Completed') statusBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                      if (status === 'In Process') statusBadge = 'bg-blue-50 text-blue-700 border-blue-200';
+                      if (status === 'Rejected') statusBadge = 'bg-red-50 text-red-700 border-red-200';
+
+                      const feeTotal = Number(r.amountPaidToAgent || 0) + Number(r.govtFee || 0);
+
+                      return (
+                        <tr key={r._id || r.rtoRecordId} className="hover:bg-[#faf9f6] transition-colors">
+                          <td className="py-3 px-3.5 font-bold text-[#141413]">
+                            {r.rtoRecordId || 'RTO-REF'}
+                          </td>
+                          <td className="py-3 px-3.5">
+                            <span className="vehicle-plate-badge">{r.registrationNumber}</span>
+                            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">{r.vehicleName || 'Vehicle'}</div>
+                          </td>
+                          <td className="py-3 px-3.5 font-semibold text-[#141413]">
+                            {r.serviceType}
+                          </td>
+                          <td className="py-3 px-3.5 text-[#75736d] font-medium">
+                            {r.applicationDate ? new Date(r.applicationDate).toLocaleDateString('en-IN') : 'N/A'}
+                          </td>
+                          <td className="py-3 px-3.5 font-semibold text-[#141413] num-tabular">
+                            <div>₹{feeTotal.toLocaleString('en-IN')}</div>
+                            <div className="text-xs text-[#8a8882]">{r.agentName || 'RTO Desk'}</div>
+                          </td>
+                          <td className="py-3 px-3.5 font-mono text-[#75736d] font-semibold text-xs">
+                            {r.challanNumber || r.applicationNumber || 'None'}
+                          </td>
+                          <td className="py-3 px-3.5 text-center">
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold border ${statusBadge}`}>
+                              {status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3.5 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                onClick={() => handleEdit(r)}
+                                title="Edit Record"
+                                className="p-1 rounded bg-[#f6f6f4] hover:bg-[#e5e4de] text-[#141413] transition-colors"
+                              >
+                                <Edit size={13} />
+                              </button>
+                              {canDeleteRecord(currentUser?.role) && (
+                                <button
+                                  onClick={() => handleDelete(r._id || r.rtoRecordId)}
+                                  title="Delete Record (Admin Only)"
+                                  className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div className="text-3xl font-black text-[#7e22ce] dark:text-purple-400 mt-3 num-tabular">
-            ₹{totalAgentFeesPaid.toLocaleString('en-IN')}
+        </div>
+      )}
+
+      {/* VIEW 2: Agent Batch Payout Diary */}
+      {activeSubTab === 'agent-payouts' && (
+        <div className="space-y-6">
+          {/* Agent Payout KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+            <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Agent Disbursements</span>
+                <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#15803d] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40"><IndianRupee size={18} /></span>
+              </div>
+              <div className="text-3xl font-black text-[#15803d] dark:text-emerald-400 mt-3 num-tabular">
+                ₹{totalPayoutsAmount.toLocaleString('en-IN')}
+              </div>
+              <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Paid to RTO Agents</div>
+            </div>
+
+            <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Vehicle Files</span>
+                <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><FileCheck size={18} /></span>
+              </div>
+              <div className="text-3xl font-black text-[#1d4ed8] dark:text-blue-400 mt-3 num-tabular">
+                {totalFilesDispatched} Files
+              </div>
+              <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Dispatched to RTO Raipur</div>
+            </div>
+
+            <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Payout Batches</span>
+                <span className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-[#7e22ce] dark:text-purple-400 border border-purple-200 dark:border-purple-900/40"><BookOpen size={18} /></span>
+              </div>
+              <div className="text-3xl font-black text-[#7e22ce] dark:text-purple-400 mt-3 num-tabular">
+                {payouts.length} Batches
+              </div>
+              <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Diary entries recorded</div>
+            </div>
+
+            <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Active Agents</span>
+                <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-[#c2410c] dark:text-amber-400 border border-amber-200 dark:border-amber-900/40"><UserCheck size={18} /></span>
+              </div>
+              <div className="text-3xl font-black text-[#c2410c] dark:text-amber-400 mt-3 num-tabular">
+                {uniqueAgents.length} Agents
+              </div>
+              <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Working on vehicle transfers</div>
+            </div>
           </div>
-          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Govt + Agent disbursements</div>
-        </div>
-      </div>
 
-      {/* Filter and Search Bar */}
-      <div className="settings-card panel-card rounded-2xl p-4 sm:p-5 shadow-xs border flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="relative w-full sm:w-80">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
-          <input
-            type="text"
-            placeholder="Search by Reg No, Challan No, App No, Agent..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md focus:outline-none focus:border-[#c81e1e]"
-          />
-        </div>
+          {/* Agent breakdown chips */}
+          {payoutsSummary?.agentBreakdown?.length > 0 && (
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+                Agent-Wise Disbursements Summary:
+              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                {payoutsSummary.agentBreakdown.map((ab, i) => (
+                  <div key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
+                    <span className="font-bold text-slate-800 dark:text-slate-200">{ab.agentName}:</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">₹{Number(ab.totalPaid || 0).toLocaleString('en-IN')}</span>
+                    <span className="text-slate-400">({ab.filesCount} files / {ab.payoutsCount} payouts)</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <select
-            value={serviceFilter}
-            onChange={(e) => setServiceFilter(e.target.value)}
-            className="text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md px-2.5 py-1.5 focus:outline-none"
-          >
-            <option value="ALL">All Services</option>
-            {SERVICE_TYPES.map(st => (
-              <option key={st} value={st}>{st}</option>
-            ))}
-          </select>
+          {/* Filter Bar */}
+          <div className="settings-card panel-card rounded-2xl p-4 sm:p-5 shadow-xs border flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="relative w-full sm:w-80">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+              <input
+                type="text"
+                placeholder="Search by Agent, Payout ID, Reg No, Receipt..."
+                value={payoutSearch}
+                onChange={(e) => setPayoutSearch(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md focus:outline-none focus:border-[#c81e1e]"
+              />
+            </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md px-2.5 py-1.5 focus:outline-none"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="Pending">Pending</option>
-            <option value="In Process">In Process</option>
-            <option value="Completed">Completed</option>
-            <option value="Rejected">Rejected</option>
-          </select>
-        </div>
-      </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <select
+                value={payoutAgentFilter}
+                onChange={(e) => setPayoutAgentFilter(e.target.value)}
+                className="text-xs bg-[#f6f6f4] border border-[#e5e4de] rounded-md px-2.5 py-1.5 focus:outline-none"
+              >
+                <option value="ALL">All Agents</option>
+                {uniqueAgents.map(a => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+            </div>
+          </div>
 
-      {/* SECTION BANNER: Legal & Compliance Services Register */}
-      <div className="flex items-center justify-between px-4 py-3 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900/40 rounded-xl shadow-2xs">
-        <div className="flex items-center gap-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#4f46e5]"></span>
-          <h2 className="text-[0.82rem] font-bold text-indigo-950 dark:text-indigo-200 uppercase tracking-wider">
-            RTO Legal Filings &amp; Statutory Compliance Register
-          </h2>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-100/80 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300">
-            {filteredRecords.length} Filings
-          </span>
-        </div>
-        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          Challans, Taxes &amp; Hypothecations
-        </div>
-      </div>
+          {/* SECTION BANNER: Agent Payout Diary */}
+          <div className="flex items-center justify-between px-4 py-3 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/40 rounded-xl shadow-2xs">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-600"></span>
+              <h2 className="text-[0.82rem] font-bold text-amber-950 dark:text-amber-200 uppercase tracking-wider">
+                RTO Agent Batch Payout Diary &amp; File Movement Ledger
+              </h2>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-100/80 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300">
+                {filteredPayouts.length} Batches Recorded
+              </span>
+            </div>
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Disbursements &amp; File Handover Ledger
+            </div>
+          </div>
 
-      {/* Data Table */}
-      <div className="bg-white border border-[#e5e4de] rounded-lg shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-[#f6f6f4] border-b border-[#e5e4de] text-[#75736d] uppercase font-semibold">
-                <th className="py-3 px-3.5">RTO Ref</th>
-                <th className="py-3 px-3.5">Registration No.</th>
-                <th className="py-3 px-3.5">Service Type</th>
-                <th className="py-3 px-3.5">Application Date</th>
-                <th className="py-3 px-3.5">Agent & Govt Fee</th>
-                <th className="py-3 px-3.5">Ref / Challan No.</th>
-                <th className="py-3 px-3.5 text-center">Status</th>
-                <th className="py-3 px-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#e5e4de]">
-              {loading ? (
-                <tr>
-                  <td colSpan="8" className="text-center py-8 text-[#8a8882]">
-                    Loading RTO compliance records from MongoDB Atlas...
-                  </td>
-                </tr>
-              ) : filteredRecords.length === 0 ? (
-                <tr>
-                  <td colSpan="8" className="text-center py-8 text-[#8a8882]">
-                    No RTO records found. Click "+ New RTO Service Request" to record PUC, Challan, or RC transfer.
-                  </td>
-                </tr>
-              ) : (
-                filteredRecords.map(r => {
-                  const status = r.serviceStatus || r.status || 'Pending';
-                  let statusBadge = 'bg-amber-50 text-amber-700 border-amber-200';
-                  if (status === 'Completed') statusBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                  if (status === 'In Process') statusBadge = 'bg-blue-50 text-blue-700 border-blue-200';
-                  if (status === 'Rejected') statusBadge = 'bg-red-50 text-red-700 border-red-200';
-
-                  const feeTotal = Number(r.amountPaidToAgent || 0) + Number(r.govtFee || 0);
-
-                  return (
-                    <tr key={r._id || r.rtoRecordId} className="hover:bg-[#faf9f6] transition-colors">
-                      <td className="py-3 px-3.5 font-bold text-[#141413]">
-                        {r.rtoRecordId || 'RTO-REF'}
+          {/* Payouts Table */}
+          <div className="bg-white border border-[#e5e4de] rounded-lg shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[#f6f6f4] border-b border-[#e5e4de] text-[#75736d] uppercase font-semibold">
+                    <th className="py-3 px-3.5">Payout ID &amp; Date</th>
+                    <th className="py-3 px-3.5">Agent Details</th>
+                    <th className="py-3 px-3.5 text-right">Amount Paid</th>
+                    <th className="py-3 px-3.5">Payment Mode</th>
+                    <th className="py-3 px-3.5">Files &amp; Vehicle Numbers</th>
+                    <th className="py-3 px-3.5">Service Type</th>
+                    <th className="py-3 px-3.5">Receipt / Notes</th>
+                    <th className="py-3 px-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e5e4de]">
+                  {payoutsLoading ? (
+                    <tr>
+                      <td colSpan="8" className="text-center py-8 text-[#8a8882]">
+                        Loading agent payout diary from MongoDB Atlas...
                       </td>
-                      <td className="py-3 px-3.5">
-                        <span className="vehicle-plate-badge">{r.registrationNumber}</span>
-                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">{r.vehicleName || 'Vehicle'}</div>
+                    </tr>
+                  ) : filteredPayouts.length === 0 ? (
+                    <tr>
+                      <td colSpan="8" className="text-center py-8 text-[#8a8882]">
+                        No agent payouts recorded yet. Click "+ Record Agent Batch Payout" to log payments made to RTO agents.
                       </td>
-                      <td className="py-3 px-3.5 font-semibold text-[#141413]">
-                        {r.serviceType}
-                      </td>
-                      <td className="py-3 px-3.5 text-[#75736d] font-medium">
-                        {r.applicationDate ? new Date(r.applicationDate).toLocaleDateString('en-IN') : 'N/A'}
-                      </td>
-                      <td className="py-3 px-3.5 font-semibold text-[#141413] num-tabular">
-                        <div>₹{feeTotal.toLocaleString('en-IN')}</div>
-                        <div className="text-xs text-[#8a8882]">{r.agentName || 'RTO Desk'}</div>
-                      </td>
-                      <td className="py-3 px-3.5 font-mono text-[#75736d] font-semibold text-xs">
-                        {r.challanNumber || r.applicationNumber || 'None'}
-                      </td>
-                      <td className="py-3 px-3.5 text-center">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold border ${statusBadge}`}>
-                          {status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => handleEdit(r)}
-                            title="Edit Record"
-                            className="p-1 rounded bg-[#f6f6f4] hover:bg-[#e5e4de] text-[#141413] transition-colors"
-                          >
-                            <Edit size={13} />
-                          </button>
+                    </tr>
+                  ) : (
+                    filteredPayouts.map(p => (
+                      <tr key={p._id || p.payoutId} className="hover:bg-[#faf9f6] transition-colors">
+                        <td className="py-3 px-3.5 font-bold text-[#141413]">
+                          <div>{p.payoutId}</div>
+                          <div className="text-xs text-[#8a8882] font-normal">
+                            {p.payoutDate ? new Date(p.payoutDate).toLocaleDateString('en-IN') : 'N/A'}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3.5">
+                          <div className="font-bold text-[#141413]">{p.agentName}</div>
+                          {p.agentPhone && <div className="text-xs text-slate-500">{p.agentPhone}</div>}
+                        </td>
+                        <td className="py-3 px-3.5 text-right font-black text-emerald-700 text-sm num-tabular">
+                          ₹{Number(p.amountPaid || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-3 px-3.5 font-semibold text-slate-800">
+                          {p.paymentMode || 'Cash'}
+                        </td>
+                        <td className="py-3 px-3.5">
+                          <div className="font-bold text-slate-900 mb-1">{p.totalFiles} Vehicle Files</div>
+                          <div className="flex items-center gap-1 flex-wrap max-w-xs">
+                            {(p.vehicleRegNos || []).map((v, idx) => (
+                              <span key={idx} className="vehicle-plate-badge text-[0.6rem] px-1 py-0.5">
+                                {v}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3.5 font-medium text-slate-800">
+                          {p.serviceType || 'Ownership Transfer Batch'}
+                        </td>
+                        <td className="py-3 px-3.5 text-slate-600">
+                          {p.receiptNo && <div className="font-mono text-xs font-semibold">Ref: {p.receiptNo}</div>}
+                          <div className="text-[0.68rem] text-slate-500">{p.notes || '—'}</div>
+                        </td>
+                        <td className="py-3 px-3.5 text-right">
                           {canDeleteRecord(currentUser?.role) && (
                             <button
-                              onClick={() => handleDelete(r._id || r.rtoRecordId)}
-                              title="Delete Record (Admin Only)"
+                              onClick={() => handleDeletePayout(p._id || p.payoutId)}
+                              title="Delete Payout (Admin Only)"
                               className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
                             >
                               <Trash2 size={13} />
                             </button>
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Modal */}
       {isModalOpen && (
@@ -521,6 +889,177 @@ export default function RTOManagement({ currentUser }) {
                   className="px-5 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white rounded font-semibold transition-colors"
                 >
                   {submitting ? 'Saving...' : 'Save RTO Record'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 2: Record Batch Agent Payout */}
+      {isPayoutModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg my-8 overflow-hidden animate-in fade-in duration-150">
+            <div className="flex items-center justify-between px-5 py-4 bg-[#141413] text-white">
+              <div className="flex items-center gap-2.5">
+                <BookOpen size={18} className="text-amber-400" />
+                <div>
+                  <h2 className="text-sm font-bold tracking-wide">Record RTO Agent Batch Payout</h2>
+                  <p className="text-[0.7rem] text-slate-400">
+                    Log lump sum disbursements and file transfers to RTO agents
+                  </p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setIsPayoutModalOpen(false)}
+                className="text-slate-400 hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handlePayoutSubmit} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+              {payoutError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl">
+                  {payoutError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Agent Name *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Ramesh Sharma RTO"
+                    value={payoutFormData.agentName}
+                    onChange={(e) => setPayoutFormData({ ...payoutFormData, agentName: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Agent Phone</label>
+                  <input
+                    type="tel"
+                    placeholder="e.g. 9827011223"
+                    value={payoutFormData.agentPhone}
+                    onChange={(e) => setPayoutFormData({ ...payoutFormData, agentPhone: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Amount Paid (₹) *</label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    placeholder="e.g. 15000"
+                    value={payoutFormData.amountPaid}
+                    onChange={(e) => setPayoutFormData({ ...payoutFormData, amountPaid: Number(e.target.value) })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-black text-emerald-700 focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Payment Mode</label>
+                  <select
+                    value={payoutFormData.paymentMode}
+                    onChange={(e) => setPayoutFormData({ ...payoutFormData, paymentMode: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold focus:bg-white focus:outline-none"
+                  >
+                    <option value="Cash">Cash Handover</option>
+                    <option value="UPI / Online">UPI / PhonePe / GPay</option>
+                    <option value="Bank Transfer">Bank Transfer (NEFT/IMPS)</option>
+                    <option value="Cheque">Cheque</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Payout Date</label>
+                  <input
+                    type="date"
+                    value={payoutFormData.payoutDate}
+                    onChange={(e) => setPayoutFormData({ ...payoutFormData, payoutDate: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Total Files Dispatched</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={payoutFormData.totalFiles}
+                    onChange={(e) => setPayoutFormData({ ...payoutFormData, totalFiles: Number(e.target.value) })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">
+                  Vehicle Registration Numbers in this Batch
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. CG-04-HA-1234, CG-04-MC-8899, CG-04-JA-0011"
+                  value={payoutFormData.vehicleRegNos}
+                  onChange={(e) => setPayoutFormData({ ...payoutFormData, vehicleRegNos: e.target.value.toUpperCase() })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase font-mono font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                />
+                <span className="text-[0.65rem] text-slate-400 mt-0.5 block">Separate multiple vehicle plate numbers with commas</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Service Batch Category</label>
+                  <input
+                    type="text"
+                    value={payoutFormData.serviceType}
+                    onChange={(e) => setPayoutFormData({ ...payoutFormData, serviceType: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Voucher / Receipt Ref #</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. VCH-9921"
+                    value={payoutFormData.receiptNo}
+                    onChange={(e) => setPayoutFormData({ ...payoutFormData, receiptNo: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Diary Notes / Settlement Remarks</label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Paid advance for 15 files ownership transfer at RTO Raipur"
+                  value={payoutFormData.notes}
+                  onChange={(e) => setPayoutFormData({ ...payoutFormData, notes: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setIsPayoutModalOpen(false)}
+                  className="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 transition-colors font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={payoutSubmitting}
+                  className="px-5 py-2 bg-[#141413] hover:bg-black text-white rounded-xl font-bold transition-colors shadow-xs"
+                >
+                  {payoutSubmitting ? 'Recording...' : 'Record Batch Payout'}
                 </button>
               </div>
             </form>

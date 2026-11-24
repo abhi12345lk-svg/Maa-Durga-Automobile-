@@ -43,10 +43,18 @@ const vehiclePurchaseSchema = new mongoose.Schema({
   actualRepairCost:    { type: Number, default: 0 },
   totalCost:           { type: Number, default: 0 }, // purchasePrice + actualRepairCost
   
+  // Traffic Challan Tracking
+  pendingChallanAmount: { type: Number, default: 0 },
+  challanStatus:        { type: String, enum: ['None', 'Paid', 'Unpaid', 'Pending Verification'], default: 'None' },
+  challanNumber:        { type: String, default: '' },
+  challanReceiptUrl:    { type: String, default: '' },
+  
   // Document Management & Checklist
   documentsReceived:   { type: String, default: 'RC Smart Card, Signed Form 29/30' },
   documentsPending:    { type: String, default: 'None' },
   documents_received:  { type: String }, // Legacy alias
+  rcPhotoUrl:          { type: String, default: '' },
+  vehicleImages:       [{ type: String }], // Base64 or image URLs for car photos
   documents: [{
     title: { type: String },
     docType: { type: String },

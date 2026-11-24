@@ -28,6 +28,30 @@ const vehicleSaleSchema = new mongoose.Schema({
   paidAmount:      { type: Number, default: 0 },
   balanceDue:      { type: Number, default: 0 },
   profit:          { type: Number, default: 0 },
+  netProfit:       { type: Number, default: 0 },
+
+  // 1-Month Post-Sale Showroom Warranty Tracking
+  warrantyPeriodDays:  { type: Number, default: 30 },
+  warrantyClaimsCost:  { type: Number, default: 0 }, // Sum of after-sale warranty repairs
+  adjustedNetProfit:   { type: Number, default: 0 }, // netProfit - warrantyClaimsCost
+  warrantyClaims: [{
+    claimId:           { type: String },
+    repairId:          { type: String },
+    repairJobId:       { type: String },
+    complaintDate:     { type: Date, default: Date.now },
+    complaintText:     { type: String, default: '' },
+    customerComplaint: { type: String, default: '' },
+    partsReplaced:     { type: mongoose.Schema.Types.Mixed, default: '' },
+    costBorne:         { type: Number, default: 0 },
+    totalClaimCost:    { type: Number, default: 0 },
+    partsCost:         { type: Number, default: 0 },
+    labourCost:        { type: Number, default: 0 },
+    resolvedDate:      { type: Date, default: Date.now },
+    technicianName:    { type: String, default: '' },
+    resolutionSummary: { type: String, default: '' },
+    costBorneBy:       { type: String, default: 'Dealership (Full)' },
+    status:            { type: String, default: 'Resolved' }
+  }],
 
   // Payment / Finance
   paymentMode:     { type: String, default: 'Cash' },

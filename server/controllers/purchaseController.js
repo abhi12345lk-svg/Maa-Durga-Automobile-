@@ -103,6 +103,12 @@ exports.createPurchase = async (req, res) => {
       documentsReceived = 'Original RC, Form 29, Form 30',
       documentsPending = 'None',
       documents = [],
+      pendingChallanAmount = 0,
+      challanStatus = 'None',
+      challanNumber = '',
+      challanReceiptUrl = '',
+      rcPhotoUrl = '',
+      vehicleImages = [],
       remarks
     } = req.body;
 
@@ -209,12 +215,24 @@ exports.createPurchase = async (req, res) => {
       estimatedRepairCost: estRep,
       actualRepairCost: actRep,
       totalCost,
+      pendingChallanAmount: Number(pendingChallanAmount || 0),
+      challanStatus: challanStatus || 'None',
+      challanNumber: challanNumber || '',
+      challanReceiptUrl: challanReceiptUrl || '',
+      rcPhotoUrl: rcPhotoUrl || '',
+      vehicleImages: Array.isArray(vehicleImages) ? vehicleImages : [],
       documentsReceived,
       documentsPending,
       documents,
       remarks: remarks || '',
       linkedVehicleId: vehicle._id
     });
+
+    if (Array.isArray(vehicleImages) && vehicleImages.length > 0 && vehicle) {
+      vehicle.image = vehicleImages[0];
+      vehicle.images = vehicleImages;
+      await vehicle.save().catch(() => {});
+    }
 
     logActivity({
       action: 'CREATE',
@@ -256,7 +274,9 @@ exports.updatePurchase = async (req, res) => {
       'make', 'model', 'variant', 'year', 'fuel', 'odometer_km', 'vin', 'chassisNo',
       'engineNo', 'purchaseDate', 'purchasePrice', 'amountPaid', 'paymentMode',
       'requiredRepairs', 'requiredSpareParts', 'estimatedRepairCost', 'actualRepairCost',
-      'documentsReceived', 'documentsPending', 'documents', 'remarks', 'status'
+      'documentsReceived', 'documentsPending', 'documents', 'remarks', 'status',
+      'pendingChallanAmount', 'challanStatus', 'challanNumber', 'challanReceiptUrl',
+      'rcPhotoUrl', 'vehicleImages'
     ];
 
     fields.forEach(f => {

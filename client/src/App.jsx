@@ -621,6 +621,7 @@ export default function App() {
                   onDeleteSale={handleDeleteSale}
                   onViewInvoice={(sale) => { setSelectedInvoiceSale(sale); setIsInvoiceOpen(true); }}
                   onRecordPayment={handleTriggerPayment}
+                  onRefreshSales={loadAllData}
                 />
               )}
 

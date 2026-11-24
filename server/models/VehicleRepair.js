@@ -42,8 +42,29 @@ const vehicleRepairSchema = new mongoose.Schema({
   },
   status:              { type: String, default: 'In Progress' },
   
+  // Repair Category & 1-Month Warranty Claim Tracking
+  repairType: {
+    type: String,
+    enum: [
+      'Pre-Delivery Refurbishment', 
+      'General Service', 
+      'Warranty Claim (After-Sale Complaint)', 
+      'Accidental Repair'
+    ],
+    default: 'Pre-Delivery Refurbishment'
+  },
+  isWarrantyClaim:     { type: Boolean, default: false },
+  warrantyClaimDetails: {
+    saleId:                { type: String, default: '' },
+    invoiceNo:             { type: String, default: '' },
+    saleDate:              { type: Date },
+    complaintReportedDate: { type: Date, default: Date.now },
+    warrantyCovered:       { type: Boolean, default: true },
+    costBorneBy:           { type: String, enum: ['Dealership (Full)', 'Customer', 'Shared'], default: 'Dealership (Full)' }
+  },
+
   stockDeducted:       { type: Boolean, default: false }, // Prevents duplicate deductions
-  paymentStatus:       { type: String, enum: ['Paid', 'Partial', 'Unpaid', 'Billed to Fleet'], default: 'Billed to Fleet' },
+  paymentStatus:       { type: String, enum: ['Paid', 'Partial', 'Unpaid', 'Billed to Fleet', 'Free Under Warranty'], default: 'Billed to Fleet' },
   
   remarks:             { type: String, default: '' },
   linkedVehicleId:     { type: mongoose.Schema.Types.ObjectId, ref: 'Vehicle' }

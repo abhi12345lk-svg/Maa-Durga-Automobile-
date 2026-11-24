@@ -2,10 +2,45 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { 
   ShoppingBag, Plus, Search, Filter, Eye, Edit, Trash2, 
   FileText, CheckCircle2, Clock, AlertTriangle, ArrowUpRight, 
-  Car, Wrench, Shield, ChevronRight, X
+  Car, Wrench, Shield, ChevronRight, X, Camera, Image as ImageIcon,
+  AlertCircle, Upload, Check
 } from 'lucide-react';
 import { api } from '../api';
 import { canDeleteRecord } from '../utils/permissions';
+
+const initialFormState = {
+  sellerName: '',
+  sellerPhone: '',
+  sellerAddress: 'Raipur',
+  vehicleName: '',
+  registrationNumber: '',
+  make: 'Hero',
+  model: '',
+  variant: '',
+  year: new Date().getFullYear(),
+  fuel: 'Petrol',
+  odometer_km: 0,
+  vin: '',
+  chassisNo: '',
+  engineNo: '',
+  purchaseDate: new Date().toISOString().substring(0, 10),
+  purchasePrice: 0,
+  amountPaid: 0,
+  paymentMode: 'Cash',
+  requiredRepairs: '',
+  requiredSpareParts: '',
+  estimatedRepairCost: 0,
+  actualRepairCost: 0,
+  documentsReceived: 'RC Smart Card, Form 29, Form 30',
+  documentsPending: 'None',
+  pendingChallanAmount: 0,
+  challanStatus: 'None',
+  challanNumber: '',
+  challanReceiptUrl: '',
+  rcPhotoUrl: '',
+  vehicleImages: [],
+  remarks: ''
+};
 
 export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, currentUser }) {
   const [purchases, setPurchases] = useState([]);
@@ -16,35 +51,10 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
   const [selectedPurchase, setSelectedPurchase] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [previewPhoto, setPreviewPhoto] = useState(null);
 
   // Form State
-  const [formData, setFormData] = useState({
-    sellerName: '',
-    sellerPhone: '',
-    sellerAddress: 'Raipur',
-    vehicleName: '',
-    registrationNumber: '',
-    make: 'Hero',
-    model: '',
-    variant: '',
-    year: new Date().getFullYear(),
-    fuel: 'Petrol',
-    odometer_km: 0,
-    vin: '',
-    chassisNo: '',
-    engineNo: '',
-    purchaseDate: new Date().toISOString().substring(0, 10),
-    purchasePrice: 0,
-    amountPaid: 0,
-    paymentMode: 'Cash',
-    requiredRepairs: '',
-    requiredSpareParts: '',
-    estimatedRepairCost: 0,
-    actualRepairCost: 0,
-    documentsReceived: 'RC Smart Card, Form 29, Form 30',
-    documentsPending: 'None',
-    remarks: ''
-  });
+  const [formData, setFormData] = useState(initialFormState);
 
   const fetchPurchases = async () => {
     try {
@@ -106,6 +116,60 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
     }
   };
 
+  const handleVehiclePhotosUpload = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    files.forEach(file => {
+      if (file.size > 4 * 1024 * 1024) {
+        alert(`File ${file.name} is too large (max 4MB per photo)`);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData(prev => ({
+          ...prev,
+          vehicleImages: [...(prev.vehicleImages || []), reader.result]
+        }));
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleRcPhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      alert('RC photo file is too large (max 4MB)');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFormData(prev => ({ ...prev, rcPhotoUrl: reader.result }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleChallanReceiptUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      alert('Challan receipt file is too large (max 4MB)');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFormData(prev => ({ ...prev, challanReceiptUrl: reader.result }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeVehiclePhoto = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      vehicleImages: (prev.vehicleImages || []).filter((_, i) => i !== index)
+    }));
+  };
+
   const handleEdit = (p) => {
     setSelectedPurchase(p);
     setFormData({
@@ -133,6 +197,12 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
       actualRepairCost: p.actualRepairCost || 0,
       documentsReceived: p.documentsReceived || p.documents_received || 'RC Smart Card, Form 29, Form 30',
       documentsPending: p.documentsPending || 'None',
+      pendingChallanAmount: p.pendingChallanAmount || 0,
+      challanStatus: p.challanStatus || 'None',
+      challanNumber: p.challanNumber || '',
+      challanReceiptUrl: p.challanReceiptUrl || '',
+      rcPhotoUrl: p.rcPhotoUrl || '',
+      vehicleImages: Array.isArray(p.vehicleImages) ? p.vehicleImages : [],
       remarks: p.remarks || ''
     });
     setIsModalOpen(true);
@@ -153,6 +223,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
   const totalPurchases = purchases.length;
   const totalCapitalSpent = purchases.reduce((sum, p) => sum + Number(p.totalCost || p.purchasePrice || p.purchase_cost || 0), 0);
   const totalRepairsInvested = purchases.reduce((sum, p) => sum + Number(p.actualRepairCost || p.estimatedRepairCost || 0), 0);
+  const totalChallansUnpaid = purchases.reduce((sum, p) => sum + (p.challanStatus === 'Unpaid' ? Number(p.pendingChallanAmount || 0) : 0), 0);
 
   return (
     <div className="space-y-6">
@@ -168,40 +239,14 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
             Vehicle Purchase Management
           </h1>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Inward vehicle purchases, landed costs &amp; seller records.
+            Inward vehicle purchases, landed costs, challan checks &amp; vehicle photo archive.
           </p>
         </div>
 
         <button
           onClick={() => {
             setSelectedPurchase(null);
-            setFormData({
-              sellerName: '',
-              sellerPhone: '',
-              sellerAddress: 'Raipur',
-              vehicleName: '',
-              registrationNumber: '',
-              make: 'Hero',
-              model: '',
-              variant: '',
-              year: new Date().getFullYear(),
-              fuel: 'Petrol',
-              odometer_km: 0,
-              vin: '',
-              chassisNo: '',
-              engineNo: '',
-              purchaseDate: new Date().toISOString().substring(0, 10),
-              purchasePrice: 0,
-              amountPaid: 0,
-              paymentMode: 'Cash',
-              requiredRepairs: '',
-              requiredSpareParts: '',
-              estimatedRepairCost: 0,
-              actualRepairCost: 0,
-              documentsReceived: 'RC Smart Card, Form 29, Form 30',
-              documentsPending: 'None',
-              remarks: ''
-            });
+            setFormData(initialFormState);
             setIsModalOpen(true);
           }}
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
@@ -211,9 +256,9 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
         </button>
       </div>
 
-      {/* Metric Cards — Spacious & Balanced */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+      {/* Metric Cards — Spacious 4-Column Layout */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Purchases Inward</span>
             <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1d4ed8] dark:text-blue-400 border border-blue-200 dark:border-blue-900/40"><Car size={18} /></span>
@@ -222,7 +267,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
           <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Acquired from direct sellers</div>
         </div>
 
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+        <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Total Landed Capital</span>
             <span className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#c81e1e] dark:text-red-400 border border-red-200 dark:border-red-900/40"><ShoppingBag size={18} /></span>
@@ -233,7 +278,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
           <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Purchase price + repair investment</div>
         </div>
 
-        <div className="settings-card panel-card rounded-2xl p-5 sm:p-6 shadow-xs border">
+        <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Refurbishment & Spares</span>
             <span className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-[#c2410c] dark:text-amber-400 border border-amber-200 dark:border-amber-900/40"><Wrench size={18} /></span>
@@ -242,6 +287,17 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
             ₹{totalRepairsInvested.toLocaleString('en-IN')}
           </div>
           <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Total invested in maintenance</div>
+        </div>
+
+        <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Pending Challans</span>
+            <span className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/40"><AlertCircle size={18} /></span>
+          </div>
+          <div className="text-3xl font-black text-red-600 dark:text-red-400 mt-3 num-tabular">
+            ₹{totalChallansUnpaid.toLocaleString('en-IN')}
+          </div>
+          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Unpaid traffic challan liability</div>
         </div>
       </div>
 
@@ -296,12 +352,13 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 uppercase font-bold tracking-wider">
                 <th className="py-3 px-3.5">Purchase Ref</th>
-                <th className="py-3 px-3.5">Vehicle Details</th>
+                <th className="py-3 px-3.5">Vehicle &amp; Photos</th>
                 <th className="py-3 px-3.5">Seller Information</th>
                 <th className="py-3 px-3.5">Acquisition Date</th>
                 <th className="py-3 px-3.5 text-right">Purchase Price</th>
                 <th className="py-3 px-3.5 text-right">Repair Cost</th>
                 <th className="py-3 px-3.5 text-right font-bold text-[#141413]">Total Landed Cost</th>
+                <th className="py-3 px-3.5 text-center">Challan Check</th>
                 <th className="py-3 px-3.5 text-center">Docs Status</th>
                 <th className="py-3 px-3.5 text-right">Actions</th>
               </tr>
@@ -309,13 +366,13 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
             <tbody className="divide-y divide-[#e5e4de]">
               {loading ? (
                 <tr>
-                  <td colSpan="9" className="text-center py-8 text-[#8a8882]">
+                  <td colSpan="10" className="text-center py-8 text-[#8a8882]">
                     Loading purchase records from MongoDB Atlas...
                   </td>
                 </tr>
               ) : filteredPurchases.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="text-center py-8 text-[#8a8882]">
+                  <td colSpan="10" className="text-center py-8 text-[#8a8882]">
                     No purchase records found. Click "+ Inward Vehicle Purchase" to record your first vehicle.
                   </td>
                 </tr>
@@ -325,6 +382,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                   const basePrice = Number(p.purchasePrice || p.purchase_cost || 0);
                   const repCost = Number(p.actualRepairCost || p.estimatedRepairCost || 0);
                   const total = Number(p.totalCost || (basePrice + repCost));
+                  const hasPhotos = Array.isArray(p.vehicleImages) && p.vehicleImages.length > 0;
 
                   return (
                     <tr key={p._id || p.purchaseId} className="hover:bg-[#faf9f6] transition-colors">
@@ -334,7 +392,29 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                       </td>
                       <td className="py-3 px-3.5">
                         <div className="font-bold text-[#141413]">{p.vehicleName || `${p.make || ''} ${p.model || ''}`}</div>
-                        <div className="mt-1"><span className="vehicle-plate-badge">{regNo}</span></div>
+                        <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                          <span className="vehicle-plate-badge">{regNo}</span>
+                          {hasPhotos && (
+                            <button
+                              onClick={() => setPreviewPhoto(p.vehicleImages[0])}
+                              title="Click to view vehicle photos"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[0.65rem] font-bold border border-blue-200 hover:bg-blue-100 transition-colors"
+                            >
+                              <Camera size={11} />
+                              <span>{p.vehicleImages.length} Photos</span>
+                            </button>
+                          )}
+                          {p.rcPhotoUrl && (
+                            <button
+                              onClick={() => setPreviewPhoto(p.rcPhotoUrl)}
+                              title="Click to view RC photo"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[0.65rem] font-bold border border-indigo-200 hover:bg-indigo-100 transition-colors"
+                            >
+                              <ImageIcon size={11} />
+                              <span>RC Photo</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-3.5">
                         <div className="text-[#141413] font-semibold">{p.sellerName || p.seller_name || 'Individual Seller'}</div>
@@ -351,6 +431,26 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                       </td>
                       <td className="py-3 px-3.5 text-right font-black text-[#c81e1e] dark:text-red-400 text-sm num-tabular">
                         ₹{total.toLocaleString('en-IN')}
+                      </td>
+                      <td className="py-3 px-3.5 text-center">
+                        {p.challanStatus === 'Unpaid' || Number(p.pendingChallanAmount || 0) > 0 ? (
+                          <div className="inline-flex flex-col items-center">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[0.68rem] font-bold bg-red-50 text-red-700 border border-red-200">
+                              <AlertTriangle size={10} />
+                              <span>Unpaid: ₹{Number(p.pendingChallanAmount || 0).toLocaleString('en-IN')}</span>
+                            </span>
+                            {p.challanNumber && (
+                              <span className="text-[0.62rem] text-slate-500 font-mono mt-0.5">{p.challanNumber}</span>
+                            )}
+                          </div>
+                        ) : p.challanStatus === 'Paid' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[0.68rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 size={10} />
+                            <span>Cleared</span>
+                          </span>
+                        ) : (
+                          <span className="text-[0.68rem] text-slate-400 font-medium">None</span>
+                        )}
                       </td>
                       <td className="py-3 px-3.5 text-center">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold ${
@@ -590,9 +690,180 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                 </div>
               </div>
 
-              {/* Section 4: Document Checklist */}
+              {/* Section 4: Traffic Challan Tracking */}
               <div className="bg-[#f6f6f4] p-3 rounded-md border border-[#e5e4de] space-y-3">
-                <div className="font-semibold text-[#141413] text-[0.8rem]">4. RTO Documents Handover Checklist</div>
+                <div className="font-semibold text-[#141413] text-[0.8rem] flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <AlertTriangle size={14} className="text-amber-600" />
+                    <span>4. Traffic Challan Tracking (e-Challan Portal Verification)</span>
+                  </div>
+                  <span className="text-[0.68rem] text-slate-500 font-normal">Raipur / State Police Challans</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Challan Status</label>
+                    <select
+                      value={formData.challanStatus}
+                      onChange={(e) => setFormData({ ...formData, challanStatus: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded font-semibold text-xs focus:outline-none"
+                    >
+                      <option value="None">No Pending Challans (None)</option>
+                      <option value="Paid">Paid / Cleared Before Purchase</option>
+                      <option value="Unpaid">Unpaid (Seller Liability / Holdback)</option>
+                      <option value="Pending Verification">Pending Online Verification</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Challan Amount (₹)</label>
+                    <input
+                      type="number"
+                      placeholder="0"
+                      value={formData.pendingChallanAmount}
+                      onChange={(e) => setFormData({ ...formData, pendingChallanAmount: Number(e.target.value) })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded font-semibold focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Challan / Notice No.</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. CG04230910001"
+                      value={formData.challanNumber}
+                      onChange={(e) => setFormData({ ...formData, challanNumber: e.target.value.toUpperCase() })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded uppercase font-mono focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Challan Receipt Upload */}
+                <div className="flex items-center gap-3 pt-1 border-t border-[#e5e4de]">
+                  <label className="text-[0.72rem] font-medium text-[#75736d]">Challan Receipt Photo:</label>
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#e5e4de] hover:bg-slate-50 text-[#141413] rounded text-xs transition-colors">
+                    <Upload size={12} />
+                    <span>Upload Receipt (JPG/PNG)</span>
+                    <input type="file" accept="image/*" onChange={handleChallanReceiptUpload} className="hidden" />
+                  </label>
+                  {formData.challanReceiptUrl && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
+                        <Check size={12} /> Uploaded
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPhoto(formData.challanReceiptUrl)}
+                        className="text-xs text-blue-600 underline font-medium"
+                      >
+                        Preview
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Section 5: Vehicle Photos & RC Smart Card Direct Upload */}
+              <div className="bg-[#f6f6f4] p-3 rounded-md border border-[#e5e4de] space-y-3">
+                <div className="font-semibold text-[#141413] text-[0.8rem] flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Camera size={14} className="text-[#c81e1e]" />
+                    <span>5. Vehicle Photos &amp; RC Smart Card (Direct Camera / Image Upload)</span>
+                  </div>
+                  <span className="text-[0.68rem] text-slate-500 font-normal">JPG / PNG Format</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Vehicle Photos Upload */}
+                  <div className="bg-white p-3 rounded border border-[#e5e4de] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[0.72rem] font-bold text-[#141413]">Vehicle Photos (Front, Sides, Odometer)</label>
+                      <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 bg-[#c81e1e] hover:bg-[#a61717] text-white rounded text-[0.7rem] font-semibold transition-colors">
+                        <Upload size={11} />
+                        <span>Add Photos</span>
+                        <input type="file" accept="image/*" multiple onChange={handleVehiclePhotosUpload} className="hidden" />
+                      </label>
+                    </div>
+
+                    {formData.vehicleImages?.length > 0 ? (
+                      <div className="grid grid-cols-4 gap-2 pt-2">
+                        {formData.vehicleImages.map((img, idx) => (
+                          <div key={idx} className="relative group rounded border border-slate-200 overflow-hidden h-16 bg-slate-100">
+                            <img 
+                              src={img} 
+                              alt={`Vehicle ${idx + 1}`} 
+                              className="w-full h-full object-cover cursor-pointer"
+                              onClick={() => setPreviewPhoto(img)} 
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeVehiclePhoto(idx)}
+                              title="Delete Photo"
+                              className="absolute top-1 right-1 p-0.5 rounded-full bg-red-600 text-white opacity-90 hover:opacity-100"
+                            >
+                              <X size={10} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-4 text-slate-400 text-[0.72rem] border border-dashed border-slate-200 rounded">
+                        No photos added yet. Click "Add Photos" to upload vehicle pictures.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* RC Smart Card Photo Upload */}
+                  <div className="bg-white p-3 rounded border border-[#e5e4de] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[0.72rem] font-bold text-[#141413]">Original RC Smart Card Photo</label>
+                      <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 bg-[#141413] hover:bg-black text-white rounded text-[0.7rem] font-semibold transition-colors">
+                        <Upload size={11} />
+                        <span>Upload RC</span>
+                        <input type="file" accept="image/*" onChange={handleRcPhotoUpload} className="hidden" />
+                      </label>
+                    </div>
+
+                    {formData.rcPhotoUrl ? (
+                      <div className="relative group rounded border border-slate-200 overflow-hidden h-16 bg-slate-100 flex items-center justify-between px-3">
+                        <div className="flex items-center gap-2">
+                          <img 
+                            src={formData.rcPhotoUrl} 
+                            alt="RC Card" 
+                            className="w-12 h-12 object-cover rounded cursor-pointer border"
+                            onClick={() => setPreviewPhoto(formData.rcPhotoUrl)} 
+                          />
+                          <div>
+                            <span className="text-xs font-bold text-slate-800">RC Smart Card</span>
+                            <div className="text-[0.65rem] text-emerald-600 font-semibold">Ready &amp; Verified</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPhoto(formData.rcPhotoUrl)}
+                            className="text-xs text-blue-600 underline font-semibold"
+                          >
+                            View Full
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFormData(prev => ({ ...prev, rcPhotoUrl: '' }))}
+                            className="p-1 rounded text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-4 text-slate-400 text-[0.72rem] border border-dashed border-slate-200 rounded">
+                        No RC photo attached. Upload picture of original registration certificate.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 6: Document Checklist */}
+              <div className="bg-[#f6f6f4] p-3 rounded-md border border-[#e5e4de] space-y-3">
+                <div className="font-semibold text-[#141413] text-[0.8rem]">6. RTO Documents Handover Checklist</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Documents Received</label>
@@ -632,6 +903,29 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Photo Preview Modal */}
+      {previewPhoto && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
+          <div className="bg-[#141413] rounded-2xl max-w-3xl w-full p-4 border border-slate-700 shadow-2xl relative">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-white">
+              <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                <Camera size={14} className="text-[#c81e1e]" />
+                Photo Viewer
+              </span>
+              <button
+                onClick={() => setPreviewPhoto(null)}
+                className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="mt-3 flex items-center justify-center max-h-[75vh] overflow-hidden rounded-xl bg-black">
+              <img src={previewPhoto} alt="Full Preview" className="max-h-[75vh] max-w-full object-contain" />
+            </div>
           </div>
         </div>
       )}

@@ -2,6 +2,7 @@ const VehicleSale = require('../models/VehicleSale');
 const Vehicle = require('../models/Vehicle');
 const VehiclePurchase = require('../models/VehiclePurchase');
 const VehicleRepair = require('../models/VehicleRepair');
+const Part = require('../models/Part');
 const RtoRecord = require('../models/RtoRecord');
 const Expense = require('../models/Expense');
 const Customer = require('../models/Customer');
@@ -96,6 +97,18 @@ exports.getVehicleLandedCost = async (req, res) => {
     // Total Landed Investment
     const totalInvestment = purchasePrice + repairCost + rtoExpenses + otherExpenses;
 
+    // Check if vehicle has already been sold and has warranty claims
+    const existingSale = await VehicleSale.findOne({
+      $or: [
+        { registrationNumber: regNo },
+        { registrationNo: regNo }
+      ]
+    });
+
+    const warrantyClaimsCost = Number(existingSale?.warrantyClaimsCost || 0);
+    const saleNetProfit = Number(existingSale?.netProfit || 0);
+    const adjustedNetProfit = Number(existingSale?.adjustedNetProfit !== undefined ? existingSale.adjustedNetProfit : (saleNetProfit - warrantyClaimsCost));
+
     res.json({
       success: true,
       data: {
@@ -111,10 +124,22 @@ exports.getVehicleLandedCost = async (req, res) => {
         totalInvestment,
         suggestedSellingPrice: Number(vehicle?.sellingPrice || vehicle?.price || (totalInvestment * 1.15)),
         status: vehicle?.status || 'Available',
+        warrantyClaimsCost,
+        adjustedNetProfit,
+        isSold: !!existingSale,
+        saleDetails: existingSale ? {
+          invoiceNo: existingSale.invoiceNo,
+          customerName: existingSale.customerName,
+          sellingPrice: existingSale.sellingPrice,
+          warrantyPeriodDays: existingSale.warrantyPeriodDays || 30,
+          warrantyClaimsCount: (existingSale.warrantyClaims || []).length
+        } : null,
         purchaseDetails: purchase ? {
           purchaseId: purchase.purchaseId,
           sellerName: purchase.sellerName,
-          purchaseDate: purchase.purchaseDate
+          purchaseDate: purchase.purchaseDate,
+          challanStatus: purchase.challanStatus || 'None',
+          pendingChallanAmount: purchase.pendingChallanAmount || 0
         } : null,
         repairsCount: repairs.length,
         rtoCount: rtoRecords.length
@@ -168,17 +193,23 @@ exports.getSales = async (req, res) => {
     let totalSalesRevenue = 0;
     let totalInvestmentCost = 0;
     let totalNetProfit = 0;
+    let totalWarrantyClaimsCost = 0;
+    let totalAdjustedNetProfit = 0;
     let totalCollected = 0;
     let totalBalanceDue = 0;
 
     allSales.forEach(s => {
       const sPrice = Number(s.sellingPrice || s.totalAmount || s.price || 0);
       const inv = Number(s.totalInvestment || s.totalCost || 0);
+      const wCost = Number(s.warrantyClaimsCost || 0);
       const prof = Number(s.netProfit !== undefined ? s.netProfit : (s.profit !== undefined ? s.profit : (sPrice - inv)));
+      const adjProf = Number(s.adjustedNetProfit !== undefined ? s.adjustedNetProfit : (prof - wCost));
       
       totalSalesRevenue += sPrice;
       totalInvestmentCost += inv;
       totalNetProfit += prof;
+      totalWarrantyClaimsCost += wCost;
+      totalAdjustedNetProfit += adjProf;
       totalCollected += Number(s.paidAmount || s.downPayment || 0);
       totalBalanceDue += Number(s.balanceDue || 0);
     });
@@ -191,9 +222,11 @@ exports.getSales = async (req, res) => {
         totalSalesRevenue,
         totalInvestmentCost,
         totalNetProfit,
+        totalWarrantyClaimsCost,
+        totalAdjustedNetProfit,
         totalCollected,
         totalBalanceDue,
-        overallMarginPercentage: totalSalesRevenue > 0 ? ((totalNetProfit / totalSalesRevenue) * 100).toFixed(2) : 0
+        overallMarginPercentage: totalSalesRevenue > 0 ? ((totalAdjustedNetProfit / totalSalesRevenue) * 100).toFixed(2) : 0
       },
       page: Number(page),
       pages: Math.ceil(total / limit)
@@ -371,6 +404,10 @@ exports.createSale = async (req, res) => {
       taxAmount: Number(taxAmount || 0),
       netProfit,
       profit: netProfit,
+      warrantyPeriodDays: Number(req.body.warrantyPeriodDays || 30),
+      warrantyClaimsCost: 0,
+      adjustedNetProfit: netProfit,
+      warrantyClaims: [],
       
       // Payment Status
       paidAmount: initialPaid,
@@ -505,6 +542,344 @@ exports.deleteSale = async (req, res) => {
       message: `Sale record ${sale.invoiceNo || sale.saleId} cancelled. Vehicle ${regNo} restored to Available stock.`
     });
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// @desc Record an After-Sale 1-Month Warranty Claim (Complaint, repairs, parts deduction, profit reduction)
+exports.recordWarrantyClaim = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      customerComplaint,
+      partsReplaced = [], // [{ partId, partName, partNumber, quantity, unitCost }]
+      partsCost = 0,
+      labourCost = 0,
+      technicianName = 'Maa Auto Workshop Technician',
+      resolutionSummary = '',
+      costBorneBy = 'Dealership (Warranty Cost)'
+    } = req.body;
+
+    if (!customerComplaint) {
+      return res.status(400).json({ error: 'Customer complaint details are required' });
+    }
+
+    // 1. Locate the vehicle sale record
+    let sale = null;
+    if (id.match(/^[0-9a-fA-F]{24}$/)) sale = await VehicleSale.findById(id);
+    if (!sale) sale = await VehicleSale.findOne({ saleId: id });
+    if (!sale) sale = await VehicleSale.findOne({ invoiceNo: id });
+    if (!sale) sale = await VehicleSale.findOne({ registrationNumber: id.trim().toUpperCase() });
+
+    if (!sale) {
+      return res.status(404).json({ error: 'Vehicle sale record not found' });
+    }
+
+    const claimCost = Number(partsCost || 0) + Number(labourCost || 0);
+    const claimId = `MDA-WNTY-${Date.now().toString().slice(-6)}`;
+    const regNo = sale.registrationNumber || sale.registrationNo;
+
+    // 2. Inventory Deduction for replaced spare parts
+    const partsSummaryList = [];
+    if (Array.isArray(partsReplaced) && partsReplaced.length > 0) {
+      for (const item of partsReplaced) {
+        const qty = Number(item.quantity || 1);
+        const cost = Number(item.unitCost || 0);
+        const pName = item.partName || 'Spare Part';
+
+        if (item.partId) {
+          const part = await Part.findById(item.partId);
+          if (part) {
+            part.quantity = Math.max(0, (part.quantity || part.stock || 0) - qty);
+            part.stock = part.quantity;
+            part.currentStock = part.quantity;
+
+            part.stockMovements = part.stockMovements || [];
+            part.stockMovements.push({
+              type: 'OUT',
+              quantity: qty,
+              reason: `Warranty Replacement (Claim #${claimId}): ${customerComplaint}`,
+              vehicleRegNo: regNo,
+              date: new Date(),
+              loggedBy: req.user?.name || 'Admin'
+            });
+
+            part.vehicleUsage = part.vehicleUsage || [];
+            part.vehicleUsage.push({
+              vehicleId: sale.vehicleId || '',
+              vehicleRegNo: regNo,
+              quantity: qty,
+              usedAt: new Date(),
+              jobCardNo: claimId
+            });
+
+            await part.save();
+          }
+        }
+        partsSummaryList.push(`${pName} (x${qty}) ₹${cost * qty}`);
+      }
+    }
+
+    // 3. Create a Workshop Repair Job marked as Warranty Claim
+    const repairCount = await VehicleRepair.countDocuments();
+    const repairId = `MDA-REP-WNTY-${(repairCount + 1).toString().padStart(4, '0')}`;
+    
+    const formattedSpareParts = (Array.isArray(partsReplaced) ? partsReplaced : []).map((p, idx) => ({
+      partId: String(p.partId || `PART-WNTY-${idx + 1}`),
+      sku: String(p.sku || ''),
+      partName: String(p.partName || 'Replacement Part'),
+      quantity: Number(p.quantity || 1),
+      unitCost: Number(p.unitCost || 0),
+      sellingPrice: Number(p.unitCost || 0),
+      totalCost: Number((p.unitCost || 0) * (p.quantity || 1))
+    }));
+
+    const safeCostBorneBy = costBorneBy.includes('Customer') ? 'Customer' : (costBorneBy.includes('Shared') ? 'Shared' : 'Dealership (Full)');
+
+    const repairJob = await VehicleRepair.create({
+      repairId,
+      vehicleId: sale.vehicleId || '',
+      registrationNumber: regNo,
+      registration_no: regNo,
+      vehicleName: sale.vehicleName,
+      repairType: 'Warranty Claim (After-Sale Complaint)',
+      isWarrantyClaim: true,
+      warrantyClaimDetails: {
+        saleId: sale.saleId,
+        invoiceNo: sale.invoiceNo,
+        complaintReportedDate: new Date(),
+        warrantyCovered: true,
+        costBorneBy: safeCostBorneBy
+      },
+      technicianName: technicianName || 'Workshop Mechanic',
+      repairDate: new Date(),
+      repairDescription: `[1-Month Warranty Claim] Complaint: ${customerComplaint}. Resolution: ${resolutionSummary || 'Repaired/Replaced parts'}.`,
+      complaint: customerComplaint,
+      sparePartsUsed: formattedSpareParts,
+      partsCost: Number(partsCost || 0),
+      labourCharges: Number(labourCost || 0),
+      totalRepairCost: claimCost,
+      repairStatus: 'Completed',
+      status: 'Completed',
+      paymentStatus: 'Free Under Warranty'
+    });
+
+    // 4. Update VehicleSale warranty tracking & calculate adjustedNetProfit
+    sale.warrantyClaims = sale.warrantyClaims || [];
+    sale.warrantyClaims.push({
+      claimId,
+      complaintDate: new Date(),
+      customerComplaint,
+      complaintText: customerComplaint,
+      resolvedDate: new Date(),
+      repairJobId: repairId,
+      partsCost: Number(partsCost || 0),
+      labourCost: Number(labourCost || 0),
+      totalClaimCost: claimCost,
+      costBorne: claimCost,
+      partsReplaced,
+      technicianName,
+      resolutionSummary,
+      costBorneBy: safeCostBorneBy
+    });
+
+    sale.warrantyClaimsCost = (Number(sale.warrantyClaimsCost) || 0) + claimCost;
+    sale.adjustedNetProfit = (Number(sale.netProfit) || 0) - sale.warrantyClaimsCost;
+    await sale.save();
+
+    // 5. Update Vehicle profit field
+    if (regNo) {
+      await Vehicle.updateOne(
+        { registrationNumber: regNo },
+        { profit: sale.adjustedNetProfit }
+      );
+    }
+
+    // 6. Log in ActivityLog
+    logActivity({
+      action: 'UPDATE',
+      module: 'SALES',
+      description: `Logged 1-Month Warranty Claim #${claimId} for vehicle ${regNo}. Complaint: "${customerComplaint}". Claim Cost: ₹${claimCost.toLocaleString('en-IN')}. Deal Landed Profit adjusted from ₹${(sale.netProfit || 0).toLocaleString('en-IN')} to ₹${sale.adjustedNetProfit.toLocaleString('en-IN')}.`,
+      entityId: claimId,
+      entityType: 'VehicleSale',
+      severity: 'WARNING',
+      metadata: { invoiceNo: sale.invoiceNo, registrationNumber: regNo, claimCost, adjustedNetProfit: sale.adjustedNetProfit },
+      req
+    });
+
+    res.json({
+      success: true,
+      message: `Warranty claim logged successfully. ₹${claimCost.toLocaleString('en-IN')} deducted from deal profit.`,
+      claimId,
+      warrantyClaimsCost: sale.warrantyClaimsCost,
+      adjustedNetProfit: sale.adjustedNetProfit,
+      sale
+    });
+  } catch (err) {
+    console.error('recordWarrantyClaim error:', err);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// @desc Fetch complete Pre-Delivery Work Proof & Warranty Sheet for a vehicle
+// Resolves customer disputes by providing full audit trail of pre-delivery jobs, parts, RTO status, and warranty terms
+exports.getVehicleWorkProof = async (req, res) => {
+  try {
+    const { registrationNumber } = req.params;
+    const regNo = (registrationNumber || '').trim().toUpperCase();
+
+    if (!regNo) {
+      return res.status(400).json({ error: 'Registration number is required' });
+    }
+
+    // Vehicle Core
+    const vehicle = await Vehicle.findOne({
+      $or: [{ registrationNumber: regNo }, { vehicleId: regNo }]
+    });
+
+    // Purchase Record (Acquisition proof, Challan status, Documents)
+    const purchase = await VehiclePurchase.findOne({
+      $or: [{ registrationNumber: regNo }, { vehicleId: vehicle?.vehicleId || '' }]
+    });
+
+    // All Workshop Repairs
+    const repairs = await VehicleRepair.find({
+      $or: [{ registrationNumber: regNo }, { vehicleId: vehicle?.vehicleId || '' }]
+    }).sort({ repairDate: 1, createdAt: 1 });
+
+    const preDeliveryRepairs = repairs.filter(r => !r.isWarrantyClaim && r.repairType !== 'Warranty Claim (After-Sale Complaint)');
+    const warrantyRepairs = repairs.filter(r => r.isWarrantyClaim || r.repairType === 'Warranty Claim (After-Sale Complaint)');
+
+    // Pre-delivery parts and labour summary
+    let preDeliveryPartsCost = 0;
+    let preDeliveryLabourCost = 0;
+    let preDeliveryTotalCost = 0;
+    const preDeliveryJobsList = [];
+
+    preDeliveryRepairs.forEach(r => {
+      preDeliveryPartsCost += Number(r.sparePartsCost || 0);
+      preDeliveryLabourCost += Number(r.labourCost || 0);
+      preDeliveryTotalCost += Number(r.actualCost || (r.sparePartsCost + r.labourCost) || 0);
+      preDeliveryJobsList.push({
+        repairId: r.repairId,
+        date: r.repairDate,
+        jobType: r.repairType || 'Pre-Delivery Refurbishment',
+        mechanic: r.mechanicName || 'Workshop',
+        description: r.repairDescription || r.description,
+        partsUsed: r.sparePartsUsed || 'None',
+        partsCost: Number(r.sparePartsCost || 0),
+        labourCost: Number(r.labourCost || 0),
+        totalCost: Number(r.actualCost || 0)
+      });
+    });
+
+    // RTO Clearances
+    const rtoRecords = await RtoRecord.find({
+      $or: [{ registrationNumber: regNo }, { vehicleId: vehicle?.vehicleId || '' }]
+    });
+
+    // Sale record & Warranty status
+    const sale = await VehicleSale.findOne({
+      $or: [{ registrationNumber: regNo }, { registrationNo: regNo }]
+    });
+
+    // Calculate Days since sale & Warranty validity
+    let warrantyDaysRemaining = 0;
+    let isWarrantyActive = false;
+    if (sale && sale.saleDate) {
+      const saleDate = new Date(sale.saleDate);
+      const now = new Date();
+      const periodDays = sale.warrantyPeriodDays || 30;
+      const elapsedDays = Math.floor((now - saleDate) / (1000 * 60 * 60 * 24));
+      warrantyDaysRemaining = Math.max(0, periodDays - elapsedDays);
+      isWarrantyActive = elapsedDays <= periodDays;
+    }
+
+    const purchasePrice = Number(purchase?.purchasePrice || purchase?.purchase_cost || vehicle?.purchaseCost || 0);
+    const sellingPrice = Number(sale?.sellingPrice || sale?.totalAmount || 0);
+    const originalNetProfit = Number(sale?.netProfit || (sellingPrice - (purchasePrice + preDeliveryTotalCost)));
+    const warrantyClaimsCost = Number(sale?.warrantyClaimsCost || 0);
+    const adjustedNetProfit = Number(sale?.adjustedNetProfit !== undefined ? sale.adjustedNetProfit : (originalNetProfit - warrantyClaimsCost));
+
+    res.json({
+      success: true,
+      data: {
+        registrationNumber: regNo,
+        vehicle: {
+          make: vehicle?.make || vehicle?.brand || '',
+          model: vehicle?.model || '',
+          variant: vehicle?.variant || '',
+          year: vehicle?.year || vehicle?.manufacturingYear || '',
+          fuel: vehicle?.fuel || vehicle?.fuelType || '',
+          odometer_km: vehicle?.odometer_km || vehicle?.kmDriven || 0,
+          color: vehicle?.color || '',
+          status: vehicle?.status || (sale ? 'Sold' : 'Available')
+        },
+        purchase: purchase ? {
+          purchaseId: purchase.purchaseId,
+          sellerName: purchase.sellerName,
+          sellerPhone: purchase.sellerPhone,
+          purchaseDate: purchase.purchaseDate,
+          purchasePrice,
+          challanStatus: purchase.challanStatus || 'None',
+          pendingChallanAmount: purchase.pendingChallanAmount || 0,
+          challanNumber: purchase.challanNumber || '',
+          documentsReceived: purchase.documentsReceived || 'None',
+          documentsPending: purchase.documentsPending || 'None',
+          rcPhotoUrl: purchase.rcPhotoUrl || '',
+          vehicleImages: purchase.vehicleImages || []
+        } : null,
+        preDeliveryRefurbishment: {
+          totalJobs: preDeliveryJobsList.length,
+          preDeliveryPartsCost,
+          preDeliveryLabourCost,
+          preDeliveryTotalCost,
+          jobs: preDeliveryJobsList
+        },
+        rtoClearances: rtoRecords.map(r => ({
+          serviceType: r.serviceType,
+          applicationDate: r.applicationDate,
+          serviceStatus: r.serviceStatus,
+          challanNumber: r.challanNumber || '',
+          govtFee: r.govtFee,
+          agentName: r.agentName
+        })),
+        sale: sale ? {
+          saleId: sale.saleId,
+          invoiceNo: sale.invoiceNo,
+          saleDate: sale.saleDate,
+          deliveryDate: sale.deliveryDate || sale.saleDate,
+          customerName: sale.customerName,
+          customerPhone: sale.customerPhone,
+          sellingPrice,
+          warrantyPeriodDays: sale.warrantyPeriodDays || 30,
+          isWarrantyActive,
+          warrantyDaysRemaining,
+          originalNetProfit,
+          warrantyClaimsCost,
+          adjustedNetProfit
+        } : null,
+        warrantyClaims: (sale?.warrantyClaims || []).concat(warrantyRepairs.map(w => ({
+          claimId: w.repairId,
+          complaintDate: w.repairDate,
+          customerComplaint: w.repairDescription,
+          technicianName: w.mechanicName,
+          totalClaimCost: w.actualCost,
+          partsReplaced: []
+        }))),
+        financialLandedSummary: {
+          purchasePrice,
+          preDeliveryRefurbishmentCost: preDeliveryTotalCost,
+          totalLandedCost: purchasePrice + preDeliveryTotalCost,
+          sellingPrice,
+          originalNetProfit,
+          warrantyClaimsCost,
+          adjustedNetProfit
+        }
+      }
+    });
+  } catch (err) {
+    console.error('getVehicleWorkProof error:', err);
     res.status(500).json({ error: err.message });
   }
 };

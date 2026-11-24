@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Plus, Search, Eye, FileText, Trash2, CreditCard, 
-  CheckCircle2, Clock, DollarSign, TrendingUp, TrendingDown, Receipt, X
+  CheckCircle2, Clock, DollarSign, TrendingUp, TrendingDown, Receipt, X,
+  Shield, ShieldCheck, Wrench, AlertTriangle, Printer, Sparkles, Check, ChevronRight
 } from 'lucide-react';
 import { canDeleteRecord, canCreateSale } from '../utils/permissions';
+import { api } from '../api';
 
 export default function Sales({ 
   activeTab,
@@ -12,12 +14,44 @@ export default function Sales({
   onDeleteSale, 
   onViewInvoice,
   onRecordPayment,
+  onRefreshSales,
   currentUser
 }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  React.useEffect(() => {
+  // Warranty Claim State
+  const [selectedSaleForWarranty, setSelectedSaleForWarranty] = useState(null);
+  const [isWarrantyModalOpen, setIsWarrantyModalOpen] = useState(false);
+  const [warrantySubmitting, setWarrantySubmitting] = useState(false);
+  const [warrantyError, setWarrantyError] = useState('');
+  const [availableParts, setAvailableParts] = useState([]);
+  const [warrantyForm, setWarrantyForm] = useState({
+    customerComplaint: '',
+    partsCost: 0,
+    labourCost: 0,
+    technicianName: 'Workshop Mechanic',
+    resolutionSummary: '',
+    costBorneBy: 'Dealership (Warranty Cost)',
+    selectedPartId: '',
+    selectedPartQty: 1
+  });
+
+  // Pre-Delivery Work Proof & Warranty Certificate State
+  const [selectedSaleForWorkProof, setSelectedSaleForWorkProof] = useState(null);
+  const [workProofData, setWorkProofData] = useState(null);
+  const [workProofLoading, setWorkProofLoading] = useState(false);
+  const [isWorkProofModalOpen, setIsWorkProofModalOpen] = useState(false);
+
+  // Load parts inventory for warranty spare replacement
+  useEffect(() => {
+    api.getParts().then(res => {
+      const list = res?.data || (Array.isArray(res) ? res : []);
+      setAvailableParts(list);
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (activeTab === 'outstanding-ledger') setStatusFilter('Pending');
     else if (activeTab === 'sales-receipts' || activeTab === 'workshop-receipts') setStatusFilter('Paid');
     else setStatusFilter('All');
@@ -43,7 +77,88 @@ export default function Sales({
   const totalInvestment = safeSales.reduce((sum, s) => sum + Number(s.totalInvestment || s.totalCost || s.total_cost || 0), 0);
   const totalCollected = safeSales.reduce((sum, s) => sum + Number(s.paidAmount || s.paid_amount || s.downPayment || 0), 0);
   const totalOutstanding = safeSales.reduce((sum, s) => sum + Math.max(0, Number(s.balanceDue ?? (Number(s.sellingPrice || s.totalAmount || 0) - Number(s.paidAmount || 0)))), 0);
-  const totalProfit = safeSales.reduce((sum, s) => sum + Number(s.netProfit !== undefined ? s.netProfit : (s.profit !== undefined ? s.profit : (Number(s.sellingPrice || 0) - Number(s.totalInvestment || 0)))), 0);
+  const totalWarrantyClaims = safeSales.reduce((sum, s) => sum + Number(s.warrantyClaimsCost || 0), 0);
+  const totalProfit = safeSales.reduce((sum, s) => {
+    const p = Number(s.adjustedNetProfit !== undefined ? s.adjustedNetProfit : (s.netProfit !== undefined ? s.netProfit : (Number(s.sellingPrice || 0) - Number(s.totalInvestment || 0))));
+    return sum + p;
+  }, 0);
+
+  // Open Warranty Claim Modal
+  const handleOpenWarranty = (sale) => {
+    setSelectedSaleForWarranty(sale);
+    setWarrantyError('');
+    setWarrantyForm({
+      customerComplaint: '',
+      partsCost: 0,
+      labourCost: 0,
+      technicianName: 'Workshop Head Mechanic',
+      resolutionSummary: '',
+      costBorneBy: 'Dealership (Warranty Cost)',
+      selectedPartId: '',
+      selectedPartQty: 1
+    });
+    setIsWarrantyModalOpen(true);
+  };
+
+  // Submit Warranty Claim
+  const handleSubmitWarranty = async (e) => {
+    e.preventDefault();
+    if (!warrantyForm.customerComplaint) {
+      setWarrantyError('Please enter the customer complaint description.');
+      return;
+    }
+    setWarrantySubmitting(true);
+    setWarrantyError('');
+    try {
+      const partsReplaced = [];
+      if (warrantyForm.selectedPartId) {
+        const found = availableParts.find(p => p._id === warrantyForm.selectedPartId || p.partId === warrantyForm.selectedPartId);
+        if (found) {
+          partsReplaced.push({
+            partId: found._id,
+            partName: found.partName || found.name,
+            quantity: Number(warrantyForm.selectedPartQty || 1),
+            unitCost: Number(found.purchasePrice || found.unitCost || 0)
+          });
+        }
+      }
+
+      await api.recordWarrantyClaim(selectedSaleForWarranty._id || selectedSaleForWarranty.saleId, {
+        customerComplaint: warrantyForm.customerComplaint,
+        partsCost: Number(warrantyForm.partsCost || 0),
+        labourCost: Number(warrantyForm.labourCost || 0),
+        technicianName: warrantyForm.technicianName,
+        resolutionSummary: warrantyForm.resolutionSummary,
+        costBorneBy: warrantyForm.costBorneBy,
+        partsReplaced
+      });
+
+      setIsWarrantyModalOpen(false);
+      setSelectedSaleForWarranty(null);
+      if (onRefreshSales) onRefreshSales();
+      else window.location.reload();
+    } catch (err) {
+      setWarrantyError(err.message || 'Failed to record warranty claim');
+    } finally {
+      setWarrantySubmitting(false);
+    }
+  };
+
+  // Open Pre-Delivery Work Proof & Warranty Certificate Modal
+  const handleOpenWorkProof = async (sale) => {
+    const regNo = sale.registrationNumber || sale.registrationNo;
+    setSelectedSaleForWorkProof(sale);
+    setIsWorkProofModalOpen(true);
+    setWorkProofLoading(true);
+    try {
+      const res = await api.getVehicleWorkProof(regNo);
+      setWorkProofData(res?.data || res);
+    } catch (err) {
+      console.error('Failed to load work proof sheet:', err);
+    } finally {
+      setWorkProofLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -84,7 +199,7 @@ export default function Sales({
         </div>
 
         <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
-          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Net Profit / Margin</span>
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Net Realized Profit</span>
           <span className={`text-2xl font-black mt-2 block ${totalProfit >= 0 ? 'text-[#15803d] dark:text-emerald-400' : 'text-[#c81e1e] dark:text-rose-400'}`}>
             {totalProfit >= 0 ? `+₹${totalProfit.toLocaleString('en-IN')}` : `-₹${Math.abs(totalProfit).toLocaleString('en-IN')}`}
           </span>
@@ -94,9 +209,13 @@ export default function Sales({
         </div>
 
         <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
-          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Amount Received</span>
-          <span className="text-2xl font-black text-[#2563eb] dark:text-blue-400 mt-2 block">₹{totalCollected.toLocaleString('en-IN')}</span>
-          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Cash &amp; Bank Inflow</span>
+          <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">1-Mo. Warranty Cost</span>
+          <span className={`text-2xl font-black mt-2 block ${totalWarrantyClaims > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400'}`}>
+            ₹{totalWarrantyClaims.toLocaleString('en-IN')}
+          </span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">
+            After-Sale Claims Incurred
+          </span>
         </div>
 
         <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
@@ -181,11 +300,23 @@ export default function Sales({
                 filtered.map((sale) => {
                   const sPrice = Number(sale.sellingPrice || sale.totalAmount || sale.final_price || 0);
                   const inv = Number(sale.totalInvestment || sale.totalCost || sale.total_cost || (sPrice * 0.85));
-                  const profit = Number(sale.netProfit !== undefined ? sale.netProfit : (sale.profit !== undefined ? sale.profit : (sPrice - inv)));
+                  const origProfit = Number(sale.netProfit !== undefined ? sale.netProfit : (sale.profit !== undefined ? sale.profit : (sPrice - inv)));
+                  const wCost = Number(sale.warrantyClaimsCost || 0);
+                  const profit = Number(sale.adjustedNetProfit !== undefined ? sale.adjustedNetProfit : (origProfit - wCost));
                   const paid = Number(sale.paidAmount || sale.paid_amount || sale.downPayment || 0);
                   const balance = Math.max(0, Number(sale.balanceDue ?? (sPrice - paid)));
                   const isSettled = balance <= 0.01;
                   const reg = sale.registrationNumber || sale.registrationNo || sale.registration_no || 'N/A';
+
+                  // Calculate 1-Month warranty active status
+                  let warrantyDaysRemaining = 0;
+                  let isWarrantyActive = false;
+                  if (sale.saleDate) {
+                    const elapsedDays = Math.floor((new Date() - new Date(sale.saleDate)) / (1000 * 60 * 60 * 24));
+                    const period = sale.warrantyPeriodDays || 30;
+                    warrantyDaysRemaining = Math.max(0, period - elapsedDays);
+                    isWarrantyActive = elapsedDays <= period;
+                  }
 
                   return (
                     <tr key={sale._id || sale.id} className="hover:bg-[#fbfbfa] transition-colors">
@@ -226,6 +357,11 @@ export default function Sales({
                         <div className="text-xs text-[#8a8882]">
                           {sPrice > 0 ? `${((profit / sPrice) * 100).toFixed(1)}%` : '0%'} Margin
                         </div>
+                        {wCost > 0 && (
+                          <div className="text-[0.62rem] text-amber-700 dark:text-amber-400 font-bold mt-0.5">
+                            -₹{wCost.toLocaleString('en-IN')} warranty adj.
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 text-right num-tabular">
                         <div className="font-bold text-[#137333] dark:text-emerald-400">Paid: ₹{paid.toLocaleString('en-IN')}</div>
@@ -239,12 +375,41 @@ export default function Sales({
                         }`}>
                           {isSettled ? 'Settled' : 'Pending Due'}
                         </span>
-                        <div className="text-[0.65rem] text-[#8a8882] max-w-[120px] truncate mt-0.5" title={sale.documentsHandover || ''}>
-                          {sale.documentsHandover ? 'Handover Checklist Done' : 'Keys & Docs'}
+                        {/* 1-Month Warranty Status Badge */}
+                        <div className="mt-1 flex items-center gap-1 flex-wrap">
+                          {isWarrantyActive ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.62rem] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                              <ShieldCheck size={10} />
+                              <span>1-Mo. Warranty ({warrantyDaysRemaining}d left)</span>
+                            </span>
+                          ) : (
+                            <span className="text-[0.6rem] text-slate-400 font-medium">Warranty Expired</span>
+                          )}
+                          {wCost > 0 && (
+                            <span className="px-1 py-0.5 rounded text-[0.6rem] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              {sale.warrantyClaims?.length || 1} Claim (₹{wCost.toLocaleString('en-IN')})
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                          <button
+                            onClick={() => handleOpenWorkProof(sale)}
+                            className="px-2 py-1 text-[0.7rem] font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md transition-colors flex items-center gap-1"
+                            title="View Pre-Delivery Work Proof & Warranty Sheet"
+                          >
+                            <FileText size={11} />
+                            <span>Work Proof</span>
+                          </button>
+                          <button
+                            onClick={() => handleOpenWarranty(sale)}
+                            className="px-2 py-1 text-[0.7rem] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-md transition-colors flex items-center gap-1"
+                            title="Log After-Sale Customer Complaint under 1-Month Warranty"
+                          >
+                            <Wrench size={11} />
+                            <span>+ Claim</span>
+                          </button>
                           {onViewInvoice && (
                             <button
                               onClick={() => onViewInvoice(sale)}
@@ -282,6 +447,420 @@ export default function Sales({
           </table>
         </div>
       </div>
+
+      {/* 1. Modal: Log After-Sale 1-Month Warranty Claim */}
+      {isWarrantyModalOpen && selectedSaleForWarranty && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full my-8 overflow-hidden animate-in fade-in duration-150">
+            <div className="flex items-center justify-between px-5 py-4 bg-[#141413] text-white">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck size={18} className="text-amber-400" />
+                <div>
+                  <h2 className="text-sm font-bold tracking-wide">1-Month Warranty Complaint &amp; Cost Adjustment</h2>
+                  <p className="text-[0.7rem] text-slate-400">
+                    {selectedSaleForWarranty.vehicleName} ({selectedSaleForWarranty.registrationNumber}) · Customer: {selectedSaleForWarranty.customerName}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsWarrantyModalOpen(false)}
+                className="text-slate-400 hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitWarranty} className="p-5 space-y-4 text-xs">
+              {warrantyError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+                  {warrantyError}
+                </div>
+              )}
+
+              {/* Notice Banner */}
+              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 space-y-1">
+                <div className="font-bold flex items-center gap-1.5 text-[0.78rem]">
+                  <Sparkles size={14} className="text-blue-600" />
+                  <span>Automatic Landed Profit Adjustment Policy</span>
+                </div>
+                <p className="text-[0.72rem] text-blue-800 leading-relaxed">
+                  Any replacement spare parts and workshop labour recorded here will be deducted from this sale's realized profit, ensuring the dealership maintains an 100% accurate financial picture.
+                </p>
+              </div>
+
+              {/* Complaint Input */}
+              <div className="space-y-1">
+                <label className="block text-[0.75rem] font-bold text-slate-700">
+                  Customer Complaint / Defect Reported *
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  placeholder="e.g. Brake noise during slow stops, self-motor sluggish start..."
+                  value={warrantyForm.customerComplaint}
+                  onChange={(e) => setWarrantyForm({ ...warrantyForm, customerComplaint: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500 font-medium text-slate-800"
+                />
+              </div>
+
+              {/* Spare Part Replacement from Inventory */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+                <div className="font-bold text-slate-800 text-[0.75rem] flex items-center justify-between">
+                  <span>Replace Spare Part from Inventory (Auto-deduct stock)</span>
+                  <span className="text-[0.65rem] text-slate-500">Optional</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[0.7rem] font-semibold text-slate-600 mb-1">Select Spare Part</label>
+                    <select
+                      value={warrantyForm.selectedPartId}
+                      onChange={(e) => {
+                        const partId = e.target.value;
+                        const part = availableParts.find(p => p._id === partId || p.partId === partId);
+                        const cost = part ? Number(part.purchasePrice || part.unitCost || 0) : 0;
+                        setWarrantyForm({
+                          ...warrantyForm,
+                          selectedPartId: partId,
+                          partsCost: cost * Number(warrantyForm.selectedPartQty || 1)
+                        });
+                      }}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium"
+                    >
+                      <option value="">-- No Spare Part Replaced --</option>
+                      {availableParts.map(p => (
+                        <option key={p._id || p.partId} value={p._id || p.partId}>
+                          {p.partName || p.name} (Stock: {p.quantity || p.stock || 0}) — ₹{Number(p.purchasePrice || p.unitCost || 0)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[0.7rem] font-semibold text-slate-600 mb-1">Qty</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={warrantyForm.selectedPartQty}
+                      onChange={(e) => {
+                        const qty = Number(e.target.value || 1);
+                        const part = availableParts.find(p => p._id === warrantyForm.selectedPartId || p.partId === warrantyForm.selectedPartId);
+                        const unitCost = part ? Number(part.purchasePrice || part.unitCost || 0) : 0;
+                        setWarrantyForm({
+                          ...warrantyForm,
+                          selectedPartQty: qty,
+                          partsCost: unitCost * qty
+                        });
+                      }}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Financial Costs */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-semibold text-slate-600 mb-1">Spare Parts Cost (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={warrantyForm.partsCost}
+                    onChange={(e) => setWarrantyForm({ ...warrantyForm, partsCost: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-semibold text-slate-600 mb-1">Workshop Labour Cost (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={warrantyForm.labourCost}
+                    onChange={(e) => setWarrantyForm({ ...warrantyForm, labourCost: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold"
+                  />
+                </div>
+              </div>
+
+              {/* Technician & Resolution */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[0.72rem] font-semibold text-slate-600 mb-1">Technician / Mechanic</label>
+                  <input
+                    type="text"
+                    value={warrantyForm.technicianName}
+                    onChange={(e) => setWarrantyForm({ ...warrantyForm, technicianName: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[0.72rem] font-semibold text-slate-600 mb-1">Resolution Summary</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Brake calipers cleaned, shoes replaced"
+                    value={warrantyForm.resolutionSummary}
+                    onChange={(e) => setWarrantyForm({ ...warrantyForm, resolutionSummary: e.target.value })}
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Dynamic Profit Impact Calculation Card */}
+              {(() => {
+                const claimCost = Number(warrantyForm.partsCost || 0) + Number(warrantyForm.labourCost || 0);
+                const currentProfit = Number(selectedSaleForWarranty.adjustedNetProfit !== undefined ? selectedSaleForWarranty.adjustedNetProfit : selectedSaleForWarranty.netProfit || 0);
+                const nextProfit = currentProfit - claimCost;
+
+                return (
+                  <div className="p-3.5 bg-amber-50/80 border border-amber-200 rounded-xl space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-amber-900">Total Warranty Claim Cost:</span>
+                      <span className="font-bold text-amber-900">₹{claimCost.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs pt-1 border-t border-amber-200">
+                      <span className="font-semibold text-slate-700">Sale Net Profit (Current → Adjusted):</span>
+                      <span className="font-black text-[#15803d]">
+                        ₹{currentProfit.toLocaleString('en-IN')} → ₹{nextProfit.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setIsWarrantyModalOpen(false)}
+                  className="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 transition-colors font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={warrantySubmitting}
+                  className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold transition-colors shadow-xs"
+                >
+                  {warrantySubmitting ? 'Recording Claim...' : 'Record Claim & Adjust Landed Profit'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Modal: Pre-Delivery Work Proof & 1-Month Warranty Certificate Sheet */}
+      {isWorkProofModalOpen && selectedSaleForWorkProof && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full my-8 overflow-hidden animate-in fade-in duration-150">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#141413] text-white">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck size={20} className="text-emerald-400" />
+                <div>
+                  <h2 className="text-sm font-bold tracking-wide">
+                    Pre-Delivery Work Proof &amp; 1-Month Warranty Sheet
+                  </h2>
+                  <p className="text-[0.7rem] text-slate-400">
+                    Official Dealership Delivery Proof &amp; Customer Satisfaction Certificate
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Printer size={13} />
+                  <span>Print Sheet</span>
+                </button>
+                <button
+                  onClick={() => setIsWorkProofModalOpen(false)}
+                  className="text-slate-400 hover:text-white transition-colors"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto text-xs">
+              {workProofLoading ? (
+                <div className="text-center py-12 text-slate-500 font-semibold">
+                  Aggregating workshop job cards, parts consumption, and RTO clearances...
+                </div>
+              ) : workProofData ? (
+                <>
+                  {/* Dealership Letterhead */}
+                  <div className="border-b-2 border-slate-800 pb-4 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-black text-[#141413] tracking-tight">MAA DURGA AUTOMOBILE</h3>
+                      <p className="text-xs text-slate-600 font-medium">Station Road, Raipur / Dhamtari (C.G.)</p>
+                      <p className="text-[0.68rem] text-slate-500">Helpline: +91 98271 23456 · GSTIN: 22AAAAA0000A1Z5</p>
+                    </div>
+                    <div className="text-right">
+                      <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs uppercase tracking-wider">
+                        Pre-Delivery Certified
+                      </span>
+                      <div className="text-[0.7rem] text-slate-500 mt-1">Invoice #{workProofData.sale?.invoiceNo || 'N/A'}</div>
+                    </div>
+                  </div>
+
+                  {/* Vehicle Identity */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                      <span className="text-[0.68rem] text-slate-500 font-semibold block">Vehicle</span>
+                      <span className="font-bold text-slate-900 text-sm block">
+                        {workProofData.vehicle?.make} {workProofData.vehicle?.model} {workProofData.vehicle?.variant}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[0.68rem] text-slate-500 font-semibold block">Reg Number</span>
+                      <span className="font-mono font-bold text-red-700 text-sm block">
+                        {workProofData.registrationNumber}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[0.68rem] text-slate-500 font-semibold block">Customer Name</span>
+                      <span className="font-bold text-slate-900 text-sm block">
+                        {workProofData.sale?.customerName || 'Valued Buyer'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[0.68rem] text-slate-500 font-semibold block">Delivery Date</span>
+                      <span className="font-semibold text-slate-800 text-sm block">
+                        {workProofData.sale?.deliveryDate ? new Date(workProofData.sale.deliveryDate).toLocaleDateString('en-IN') : 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Pre-Delivery Work Proof Table */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-slate-900 text-xs flex items-center gap-1.5 uppercase tracking-wide">
+                        <Wrench size={14} className="text-blue-600" />
+                        <span>Pre-Delivery Workshop Refurbishment &amp; Parts Replaced</span>
+                      </h4>
+                      <span className="text-[0.7rem] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                        {workProofData.preDeliveryRefurbishment?.totalJobs || 0} Jobs Performed
+                      </span>
+                    </div>
+
+                    {workProofData.preDeliveryRefurbishment?.jobs?.length > 0 ? (
+                      <div className="border border-slate-200 rounded-xl overflow-hidden">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[0.65rem]">
+                            <tr>
+                              <th className="py-2 px-3">Job ID &amp; Type</th>
+                              <th className="py-2 px-3">Service Description</th>
+                              <th className="py-2 px-3">Parts Installed</th>
+                              <th className="py-2 px-3">Mechanic</th>
+                              <th className="py-2 px-3 text-right">Job Cost</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {workProofData.preDeliveryRefurbishment.jobs.map((j, idx) => (
+                              <tr key={idx} className="hover:bg-slate-50">
+                                <td className="py-2 px-3 font-semibold text-slate-900">{j.repairId}</td>
+                                <td className="py-2 px-3 text-slate-700">{j.description || 'General Service'}</td>
+                                <td className="py-2 px-3 text-slate-800 font-medium">{j.partsUsed || 'None'}</td>
+                                <td className="py-2 px-3 text-slate-600">{j.mechanic}</td>
+                                <td className="py-2 px-3 text-right font-bold text-slate-900">₹{Number(j.totalCost || 0).toLocaleString('en-IN')}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center text-slate-500">
+                        Vehicle inward condition was showroom certified; no major mechanical repairs were required prior to sale.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* RTO & Traffic Challan Verification */}
+                  <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
+                    <h4 className="font-bold text-emerald-950 text-xs flex items-center gap-1.5 uppercase tracking-wide">
+                      <CheckCircle2 size={14} className="text-emerald-600" />
+                      <span>RTO Clearances &amp; Traffic Challan Verification</span>
+                    </h4>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-800">
+                      <div>
+                        <span className="text-[0.68rem] text-slate-500 block">Traffic Challan</span>
+                        <span className="font-bold text-emerald-700 text-xs">
+                          {workProofData.purchase?.challanStatus === 'Paid' ? 'Paid / Cleared' : (workProofData.purchase?.challanStatus || 'Verified None')}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[0.68rem] text-slate-500 block">Documents Received</span>
+                        <span className="font-semibold text-slate-800 text-xs">
+                          {workProofData.purchase?.documentsReceived || 'RC, Form 29/30'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[0.68rem] text-slate-500 block">RTO Services Active</span>
+                        <span className="font-semibold text-slate-800 text-xs">
+                          {workProofData.rtoClearances?.length || 0} Services Processed
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[0.68rem] text-slate-500 block">Ownership Status</span>
+                        <span className="font-bold text-emerald-700 text-xs">In Progress / Cleared</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 1-Month Dealership Warranty Certificate */}
+                  <div className="p-4 bg-blue-50/80 border border-blue-200 rounded-xl space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-blue-950 text-xs flex items-center gap-1.5 uppercase tracking-wide">
+                        <ShieldCheck size={14} className="text-blue-600" />
+                        <span>1-Month Comprehensive Dealership Warranty</span>
+                      </h4>
+                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                        workProofData.sale?.isWarrantyActive ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'
+                      }`}>
+                        {workProofData.sale?.isWarrantyActive 
+                          ? `Active (${workProofData.sale?.warrantyDaysRemaining} Days Remaining)` 
+                          : 'Expired'}
+                      </span>
+                    </div>
+                    <p className="text-[0.72rem] text-blue-900 leading-relaxed">
+                      Maa Durga Automobile certifies that this vehicle was thoroughly serviced, safety-inspected, and road-tested. This vehicle carries our signature 30-day powertrain and running repairs warranty.
+                    </p>
+                    {workProofData.warrantyClaims?.length > 0 && (
+                      <div className="mt-2 pt-2 border-t border-blue-200">
+                        <span className="font-bold text-slate-800 text-[0.72rem] block mb-1">
+                          After-Sale Warranty Claims Serviced ({workProofData.warrantyClaims.length}):
+                        </span>
+                        <ul className="space-y-1">
+                          {workProofData.warrantyClaims.map((wc, i) => (
+                            <li key={i} className="text-[0.7rem] text-slate-700 flex items-center justify-between">
+                              <span>• {wc.customerComplaint} ({wc.technicianName})</span>
+                              <span className="font-semibold text-amber-700">Cost: ₹{Number(wc.totalClaimCost || 0).toLocaleString('en-IN')} (Dealership Borne)</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Signatures */}
+                  <div className="pt-6 grid grid-cols-2 gap-8 text-center text-slate-600">
+                    <div className="border-t border-slate-300 pt-2">
+                      <span className="text-[0.72rem] font-bold text-slate-800 block">Customer Signature</span>
+                      <span className="text-[0.65rem] text-slate-500">I confirm delivery with full work proof verification</span>
+                    </div>
+                    <div className="border-t border-slate-300 pt-2">
+                      <span className="text-[0.72rem] font-bold text-slate-800 block">For Maa Durga Automobile</span>
+                      <span className="text-[0.65rem] text-slate-500">Authorized Workshop Signatory</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-8 text-slate-500">
+                  Could not load work proof record for this vehicle.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

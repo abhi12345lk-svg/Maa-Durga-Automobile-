@@ -840,11 +840,14 @@ export const api = {
   // Core Business Module 6: Auto Parts & Inventory Stock Movement
   recordPartMovement: (id, data) => request(`/parts/${id}/stock-movement`, { method: 'POST', body: JSON.stringify(data) }),
 
-  // Core Business Module 7: RTO Management
+  // Core Business Module 7: RTO Management & Agent Payout Diary
   getRtoRecords: (params = '') => request(`/rto${params ? '?' + new URLSearchParams(params) : ''}`),
   createRtoRecord: (data) => request('/rto', { method: 'POST', body: JSON.stringify(data) }),
   updateRtoRecord: (id, data) => request(`/rto/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteRtoRecord: (id) => request(`/rto/${id}`, { method: 'DELETE' }),
+  getRtoAgentPayouts: (params = '') => request(`/rto/agent-payouts${params ? '?' + (typeof params === 'string' ? params : new URLSearchParams(params)) : ''}`),
+  createRtoAgentPayout: (data) => request('/rto/agent-payouts', { method: 'POST', body: JSON.stringify(data) }),
+  deleteRtoAgentPayout: (id) => request(`/rto/agent-payouts/${id}`, { method: 'DELETE' }),
 
   // Step 3 Module 1: Vehicle Repair Management
   getRepairs: (params = '') => request(`/repairs${params ? '?' + new URLSearchParams(params) : ''}`),
@@ -876,10 +879,12 @@ export const api = {
   createCentralExpense: (data) => request('/payments/expenses', { method: 'POST', body: JSON.stringify(data) }),
   deleteCentralExpense: (id) => request(`/payments/expenses/${id}`, { method: 'DELETE' }),
 
-  // Step 4 Module 1: Vehicle Selling & Costing
+  // Step 4 Module 1: Vehicle Selling & Costing, After-Sale 1-Month Warranty & Work Proof Sheet
   getVehicleLandedCost: (regNo) => request(`/sales/vehicle-costing/${encodeURIComponent(regNo)}`),
   createVehicleSale: (data) => request('/sales', { method: 'POST', body: JSON.stringify(data) }),
   deleteVehicleSale: (id) => request(`/sales/${id}`, { method: 'DELETE' }),
+  recordWarrantyClaim: (saleId, data) => request(`/sales/${encodeURIComponent(saleId)}/warranty-claim`, { method: 'POST', body: JSON.stringify(data) }),
+  getVehicleWorkProof: (regNo) => request(`/sales/work-proof/${encodeURIComponent(regNo)}`),
 
   // Step 4 Module 4: 12 Business Reports Engine
   getUnifiedReport: (params = {}) => request(`/reports/all-reports?${new URLSearchParams(params)}`),
