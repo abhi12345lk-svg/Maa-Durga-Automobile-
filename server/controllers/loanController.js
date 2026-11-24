@@ -299,3 +299,27 @@ exports.markInstallmentBounced = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+// @desc Update Loan record status or vehicle seizure state
+exports.updateLoan = async (req, res) => {
+  try {
+    const { id } = req.params;
+    let loan = null;
+    if (id.match(/^[0-9a-fA-F]{24}$/)) loan = await LoanRecord.findById(id);
+    if (!loan) loan = await LoanRecord.findOne({ loanId: id });
+    if (!loan) return res.status(404).json({ error: 'Loan record not found' });
+
+    const fields = [
+      'vehicleSeizedStatus', 'seizureRemarks', 'accountClosedStatus', 'overdueCharges',
+      'remarks', 'releaseNotes', 'collateral'
+    ];
+    fields.forEach(f => {
+      if (req.body[f] !== undefined) loan[f] = req.body[f];
+    });
+
+    await loan.save();
+    res.json(loan);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
