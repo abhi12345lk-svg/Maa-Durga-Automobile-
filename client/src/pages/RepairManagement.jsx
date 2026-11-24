@@ -189,7 +189,7 @@ export default function RepairManagement() {
             Vehicle Repair Management
           </h1>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Create repair orders, assign technicians, link spare parts with automated stock deduction, and calculate vehicle maintenance cost.
+            Workshop job cards, spare parts &amp; service billing.
           </p>
         </div>
 
@@ -277,6 +277,22 @@ export default function RepairManagement() {
             <option value="Completed">Completed</option>
             <option value="Delivered">Delivered</option>
           </select>
+        </div>
+      </div>
+
+      {/* SECTION BANNER: Workshop Job Cards & Refurbishment Register */}
+      <div className="flex items-center justify-between px-4 py-3 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#c2410c]"></span>
+          <h2 className="text-[0.82rem] font-bold text-amber-950 dark:text-amber-200 uppercase tracking-wider">
+            Workshop Job Cards &amp; Service Bay Register
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-100/80 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300">
+            {filteredRepairs.length} Job Cards
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Parts, Labour &amp; Maintenance Tracking
         </div>
       </div>
 

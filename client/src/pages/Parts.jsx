@@ -176,7 +176,7 @@ export default function Parts() {
             Auto Parts &amp; Inventory Management
           </h1>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Real-time stock control, supplier procurement, low stock alerts, stock-in/stock-out audit trail, and vehicle-wise parts usage.
+            Spare parts stock, reorder alerts &amp; inventory tracking.
           </p>
         </div>
 
@@ -281,6 +281,22 @@ export default function Parts() {
           >
             {lowStockFilter ? 'Showing Low Stock' : 'Filter Low Stock'}
           </button>
+        </div>
+      </div>
+
+      {/* SECTION BANNER: Auto Spare Parts Catalog */}
+      <div className="flex items-center justify-between px-4 py-3 bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200/70 dark:border-teal-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#0d9488]"></span>
+          <h2 className="text-[0.82rem] font-bold text-teal-950 dark:text-teal-200 uppercase tracking-wider">
+            Spare Parts Catalog &amp; Warehouse Bin Register
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-teal-100/80 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300">
+            {filteredParts.length} SKUs Listed
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Stock In/Out &amp; Reorder Thresholds
         </div>
       </div>
 

@@ -229,7 +229,7 @@ export default function Payments({
             </span>
           </div>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Centralized money receipts, expense disbursement vouchers, cashbook register, and daily showroom reconciliation.
+            Cash receipts, expense vouchers &amp; cashbook balance.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -357,6 +357,22 @@ export default function Payments({
             </select>
           </div>
         )}
+      </div>
+
+      {/* SECTION BANNER: Central Cashbook & Voucher Register */}
+      <div className="flex items-center justify-between px-4 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#15803d]"></span>
+          <h2 className="text-[0.82rem] font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
+            {activeTab === 'PENDING' ? 'Pending Customer Invoices' : 'Central Cashbook & Disbursal Register'}
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100/80 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+            {activeTab === 'PENDING' ? `${pendingInvoices.length} Invoices` : `${filteredPayments.length} Transactions`}
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Audited Inflows &amp; Payout Vouchers
+        </div>
       </div>
 
       {/* Main Content Area */}

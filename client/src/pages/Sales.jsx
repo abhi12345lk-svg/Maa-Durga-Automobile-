@@ -55,7 +55,7 @@ export default function Sales({
             </span>
           </div>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Automated landed investment calculation, net profit/loss realization, sales billing, and inventory status synchronization.
+            Vehicle sales orders, profit/loss &amp; tax invoicing.
           </p>
         </div>
         <button
@@ -132,6 +132,22 @@ export default function Sales({
               {s === 'All' ? 'All Invoices' : s === 'Paid' ? 'Fully Paid' : 'Pending Balance'}
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* SECTION BANNER: Executed Vehicle Sales Orders & Profit/Loss Register */}
+      <div className="flex items-center justify-between px-4 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#15803d]"></span>
+          <h2 className="text-[0.82rem] font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
+            Executed Vehicle Deals &amp; Profit Ledger
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100/80 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+            {safeSales.length} Deals Executed
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          GST Invoices &amp; Margin Realization
         </div>
       </div>
 

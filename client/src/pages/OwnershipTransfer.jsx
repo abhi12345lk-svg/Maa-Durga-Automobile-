@@ -145,7 +145,7 @@ export default function OwnershipTransfer() {
             Ownership Transfer Management
           </h1>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Track vehicle name transfers, Form 29/30 submission to Raipur RTO (CG-04), smart card dispatch, and buyer handover.
+            Form 29/30 RTO transfers &amp; smart card dispatch.
           </p>
         </div>
 
@@ -236,6 +236,22 @@ export default function OwnershipTransfer() {
             <option value="Completed">Completed</option>
             <option value="Rejected">Rejected</option>
           </select>
+        </div>
+      </div>
+
+      {/* SECTION BANNER: Form 29/30 Ownership Transfer Register */}
+      <div className="flex items-center justify-between px-4 py-3 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#d97706]"></span>
+          <h2 className="text-[0.82rem] font-bold text-amber-950 dark:text-amber-200 uppercase tracking-wider">
+            Form 29/30 Ownership Transfer Dossier
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-100/80 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300">
+            {filteredTransfers.length} Applications
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Raipur RTO (CG-04) RC Smart Card Dispatch
         </div>
       </div>
 

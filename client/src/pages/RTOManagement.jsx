@@ -154,7 +154,7 @@ export default function RTOManagement() {
             RTO Management & Services
           </h1>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Manage PUC, Road Tax, Hypothecation (HP) Removal, Name/Address corrections, e-Challan payments, and Duplicate RC (DRC).
+            PUC, road tax, HP removal, challans &amp; duplicate RC.
           </p>
         </div>
 
@@ -261,6 +261,22 @@ export default function RTOManagement() {
             <option value="Completed">Completed</option>
             <option value="Rejected">Rejected</option>
           </select>
+        </div>
+      </div>
+
+      {/* SECTION BANNER: Legal & Compliance Services Register */}
+      <div className="flex items-center justify-between px-4 py-3 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#4f46e5]"></span>
+          <h2 className="text-[0.82rem] font-bold text-indigo-950 dark:text-indigo-200 uppercase tracking-wider">
+            RTO Legal Filings &amp; Statutory Compliance Register
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-100/80 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300">
+            {filteredRecords.length} Filings
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Challans, Taxes &amp; Hypothecations
         </div>
       </div>
 

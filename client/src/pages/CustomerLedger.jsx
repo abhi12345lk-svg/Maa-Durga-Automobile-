@@ -181,7 +181,7 @@ export default function CustomerLedger() {
             </span>
           </div>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Real-time double-entry debit/credit ledger, vehicle-wise accounting statements, and running receivables.
+            Customer debit/credit ledger &amp; running balances.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -325,6 +325,22 @@ export default function CustomerLedger() {
           </div>
         </div>
       )}
+
+      {/* SECTION BANNER: General Ledger Statement */}
+      <div className="flex items-center justify-between px-4 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#15803d]"></span>
+          <h2 className="text-[0.82rem] font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
+            Double-Entry Accounting Ledger &amp; Statements
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100/80 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+            {(viewMode === 'CUSTOMER_STATEMENT' ? customerStatement?.entries || [] : filteredEntries).length} Entries
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Audited Inflows &amp; Outflows
+        </div>
+      </div>
 
       {/* Statement Table */}
       <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">

@@ -147,7 +147,7 @@ export default function Customers({ onViewHistory }) {
             Customer & Seller Management
           </h1>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Maintain reusable profiles for Vehicle Buyers (Customers) and Vehicle Providers (Sellers) with vehicle transaction histories.
+            Buyer &amp; seller directory with deal history.
           </p>
         </div>
 
@@ -222,6 +222,22 @@ export default function Customers({ onViewHistory }) {
 
         <div className="text-xs text-[#75736d]">
           Showing {filteredParties.length} {activePartyTab === 'SELLERS' ? 'registered sellers' : 'registered customers'}
+        </div>
+      </div>
+
+      {/* SECTION BANNER: Stakeholder Directory Register */}
+      <div className="flex items-center justify-between px-4 py-3 bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#475569]"></span>
+          <h2 className="text-[0.82rem] font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+            {activePartyTab === 'SELLERS' ? 'Vehicle Sellers & Suppliers Register' : 'Vehicle Buyers & Customers Directory'}
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-700/80 text-slate-800 dark:text-slate-200">
+            {filteredParties.length} Profiles
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          KYC Profiles &amp; Historical Handshake Records
         </div>
       </div>
 

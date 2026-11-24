@@ -168,7 +168,7 @@ export default function Settings({ settings = {}, onSaveSettings }) {
                 Showroom Settings &amp; Configuration
               </h2>
               <p className="settings-subtext font-semibold mt-0.5">
-                Official Dealership Profile, GSTIN, Bank Accounts &amp; Commercial Invoicing Engine
+                Dealership profile, GST, bank &amp; invoice config.
               </p>
             </div>
           </div>
@@ -186,16 +186,16 @@ export default function Settings({ settings = {}, onSaveSettings }) {
         
         {/* SECTION 1: Showroom Identity & Official Logo */}
         <div className="settings-card rounded-2xl p-6 md:p-8 shadow-xs">
-          <div className="flex items-center gap-3 pb-4 mb-6 settings-card-header">
-            <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900/50 flex items-center justify-center text-blue-600 dark:text-blue-400">
+          <div className="flex items-center gap-3 p-3.5 px-4 mb-6 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40">
+            <div className="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-900/60 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-300">
               <Building2 size={18} />
             </div>
             <div>
-              <h3 className="text-lg font-bold">
-                Showroom Identity &amp; Official Logo
+              <h3 className="text-base font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">
+                1. Showroom Identity &amp; Official Logo
               </h3>
-              <p className="settings-subtext">
-                Primary business branding displayed on invoices, estimates, and customer contracts
+              <p className="text-xs text-blue-800/80 dark:text-blue-300/80 font-medium">
+                Showroom branding on invoices and quotes.
               </p>
             </div>
           </div>
@@ -227,7 +227,7 @@ export default function Settings({ settings = {}, onSaveSettings }) {
                 Official Dealership Showroom Logo
               </h4>
               <p className="settings-subtext font-medium mt-1 max-w-xl leading-relaxed">
-                PNG, JPG, SVG or WEBP (Max 5MB). Recommended resolution 400 × 140 px with transparent background. This logo automatically appears on all Tax Invoices, Quotations, and Dealership Delivery Challans.
+                PNG, JPG, SVG or WEBP (Max 5MB). Displayed on all invoices &amp; quotes.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 mt-4">
@@ -339,16 +339,16 @@ export default function Settings({ settings = {}, onSaveSettings }) {
 
         {/* SECTION 2: Contact Information & Showroom Location */}
         <div className="settings-card rounded-2xl p-6 md:p-8 shadow-xs">
-          <div className="flex items-center gap-3 pb-4 mb-6 settings-card-header">
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+          <div className="flex items-center gap-3 p-3.5 px-4 mb-6 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40">
+            <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-600 dark:text-emerald-300">
               <MapPin size={18} />
             </div>
             <div>
-              <h3 className="text-lg font-bold">
-                Contact Information &amp; Dealership Location
+              <h3 className="text-base font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
+                2. Contact Information &amp; Showroom Location
               </h3>
-              <p className="settings-subtext">
-                Official communication channels and showroom physical address for customer billing
+              <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80 font-medium">
+                Showroom address and billing contacts.
               </p>
             </div>
           </div>
@@ -398,16 +398,16 @@ export default function Settings({ settings = {}, onSaveSettings }) {
 
         {/* SECTION 3: Tax & GST Compliance Engine */}
         <div className="settings-card rounded-2xl p-6 md:p-8 shadow-xs">
-          <div className="flex items-center gap-3 pb-4 mb-6 settings-card-header">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900/50 flex items-center justify-center text-amber-600 dark:text-amber-400">
+          <div className="flex items-center gap-3 p-3.5 px-4 mb-6 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/40">
+            <div className="w-9 h-9 rounded-lg bg-amber-100 dark:bg-amber-900/60 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-600 dark:text-amber-300">
               <Percent size={18} />
             </div>
             <div>
-              <h3 className="text-lg font-bold">
-                Tax, GSTIN &amp; Regulatory Compliance Engine
+              <h3 className="text-base font-bold text-amber-950 dark:text-amber-200 uppercase tracking-wider">
+                3. Tax, GSTIN &amp; Regulatory Compliance Engine
               </h3>
-              <p className="settings-subtext">
-                Goods and Services Tax (GST) parameters and corporate regulatory identifiers
+              <p className="text-xs text-amber-800/80 dark:text-amber-300/80 font-medium">
+                GSTIN, tax rates and regulatory codes.
               </p>
             </div>
           </div>
@@ -549,16 +549,16 @@ export default function Settings({ settings = {}, onSaveSettings }) {
 
         {/* SECTION 4: Dealership Bank Account Details */}
         <div className="settings-card rounded-2xl p-6 md:p-8 shadow-xs">
-          <div className="flex items-center gap-3 pb-4 mb-6 settings-card-header">
-            <div className="w-9 h-9 rounded-lg bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-900/50 flex items-center justify-center text-purple-600 dark:text-purple-400">
+          <div className="flex items-center gap-3 p-3.5 px-4 mb-6 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-900/40">
+            <div className="w-9 h-9 rounded-lg bg-purple-100 dark:bg-purple-900/60 border border-purple-200 dark:border-purple-800 flex items-center justify-center text-purple-600 dark:text-purple-300">
               <Landmark size={18} />
             </div>
             <div>
-              <h3 className="text-lg font-bold">
-                Dealership Bank Account (Printed on Official Invoices)
+              <h3 className="text-base font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wider">
+                4. Dealership Bank Account Details
               </h3>
-              <p className="settings-subtext">
-                Client wire transfer, RTGS/NEFT/IMPS settlement details printed automatically on tax bills
+              <p className="text-xs text-purple-800/80 dark:text-purple-300/80 font-medium">
+                Bank details printed on customer invoices.
               </p>
             </div>
           </div>
@@ -620,16 +620,16 @@ export default function Settings({ settings = {}, onSaveSettings }) {
 
         {/* SECTION 5: Document Prefixes & Terms */}
         <div className="settings-card rounded-2xl p-6 md:p-8 shadow-xs">
-          <div className="flex items-center gap-3 pb-4 mb-6 settings-card-header">
-            <div className="w-9 h-9 rounded-lg bg-pink-50 dark:bg-pink-950/50 border border-pink-200 dark:border-pink-900/50 flex items-center justify-center text-pink-600 dark:text-pink-400">
+          <div className="flex items-center gap-3 p-3.5 px-4 mb-6 rounded-xl bg-pink-50/70 dark:bg-pink-950/40 border border-pink-200/70 dark:border-pink-900/40">
+            <div className="w-9 h-9 rounded-lg bg-pink-100 dark:bg-pink-900/60 border border-pink-200 dark:border-pink-800 flex items-center justify-center text-pink-600 dark:text-pink-300">
               <FileText size={18} />
             </div>
             <div>
-              <h3 className="text-lg font-bold">
-                Document Prefixes &amp; Commercial Terms
+              <h3 className="text-base font-bold text-pink-950 dark:text-pink-200 uppercase tracking-wider">
+                5. Document Prefixes &amp; Commercial Terms
               </h3>
-              <p className="settings-subtext">
-                Auto-generated sequence numbering prefixes and legal disclaimer terms
+              <p className="text-xs text-pink-800/80 dark:text-pink-300/80 font-medium">
+                Invoice prefixes and legal terms.
               </p>
             </div>
           </div>

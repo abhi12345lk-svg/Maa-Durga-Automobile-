@@ -205,7 +205,7 @@ export default function LoanManagement() {
             </span>
           </div>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Collateralized vehicle refinancing & emergency cash loans with RC vault holding and EMI collections.
+            Refinance &amp; cash loans with RC vault holding.
           </p>
         </div>
         <button
@@ -283,6 +283,22 @@ export default function LoanManagement() {
               </button>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* SECTION BANNER: Refinance & Emergency Cash Loan Register */}
+      <div className="flex items-center justify-between px-4 py-3 bg-violet-50/70 dark:bg-violet-950/40 border border-violet-200/70 dark:border-violet-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#7c3aed]"></span>
+          <h2 className="text-[0.82rem] font-bold text-violet-950 dark:text-violet-200 uppercase tracking-wider">
+            Refinance &amp; Cash Loan Portfolio
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-violet-100/80 dark:bg-violet-900/60 text-violet-800 dark:text-violet-300">
+            {filteredLoans.length} Loans Active
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          RC Custody &amp; Repayment Schedules
         </div>
       </div>
 

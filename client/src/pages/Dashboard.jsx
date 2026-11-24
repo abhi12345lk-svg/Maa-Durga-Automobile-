@@ -64,7 +64,7 @@ export default function Dashboard({
             Showroom Overview &amp; Portfolio Analytics
           </h1>
           <p className="text-[0.875rem] text-[#4b5563] font-medium mt-1">
-            Real-time dealership intelligence, portfolio investment valuation, sales profit/loss, and RTO &amp; loan tracking.
+            Live fleet, sales, profit/loss &amp; loan analytics.
           </p>
         </div>
 
@@ -107,18 +107,19 @@ export default function Dashboard({
 
       {/* SECTION 1: VEHICLE FLEET & INVENTORY (4 KPIs) */}
       <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#1d4ed8]"></span>
-            <h2 className="text-[0.82rem] font-bold text-[#374151] uppercase tracking-wider">
+        <div className="flex items-center justify-between mb-3.5 px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#1d4ed8]"></span>
+            <h2 className="text-[0.82rem] font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">
               1. Fleet Stock &amp; Inventory Volume
             </h2>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('inventory')}
-            className="text-xs font-bold text-[#1d4ed8] hover:underline"
+            className="text-xs font-bold text-[#1d4ed8] dark:text-blue-400 hover:underline flex items-center gap-1"
           >
-            View Fleet Register &rarr;
+            <span>View Fleet Register</span>
+            <span>&rarr;</span>
           </button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
@@ -174,18 +175,19 @@ export default function Dashboard({
 
       {/* SECTION 2: SALES, INVESTMENT & PROFIT/LOSS (4 KPIs) */}
       <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#15803d]"></span>
-            <h2 className="text-[0.82rem] font-bold text-[#374151] uppercase tracking-wider">
+        <div className="flex items-center justify-between mb-3.5 px-4 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#15803d]"></span>
+            <h2 className="text-[0.82rem] font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
               2. Financial Performance &amp; Realized Margins
             </h2>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('reports')}
-            className="text-xs font-bold text-[#15803d] hover:underline"
+            className="text-xs font-bold text-[#15803d] dark:text-emerald-400 hover:underline flex items-center gap-1"
           >
-            P&amp;L Statements &rarr;
+            <span>P&amp;L Statements</span>
+            <span>&rarr;</span>
           </button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
@@ -238,18 +240,19 @@ export default function Dashboard({
 
       {/* SECTION 3: FINANCE, LOANS & DELINQUENCY (4 KPIs) */}
       <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#7e22ce]"></span>
-            <h2 className="text-[0.82rem] font-bold text-[#374151] uppercase tracking-wider">
+        <div className="flex items-center justify-between mb-3.5 px-4 py-3 bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-900/40 rounded-xl shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#7e22ce]"></span>
+            <h2 className="text-[0.82rem] font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wider">
               3. Institutional Finance &amp; Loan Book
             </h2>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('finance-accounts')}
-            className="text-xs font-bold text-[#7e22ce] hover:underline"
+            className="text-xs font-bold text-[#7e22ce] dark:text-purple-400 hover:underline flex items-center gap-1"
           >
-            View Finance Book &rarr;
+            <span>View Finance Book</span>
+            <span>&rarr;</span>
           </button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
@@ -308,18 +311,19 @@ export default function Dashboard({
 
       {/* SECTION 4: TRANSFERS, RTO & INVENTORY ALERTS (4 KPIs) */}
       <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#c2410c]"></span>
-            <h2 className="text-[0.82rem] font-bold text-[#374151] uppercase tracking-wider">
+        <div className="flex items-center justify-between mb-3.5 px-4 py-3 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/40 rounded-xl shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#c2410c]"></span>
+            <h2 className="text-[0.82rem] font-bold text-amber-950 dark:text-amber-200 uppercase tracking-wider">
               4. Operational Compliance &amp; Spare Stock Alerts
             </h2>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('transfers')}
-            className="text-xs font-bold text-[#c2410c] hover:underline"
+            className="text-xs font-bold text-[#c2410c] dark:text-amber-400 hover:underline flex items-center gap-1"
           >
-            RTO Dashboard &rarr;
+            <span>RTO Dashboard</span>
+            <span>&rarr;</span>
           </button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
@@ -378,15 +382,15 @@ export default function Dashboard({
       </div>
 
       {/* Recent Sales Orders Feed */}
-      <div className="bg-white rounded-lg border border-[#e6e5e1] shadow-xs p-5">
-        <div className="flex items-center justify-between border-b border-[#e6e5e1] pb-3 mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-[#e6e5e1] dark:border-slate-800 shadow-xs p-5">
+        <div className="flex items-center justify-between mb-4 px-4 py-3 bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 rounded-xl">
           <div>
-            <h3 className="text-base font-bold text-[#141413]">Recent Vehicle Sales Deals</h3>
-            <p className="text-xs text-[#4b5563] font-medium">Latest executed showroom sales and deal profits</p>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Recent Vehicle Sales Deals</h3>
+            <p className="text-xs text-[#4b5563] dark:text-slate-400 font-medium">Executed showroom sales &amp; deal profits</p>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('sales')}
-            className="text-xs font-bold text-[#1d4ed8] hover:underline"
+            className="text-xs font-bold text-[#1d4ed8] dark:text-blue-400 hover:underline"
           >
             View All Deals &rarr;
           </button>

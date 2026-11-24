@@ -116,7 +116,7 @@ export default function BusinessReports({ settings = {} }) {
             </span>
           </div>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Complete suite of 12 automobile ERP transaction reports, profit &amp; loss audits, Excel exports, and printable statements.
+            Audited reports, P&amp;L statements &amp; CSV exports.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -248,6 +248,22 @@ export default function BusinessReports({ settings = {} }) {
           Showing {reportData.length} records from live database
         </div>
       </form>
+
+      {/* SECTION BANNER: Active Audit Report Statement */}
+      <div className="flex items-center justify-between px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#1d4ed8]"></span>
+          <h2 className="text-[0.82rem] font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">
+            {reportList.find(r => r.id === activeReport)?.label || 'Audit Report Table'}
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-100/80 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300">
+            {reportData.length} Records Loaded
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Statutory ERP Report Data
+        </div>
+      </div>
 
       {/* Main Report Table & Printable Statement Container */}
       <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden" id="printable-report">

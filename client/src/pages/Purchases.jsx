@@ -167,7 +167,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
             Vehicle Purchase Management
           </h1>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Record inward vehicle acquisition from sellers, track repair costs, calculate total landed capital, and manage RTO handover documents.
+            Inward vehicle purchases, landed costs &amp; seller records.
           </p>
         </div>
 
@@ -269,6 +269,22 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice }) {
             <option value="In Progress">In Progress</option>
             <option value="Pending">Pending Payment</option>
           </select>
+        </div>
+      </div>
+
+      {/* SECTION BANNER: Inward Vehicle Purchases Register */}
+      <div className="flex items-center justify-between px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#1d4ed8]"></span>
+          <h2 className="text-[0.82rem] font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">
+            Inward Procurement &amp; Landed Cost Register
+          </h2>
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-100/80 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300">
+            {filteredPurchases.length} Records
+          </span>
+        </div>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Seller Agreements &amp; Inspections
         </div>
       </div>
 
