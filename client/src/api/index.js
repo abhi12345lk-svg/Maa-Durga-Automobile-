@@ -802,18 +802,16 @@ export const api = {
   getDocumentDownloadUrl: (id) => `${API_BASE}/documents/download/${id}`,
   getDocumentStats: () => request('/documents-stats', {}, () => initialData.documentStats || { totalDocuments: 10, totalSizeMB: 8.5 }),
 
-  // Backup & Data Management
-  getBackup: () => request('/backup', {}, () => initialData.backup || { backups: [], totalBackups: 0, lastBackup: '2026-10-03 12:00:00' }),
-  getBackupHealth: () => request('/backup/health', {}, () => initialData.backupHealth || { status: 'Healthy', database: 'MongoDB Atlas Cloud', integrity: 'OK' }),
-  createBackup: (data = {}) => request('/backup', { method: 'POST', body: JSON.stringify(data) }, () => ({
-    success: true,
-    filename: `backup_${Date.now()}.sqlite`
-  })),
+  // Backup & Data Management (Manual In-App Backup & Restore Engine)
+  getBackup: () => request('/backup'),
+  getBackupList: () => request('/backup/list'),
+  getBackupHealth: () => request('/backup/health'),
+  createBackup: (data = {}) => request('/backup/create', { method: 'POST', body: JSON.stringify(data) }),
   verifyBackup: (filename) => request(`/backup/verify/${encodeURIComponent(filename)}`, {}, () => ({ valid: true })),
-  restoreBackup: (filename) => request(`/backup/restore/${encodeURIComponent(filename)}`, { method: 'POST' }, () => ({ success: true })),
-  deleteBackup: (filename) => request(`/backup/${encodeURIComponent(filename)}`, { method: 'DELETE' }, () => ({ success: true })),
+  restoreBackup: (data) => request('/backup/restore', { method: 'POST', body: JSON.stringify(data) }),
+  deleteBackup: (filename) => request(`/backup/${encodeURIComponent(filename)}`, { method: 'DELETE' }),
   getBackupDownloadUrl: (filename) => `${API_BASE}/backup/download/${encodeURIComponent(filename)}`,
-  getBackupExportJsonUrl: () => `${API_BASE}/backup/export-json`,
+  getBackupExportJsonUrl: () => `${API_BASE}/backup/export-instant`,
 
   // Core Business Module 1: Auth & User Management
   getUsers: () => request('/auth/users'),

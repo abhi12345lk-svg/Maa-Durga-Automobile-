@@ -18,6 +18,7 @@ const salesRoutes = require('./salesRoutes');
 const reportRoutes = require('./reportRoutes');
 const notificationRoutes = require('./notificationRoutes');
 const activityLogRoutes = require('./activityLogRoutes');
+const backupRoutes = require('./backupRoutes');
 
 // Mount modular sub-routes
 router.use('/auth', authRoutes);
@@ -46,6 +47,7 @@ router.use('/reports', reportRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/activity-logs', activityLogRoutes);
 router.use('/audit-logs', activityLogRoutes);
+router.use('/backup', backupRoutes);
 
 // Fallback to legacy master router for full backward compatibility
 const legacyRouter = require('./api_mongo');

@@ -308,6 +308,7 @@ export default function ActivityLogs() {
             <option value="LEDGER">Customer Ledger</option>
             <option value="PAYMENTS">Cashbook &amp; Payouts</option>
             <option value="SETTINGS">Showroom Settings</option>
+            <option value="BACKUP">Database Backups &amp; Security</option>
             <option value="AUTH">User Authentication</option>
           </select>
 

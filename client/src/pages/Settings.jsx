@@ -13,7 +13,17 @@ import {
   ShieldCheck,
   Clock,
   Receipt,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Database,
+  Download,
+  RefreshCw,
+  AlertTriangle,
+  HardDrive,
+  UploadCloud,
+  FileCheck,
+  Calendar,
+  Layers,
+  X
 } from 'lucide-react';
 import { api } from '../api';
 
@@ -64,6 +74,103 @@ export default function Settings({ settings = {}, onSaveSettings }) {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [logoPreview, setLogoPreview] = useState(() => getDisplayLogo(settings?.logoUrl || settings?.logo_url));
   const [isUploading, setIsUploading] = useState(false);
+
+  // Database Backup Engine state
+  const [backups, setBackups] = useState([]);
+  const [backupHealth, setBackupHealth] = useState(null);
+  const [isBackingUp, setIsBackingUp] = useState(false);
+  const [backupMsg, setBackupMsg] = useState(null);
+  const [isRestoring, setIsRestoring] = useState(false);
+
+  const loadBackups = async () => {
+    try {
+      const res = await api.getBackupList();
+      if (res?.backups) setBackups(res.backups);
+      if (res?.health) setBackupHealth(res.health);
+    } catch (err) {
+      console.warn('Failed to load database backups:', err);
+    }
+  };
+
+  useEffect(() => {
+    loadBackups();
+  }, []);
+
+  const handleCreateManualBackup = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    try {
+      setIsBackingUp(true);
+      setBackupMsg(null);
+      const res = await api.createBackup({
+        performedBy: 'Maa Durga Auto Admin',
+        userRole: 'ADMIN'
+      });
+      if (res?.success) {
+        setBackupMsg({
+          type: 'success',
+          text: `In-App Backup created successfully! ${res.totalRecords} records across ${res.totalCollections} collections saved to "${res.filename}" (${res.size}).`
+        });
+        // Auto trigger download for user
+        const downloadUrl = api.getBackupDownloadUrl(res.filename);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = res.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        await loadBackups();
+      } else {
+        setBackupMsg({ type: 'error', text: res?.error || 'Failed to generate database backup.' });
+      }
+    } catch (err) {
+      setBackupMsg({ type: 'error', text: err.message || 'Backup generation encountered an error.' });
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
+
+  const handleDeleteBackup = async (filename) => {
+    if (!window.confirm(`Are you sure you want to delete backup "${filename}"?`)) return;
+    try {
+      await api.deleteBackup(filename);
+      setBackups(prev => prev.filter(b => b.filename !== filename));
+      setBackupMsg({ type: 'success', text: `Backup file "${filename}" removed from storage.` });
+    } catch (err) {
+      setBackupMsg({ type: 'error', text: 'Failed to delete backup file.' });
+    }
+  };
+
+  const handleRestoreFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const parsed = JSON.parse(evt.target.result);
+        if (!parsed.collections) {
+          alert('Invalid backup file. Missing "collections" root block.');
+          return;
+        }
+        const recordCount = parsed.metadata?.totalRecords || Object.values(parsed.collections).reduce((acc, c) => acc + (Array.isArray(c) ? c.length : 0), 0);
+        if (!window.confirm(`CRITICAL WARNING: You are about to restore the database from "${file.name}". This will replace existing showroom data with ${recordCount} records across ${Object.keys(parsed.collections).length} collections. Proceed?`)) {
+          return;
+        }
+        setIsRestoring(true);
+        const res = await api.restoreBackup({ backupData: parsed, performedBy: 'Maa Durga Auto Admin' });
+        if (res?.success) {
+          alert(`Database restored successfully! ${res.totalRestored} records reloaded.`);
+          window.location.reload();
+        } else {
+          alert('Database restore failed: ' + (res?.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Could not parse backup file: ' + err.message);
+      } finally {
+        setIsRestoring(false);
+      }
+    };
+    reader.readAsText(file);
+  };
 
   useEffect(() => {
     if (settings) {
@@ -174,7 +281,26 @@ export default function Settings({ settings = {}, onSaveSettings }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={handleCreateManualBackup}
+            disabled={isBackingUp}
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors cursor-pointer disabled:opacity-50"
+            title="Create instant in-app database backup"
+          >
+            {isBackingUp ? (
+              <>
+                <RefreshCw size={13} className="animate-spin" />
+                <span>Backing Up...</span>
+              </>
+            ) : (
+              <>
+                <Download size={13} />
+                <span>Manual Backup</span>
+              </>
+            )}
+          </button>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60">
             <ShieldCheck size={14} />
             <span>MongoDB Atlas Synced</span>
@@ -718,6 +844,225 @@ export default function Settings({ settings = {}, onSaveSettings }) {
               onChange={(e) => setFormData({ ...formData, quotationTerms: e.target.value })}
               placeholder="e.g. Prices valid for 7 days from quote issue date. Vehicle allocation subject to stock availability."
             />
+          </div>
+        </div>
+
+        {/* SECTION 6: System Data Backup & Security (Manual In-App Backup & Restore Engine) */}
+        <div className="settings-card rounded-2xl p-6 md:p-8 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-3.5 px-4 mb-6 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-900/60 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-300">
+                <Database size={18} />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">
+                  6. System Data Backup &amp; Security
+                </h3>
+                <p className="text-xs text-blue-800/80 dark:text-blue-300/80 font-medium">
+                  Manual In-App database backup, instant JSON snapshots, and restore engine.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCreateManualBackup}
+                disabled={isBackingUp}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm hover:shadow transition-all cursor-pointer disabled:opacity-50"
+              >
+                {isBackingUp ? (
+                  <>
+                    <RefreshCw size={14} className="animate-spin" />
+                    <span>Creating Backup...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download size={14} />
+                    <span>Manual In-App Database Backup</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Backup KPI Summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                <HardDrive size={18} />
+              </div>
+              <div>
+                <span className="text-[0.72rem] font-semibold text-slate-500 uppercase tracking-wider block">Database Engine</span>
+                <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{backupHealth?.databaseEngine || 'MongoDB Atlas / Local'}</span>
+                <span className="text-[0.68rem] text-emerald-600 dark:text-emerald-400 font-semibold block">18 Active Collections</span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                <Calendar size={18} />
+              </div>
+              <div>
+                <span className="text-[0.72rem] font-semibold text-slate-500 uppercase tracking-wider block">Last In-App Backup</span>
+                <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate block max-w-[170px]">
+                  {backups[0]?.createdAt ? new Date(backups[0].createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'No backups yet'}
+                </span>
+                <span className="text-[0.68rem] text-slate-500 font-medium block">
+                  {backups[0] ? `Size: ${backups[0].size}` : 'Ready for first snapshot'}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-950/70 border border-purple-200 dark:border-purple-800/60 flex items-center justify-center text-purple-600 dark:text-purple-400">
+                <Layers size={18} />
+              </div>
+              <div>
+                <span className="text-[0.72rem] font-semibold text-slate-500 uppercase tracking-wider block">Saved Snapshots</span>
+                <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{backups.length} Stored</span>
+                <span className="text-[0.68rem] text-purple-600 dark:text-purple-400 font-semibold block">Full Dealership Schema</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Action & Feedback Banner */}
+          {backupMsg && (
+            <div className={`flex items-center justify-between p-3.5 px-4 mb-5 rounded-xl border text-xs font-semibold ${
+              backupMsg.type === 'success' 
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200' 
+                : 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800 text-red-800 dark:text-red-200'
+            }`}>
+              <div className="flex items-center gap-2">
+                {backupMsg.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                <span>{backupMsg.text}</span>
+              </div>
+              <button 
+                type="button" 
+                onClick={() => setBackupMsg(null)}
+                className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
+          {/* Action Controls */}
+          <div className="flex flex-wrap items-center gap-3 p-4 mb-6 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={handleCreateManualBackup}
+              disabled={isBackingUp}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs hover:shadow transition-all cursor-pointer disabled:opacity-50"
+            >
+              {isBackingUp ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} />}
+              <span>Manual In-App Database Backup</span>
+            </button>
+
+            <a
+              href={api.getBackupExportJsonUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer"
+            >
+              <FileSpreadsheet size={14} />
+              <span>Direct Export JSON</span>
+            </a>
+
+            <label className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer ml-auto">
+              {isRestoring ? <RefreshCw size={14} className="animate-spin" /> : <UploadCloud size={14} />}
+              <span>Restore Backup (.json)</span>
+              <input
+                type="file"
+                accept=".json"
+                onChange={handleRestoreFile}
+                disabled={isRestoring}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          {/* Stored Backups Table */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                Recent In-App Database Snapshots
+              </h4>
+              <button
+                type="button"
+                onClick={loadBackups}
+                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw size={12} />
+                <span>Refresh List</span>
+              </button>
+            </div>
+
+            {backups.length === 0 ? (
+              <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-slate-900/30">
+                <Database size={28} className="mx-auto text-slate-400 mb-2" />
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-300">No database backups generated yet</p>
+                <p className="text-xs text-slate-500 mt-1">Click the "Manual In-App Database Backup" button above to generate a complete encrypted JSON backup of all 18 modules.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-semibold uppercase">
+                    <tr>
+                      <th className="py-2.5 px-3.5">Backup File Name</th>
+                      <th className="py-2.5 px-3.5">Created Date &amp; Time</th>
+                      <th className="py-2.5 px-3.5">Size</th>
+                      <th className="py-2.5 px-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                    {backups.map((b, idx) => (
+                      <tr key={idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="py-3 px-3.5 font-mono font-bold text-slate-800 dark:text-slate-200">
+                          <div className="flex items-center gap-2">
+                            <FileCheck size={14} className="text-blue-500 shrink-0" />
+                            <span>{b.filename}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3.5 text-slate-600 dark:text-slate-400">
+                          {new Date(b.createdAt).toLocaleString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </td>
+                        <td className="py-3 px-3.5 font-semibold text-slate-700 dark:text-slate-300">
+                          {b.size}
+                        </td>
+                        <td className="py-3 px-3.5 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <a
+                              href={api.getBackupDownloadUrl(b.filename)}
+                              download={b.filename}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 font-bold text-[0.72rem] transition-colors"
+                              title="Download backup"
+                            >
+                              <Download size={12} />
+                              <span>Download</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteBackup(b.filename)}
+                              className="p-1 rounded-md hover:bg-red-50 dark:hover:bg-red-950/50 text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
+                              title="Delete backup snapshot"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
 

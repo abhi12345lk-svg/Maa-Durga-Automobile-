@@ -30,7 +30,9 @@ const activityLogSchema = new mongoose.Schema({
       'SETTINGS', 
       'AUTH', 
       'CUSTOMERS', 
-      'STAFF'
+      'STAFF',
+      'BACKUP',
+      'SECURITY'
     ], 
     required: true,
     index: true
