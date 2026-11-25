@@ -80,7 +80,8 @@ const Header = React.memo(function Header({
   }, [searchQuery, vehicles, customers]);
 
   const isAdmin = (currentUser?.role || '').toLowerCase() === 'admin';
-  const initial = currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'U';
+  const cleanName = (currentUser?.name || 'Maa Durga Auto Admin').replace(/\s*\(Abhishek\)/gi, '').trim() || 'Maa Durga Auto Admin';
+  const initial = cleanName.charAt(0).toUpperCase() || 'M';
 
   return (
     <header className="h-14 px-4 lg:px-7 flex items-center justify-between bg-white border-b border-[#e6e5e1] sticky top-0 z-30">
@@ -257,7 +258,7 @@ const Header = React.memo(function Header({
               {initial}
             </div>
             <div className="hidden lg:flex flex-col text-left">
-              <span className="text-[0.82rem] font-semibold text-[#171716] dark:text-white leading-tight">{currentUser?.name || 'Admin'}</span>
+              <span className="text-[0.82rem] font-semibold text-[#171716] dark:text-white leading-tight">{cleanName}</span>
               <span className="text-[0.62rem] font-black uppercase tracking-wider text-red-600 dark:text-red-400">
                 MASTER ADMIN
               </span>
@@ -267,7 +268,7 @@ const Header = React.memo(function Header({
           {userMenuOpen && (
             <div className="absolute top-12 right-0 w-52 bg-white dark:bg-slate-900 rounded-lg border border-[#e6e5e1] dark:border-slate-800 shadow-xl overflow-hidden z-50">
               <div className="px-3.5 py-2.5 border-b border-[#efeee9] dark:border-slate-800 bg-[#faf9f7] dark:bg-slate-800/80">
-                <div className="text-[0.83rem] font-bold text-[#171716] dark:text-white truncate">{currentUser?.name || 'Administrator'}</div>
+                <div className="text-[0.83rem] font-bold text-[#171716] dark:text-white truncate">{cleanName}</div>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span className="text-[0.62rem] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border border-red-200 dark:border-red-900/60">
                     MASTER ADMIN

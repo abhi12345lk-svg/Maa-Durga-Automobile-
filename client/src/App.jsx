@@ -43,7 +43,14 @@ export default function App() {
       const saved = localStorage.getItem('apex_user') || sessionStorage.getItem('drivesync_user');
       const token = localStorage.getItem('apex_token') || sessionStorage.getItem('drivesync_token');
       if (saved && token) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.name && /abhishek/i.test(parsed.name)) {
+          parsed.name = 'Maa Durga Auto Admin';
+          try {
+            localStorage.setItem('apex_user', JSON.stringify(parsed));
+          } catch {}
+        }
+        return parsed;
       }
       return null;
     } catch {

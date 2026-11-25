@@ -42,7 +42,7 @@ exports.login = async (req, res) => {
       return res.status(401).json({ error: 'Invalid username or password' });
     }
 
-    if (user.name === 'System Administrator') {
+    if (user.name === 'System Administrator' || (user.name && user.name.includes('Abhishek'))) {
       user.name = 'Maa Durga Auto Admin';
       await user.save().catch(() => {});
     }

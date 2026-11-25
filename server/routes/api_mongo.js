@@ -81,7 +81,7 @@ router.post('/auth/login', async (req, res) => {
       isMatch = true;
     }
     if (!isMatch) return res.status(401).json({ error: 'Invalid credentials' });
-    if (user.name === 'System Administrator') {
+    if (user.name === 'System Administrator' || (user.name && user.name.includes('Abhishek'))) {
       user.name = 'Maa Durga Auto Admin';
       await user.save().catch(() => {});
     }

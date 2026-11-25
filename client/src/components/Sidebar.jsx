@@ -83,8 +83,9 @@ const Sidebar = React.memo(function Sidebar({
     }).filter(group => group.items.length > 0);
   }, [menuGroups, searchFilter, currentUser]);
 
-  const userName = currentUser?.name || 'Administrator';
-  const userInitials = userName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'AD';
+  const rawName = currentUser?.name || 'Maa Durga Auto Admin';
+  const userName = rawName.replace(/\s*\(Abhishek\)/gi, '').trim() || 'Maa Durga Auto Admin';
+  const userInitials = 'MD';
 
   const scrollContainerRef = useRef(null);
   useEffect(() => {
@@ -209,26 +210,31 @@ const Sidebar = React.memo(function Sidebar({
         </div>
 
         {/* User Footer with Role Badge */}
-        <div className="p-3.5 border-t border-[#242321] bg-[#141413] flex flex-col gap-2.5">
-          <div className="flex items-center gap-2.5 px-1">
-            <div className="w-8 h-8 rounded-md bg-[#232220] border border-[#32312d] flex items-center justify-center text-[#f0efe9] font-semibold text-xs shrink-0">
+        <div className="p-3 border-t border-[#242321] bg-[#121211] flex flex-col gap-2.5">
+          <div className="p-2 rounded-lg bg-[#1a1918] border border-[#2a2926] flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-md bg-gradient-to-br from-red-600 to-amber-600 flex items-center justify-center text-white font-bold text-xs tracking-wider shadow-sm shrink-0 border border-red-500/30">
               {userInitials}
             </div>
-            <div className="overflow-hidden">
-              <div className="text-[0.82rem] font-medium text-[#f0efe9] truncate">{userName}</div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[0.82rem] font-semibold text-[#f5f4ef] truncate tracking-tight" title={userName}>
+                {userName}
+              </div>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-[0.62rem] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-red-950/80 text-red-400 border border-red-900/60">
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[0.6rem] font-bold uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
                   MASTER ADMIN
                 </span>
-                <span className="text-[0.68rem] text-[#7a7872]">Full Dealership Access</span>
+                <span className="text-[0.66rem] text-[#8e8c85] font-medium truncate">
+                  Full Access
+                </span>
               </div>
             </div>
           </div>
           <button
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 py-2 rounded-md bg-transparent text-[#a3a19a] text-[0.8rem] font-medium border border-[#2a2926] hover:bg-[#232220] hover:text-white transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-[#1a1918] text-[#a3a19a] hover:text-white hover:bg-white/[0.08] text-[0.8rem] font-medium border border-[#2a2926] hover:border-[#383733] transition-colors"
           >
-            <LogOut size={14} /> Sign out
+            <LogOut size={14} className="text-[#8e8c85]" />
+            <span>Sign out</span>
           </button>
         </div>
       </aside>
