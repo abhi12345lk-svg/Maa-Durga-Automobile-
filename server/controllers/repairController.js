@@ -34,7 +34,7 @@ exports.getRepairs = async (req, res) => {
 
     const total = await VehicleRepair.countDocuments(filter);
     const repairs = await VehicleRepair.find(filter)
-      .sort({ repairDate: -1, createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
 

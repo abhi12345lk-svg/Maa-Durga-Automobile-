@@ -32,7 +32,7 @@ exports.getPayments = async (req, res) => {
 
     const total = await Payment.countDocuments(filter);
     const payments = await Payment.find(filter)
-      .sort({ paymentDate: -1, createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
 

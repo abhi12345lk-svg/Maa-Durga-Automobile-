@@ -41,7 +41,7 @@ exports.getPurchases = async (req, res) => {
 
     const total = await VehiclePurchase.countDocuments(filter);
     const purchases = await VehiclePurchase.find(filter)
-      .sort({ purchaseDate: -1, createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
 

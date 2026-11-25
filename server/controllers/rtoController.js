@@ -33,7 +33,7 @@ exports.getRtoRecords = async (req, res) => {
 
     const total = await RtoRecord.countDocuments(filter);
     const records = await RtoRecord.find(filter)
-      .sort({ applicationDate: -1, createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
 
@@ -217,7 +217,7 @@ exports.getAgentPayouts = async (req, res) => {
 
     const total = await RtoAgentPayout.countDocuments(filter);
     const payouts = await RtoAgentPayout.find(filter)
-      .sort({ payoutDate: -1, createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
 

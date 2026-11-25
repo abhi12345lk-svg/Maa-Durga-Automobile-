@@ -1141,7 +1141,7 @@ export default function LoanManagement() {
       )}
       {/* ================= MODAL: RECORD BOUNCED LOAN EMI ================= */}
       {isBounceModalOpen && selectedInst && selectedLoan && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
           <div className="bg-white rounded-xl shadow-2xl border border-[#e6e5e1] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="p-4 bg-rose-50 border-b border-rose-200 flex items-center justify-between">
               <div className="flex items-center gap-2">

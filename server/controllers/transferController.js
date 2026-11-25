@@ -31,7 +31,7 @@ exports.getTransfers = async (req, res) => {
 
     const total = await OwnershipTransfer.countDocuments(filter);
     const transfers = await OwnershipTransfer.find(filter)
-      .sort({ rtoSubmissionDate: -1, createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
 

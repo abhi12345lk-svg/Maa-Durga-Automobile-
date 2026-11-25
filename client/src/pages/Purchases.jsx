@@ -54,6 +54,17 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
   const [error, setError] = useState('');
   const [previewPhoto, setPreviewPhoto] = useState(null);
 
+  // Close preview on ESC key
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setPreviewPhoto(null);
+    };
+    if (previewPhoto) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previewPhoto]);
+
   // Form State
   const [formData, setFormData] = useState(initialFormState);
 
@@ -63,7 +74,13 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
       const res = await api.getPurchases();
       // Handle both { data: [...] } and direct array
       const list = res?.data || (Array.isArray(res) ? res : []);
-      setPurchases(list);
+      // Sort newest created first so newly added records always show at the top
+      const sorted = [...list].sort((a, b) => {
+        const timeA = new Date(a.createdAt || a.purchaseDate || 0).getTime();
+        const timeB = new Date(b.createdAt || b.purchaseDate || 0).getTime();
+        return timeB - timeA;
+      });
+      setPurchases(sorted);
     } catch (err) {
       console.error('Failed to load purchases:', err);
     } finally {
@@ -76,17 +93,23 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
   }, []);
 
   const filteredPurchases = useMemo(() => {
-    return purchases.filter(p => {
-      const q = search.toLowerCase();
-      const matchesSearch = !q || 
-        (p.registrationNumber || p.registration_no || '').toLowerCase().includes(q) ||
-        (p.sellerName || p.seller_name || '').toLowerCase().includes(q) ||
-        (p.vehicleName || p.model || '').toLowerCase().includes(q) ||
-        (p.purchaseId || '').toLowerCase().includes(q);
+    return purchases
+      .filter(p => {
+        const q = search.toLowerCase();
+        const matchesSearch = !q || 
+          (p.registrationNumber || p.registration_no || '').toLowerCase().includes(q) ||
+          (p.sellerName || p.seller_name || '').toLowerCase().includes(q) ||
+          (p.vehicleName || p.model || '').toLowerCase().includes(q) ||
+          (p.purchaseId || '').toLowerCase().includes(q);
 
-      const matchesStatus = statusFilter === 'ALL' || p.status === statusFilter;
-      return matchesSearch && matchesStatus;
-    });
+        const matchesStatus = statusFilter === 'ALL' || p.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      })
+      .sort((a, b) => {
+        const timeA = new Date(a.createdAt || a.purchaseDate || 0).getTime();
+        const timeB = new Date(b.createdAt || b.purchaseDate || 0).getTime();
+        return timeB - timeA;
+      });
   }, [purchases, search, statusFilter]);
 
   // Landed Cost Preview in Modal
@@ -932,22 +955,47 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
 
       {/* Lightbox Photo Preview Modal */}
       {previewPhoto && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-          <div className="bg-[#141413] rounded-2xl max-w-3xl w-full p-4 border border-slate-700 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-white">
+        <div 
+          onClick={() => setPreviewPhoto(null)}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in duration-150"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#141413] rounded-2xl max-w-4xl w-full p-4 border border-slate-700 shadow-2xl relative flex flex-col max-h-[90vh]"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-white shrink-0">
               <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                <Camera size={14} className="text-[#c81e1e]" />
-                Photo Viewer
+                <Camera size={15} className="text-[#c81e1e]" />
+                Photo / Document Viewer
               </span>
               <button
+                type="button"
                 onClick={() => setPreviewPhoto(null)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs transition-colors shadow-md cursor-pointer"
+                title="Close preview (कट करें)"
               >
-                <X size={20} />
+                <X size={16} />
+                <span>Close (कट करें)</span>
               </button>
             </div>
-            <div className="mt-3 flex items-center justify-center max-h-[75vh] overflow-hidden rounded-xl bg-black">
-              <img src={previewPhoto} alt="Full Preview" className="max-h-[75vh] max-w-full object-contain" />
+            
+            <div className="mt-3 flex-1 flex items-center justify-center min-h-[300px] max-h-[70vh] overflow-hidden rounded-xl bg-black/90 p-2">
+              <img 
+                src={previewPhoto} 
+                alt="Full Preview" 
+                className="max-h-[68vh] max-w-full object-contain rounded select-none shadow-lg" 
+              />
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 shrink-0">
+              <span className="text-[0.72rem]">Click anywhere outside or press <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[0.65rem] border border-slate-700">ESC</kbd> to exit</span>
+              <button
+                type="button"
+                onClick={() => setPreviewPhoto(null)}
+                className="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition-colors"
+              >
+                Close Preview
+              </button>
             </div>
           </div>
         </div>
