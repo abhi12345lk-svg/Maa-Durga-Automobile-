@@ -223,9 +223,6 @@ const Sidebar = React.memo(function Sidebar({
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[0.6rem] font-bold uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
                   MASTER ADMIN
                 </span>
-                <span className="text-[0.66rem] text-[#8e8c85] font-medium truncate">
-                  Full Access
-                </span>
               </div>
             </div>
           </div>

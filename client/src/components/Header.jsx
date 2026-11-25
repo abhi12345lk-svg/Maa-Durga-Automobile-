@@ -273,7 +273,6 @@ const Header = React.memo(function Header({
                   <span className="text-[0.62rem] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border border-red-200 dark:border-red-900/60">
                     MASTER ADMIN
                   </span>
-                  <span className="text-[0.7rem] text-[#7a7872]">Full Control</span>
                 </div>
               </div>
 
