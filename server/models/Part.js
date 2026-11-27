@@ -11,16 +11,20 @@ const partSchema = new mongoose.Schema({
   category:      { type: String, default: 'General Spares' },
   compatibleModel: { type: String, default: 'Universal' },
   
-  quantity:      { type: Number, default: 0 },
-  stock:         { type: Number, default: 0 }, // Legacy alias
-  currentStock:  { type: Number, default: 0 }, // Legacy alias
+  quantity:      { type: Number, default: 0, min: [0, 'Quantity cannot be negative'] },
+  stock:         { type: Number, default: 0, min: [0, 'Stock cannot be negative'] }, // Legacy alias
+  currentStock:  { type: Number, default: 0, min: [0, 'Current stock cannot be negative'] }, // Legacy alias
   
-  minStock:      { type: Number, default: 3 },
-  minimumStock:  { type: Number, default: 3 },
+  minStock:      { type: Number, default: 3, min: [0, 'Minimum stock cannot be negative'] },
+  minimumStock:  { type: Number, default: 3, min: [0, 'Minimum stock cannot be negative'] },
   
-  purchasePrice: { type: Number, default: 0 },
-  unitCost:      { type: Number, default: 0 },
-  sellingPrice:  { type: Number, default: 0 },
+  purchasePrice: { type: Number, default: 0, min: [0, 'Purchase price cannot be negative'] },
+  unitCost:      { type: Number, default: 0, min: [0, 'Unit cost cannot be negative'] },
+  sellingPrice:  { type: Number, default: 0, min: [0, 'Selling price cannot be negative'] },
+  
+  isActive:      { type: Boolean, default: true, index: true },
+  archivedAt:    { type: Date },
+  archivedBy:    { type: String, default: '' },
   
   supplier:      { type: String, default: 'Local Auto Distributor Raipur' },
   supplierPhone: { type: String, default: '' },
@@ -31,6 +35,7 @@ const partSchema = new mongoose.Schema({
     type:          { type: String, enum: ['IN', 'OUT'], required: true },
     quantity:      { type: Number, required: true },
     reason:        { type: String, default: 'Inventory Adjustment' },
+    opId:          { type: String, default: '', index: true },
     vehicleId:     { type: String, default: '' },
     vehicleRegNo:  { type: String, default: '' },
     supplier:      { type: String, default: '' },

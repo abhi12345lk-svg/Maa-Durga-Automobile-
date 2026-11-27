@@ -6,10 +6,18 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 require('dotenv').config(); // Fallback to root .env if present
 const connectDB = require('./config/db');
 
-// Initialize MongoDB Connection
-connectDB().then(() => {
+// Initialize MongoDB Connection & Startup Services
+connectDB().then(async () => {
   const { seedInitialActivityLogs } = require('./services/activityLogger');
   seedInitialActivityLogs().catch(() => {});
+
+  const { runStartupRecoveryCheck } = require('./services/restoreRecoveryService');
+  const { MODEL_REGISTRY } = require('./controllers/backupController');
+  try {
+    await runStartupRecoveryCheck(MODEL_REGISTRY);
+  } catch (recErr) {
+    console.error('Startup recovery check error:', recErr.message);
+  }
 });
 
 const apiRouter = require('./routes/apiRouter');
@@ -31,8 +39,49 @@ app.use(async (req, res, next) => {
   next();
 });
 
-// Static files for uploaded documents and assets
-app.use('/data', express.static(path.join(__dirname, 'data')));
+// ============================================================================
+// SECURITY GUARD: Prevent path traversal, backup leaks & sensitive file access
+// ============================================================================
+app.use((req, res, next) => {
+  const rawUrl = req.url || '';
+  const rawPath = req.path || '';
+
+  // 1. Detect and reject path traversal attempts (e.g. .., %2e%2e, %2f, %5c)
+  if (
+    rawUrl.includes('..') ||
+    /%2e%2e/i.test(rawUrl) ||
+    /(\.\.[\/\\])/.test(rawUrl)
+  ) {
+    return res.status(403).json({ error: 'Access Forbidden: Invalid path traversal attempt.' });
+  }
+
+  // 2. Reject any attempt to directly access backups, safeguards, journals, or server storage
+  const decodedPath = decodeURIComponent(rawPath).toLowerCase();
+  if (
+    decodedPath.startsWith('/data/backups') ||
+    decodedPath.startsWith('/backups') ||
+    decodedPath.startsWith('/storage') ||
+    decodedPath.includes('safeguard') ||
+    decodedPath.includes('restore_journal') ||
+    (decodedPath.startsWith('/data/') && decodedPath.endsWith('.json'))
+  ) {
+    return res.status(403).json({
+      error: 'Access Forbidden: Direct static access to backup and safeguard storage is prohibited.'
+    });
+  }
+
+  next();
+});
+
+// Explicit Static File Routes (Only public uploads and vehicle documents, never private storage)
+const fs = require('fs');
+const documentsPath = path.join(__dirname, 'data', 'documents');
+const uploadsPath = path.join(__dirname, 'data', 'uploads');
+if (!fs.existsSync(documentsPath)) fs.mkdirSync(documentsPath, { recursive: true });
+if (!fs.existsSync(uploadsPath)) fs.mkdirSync(uploadsPath, { recursive: true });
+
+app.use('/data/documents', express.static(documentsPath));
+app.use('/data/uploads', express.static(uploadsPath));
 
 // Root greeting & status
 const statusHandler = (req, res) => {

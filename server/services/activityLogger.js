@@ -40,7 +40,7 @@ async function logActivity({
         if (!actorId) actorId = req.user.id || req.user._id || '';
         if (!role) role = req.user.role || 'ADMIN';
       }
-      ip = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || req.ip || ip;
+      ip = req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || req.ip || ip;
       if (typeof ip === 'string' && ip.includes('::ffff:')) {
         ip = ip.replace('::ffff:', '');
       }

@@ -191,6 +191,9 @@ exports.updateCustomer = async (req, res) => {
 
     if (!customer) return res.status(404).json({ error: 'Party not found' });
 
+    const oldName = customer.name;
+    const oldMobile = customer.mobile;
+
     const updateFields = [
       'name', 'mobile', 'alternateNumber', 'email', 'address', 'city', 'state',
       'pincode', 'partyType', 'panNo', 'aadharNo', 'remarks', 'notes', 'documents'
@@ -201,6 +204,53 @@ exports.updateCustomer = async (req, res) => {
     });
 
     await customer.save();
+
+    // Two-way sync: If party is a SELLER, sync to Vehicle and VehiclePurchase
+    if (customer.partyType === 'SELLER' || customer.partyType === 'BOTH') {
+      const sellerFilter = {
+        $or: [
+          ...(oldMobile ? [{ sellerPhone: oldMobile }] : []),
+          ...(oldName ? [{ sellerName: oldName }] : []),
+          ...(customer.mobile ? [{ sellerPhone: customer.mobile }] : [])
+        ]
+      };
+      await VehiclePurchase.updateMany(sellerFilter, {
+        $set: {
+          sellerName: customer.name,
+          seller_name: customer.name,
+          sellerPhone: customer.mobile,
+          seller_phone: customer.mobile,
+          sellerAddress: customer.address || 'Raipur'
+        }
+      }).catch(() => {});
+
+      await Vehicle.updateMany(sellerFilter, {
+        $set: {
+          sellerName: customer.name,
+          seller_name: customer.name,
+          sellerPhone: customer.mobile,
+          seller_phone: customer.mobile
+        }
+      }).catch(() => {});
+    }
+
+    // Two-way sync: If party is a CUSTOMER (buyer), sync to VehicleSale
+    if (customer.partyType === 'CUSTOMER' || customer.partyType === 'BOTH') {
+      const buyerFilter = {
+        $or: [
+          ...(oldMobile ? [{ customerPhone: oldMobile }] : []),
+          ...(oldName ? [{ customerName: oldName }] : [])
+        ]
+      };
+      await VehicleSale.updateMany(buyerFilter, {
+        $set: {
+          customerName: customer.name,
+          customerPhone: customer.mobile,
+          customerAddress: customer.address || 'Raipur'
+        }
+      }).catch(() => {});
+    }
+
     res.json(customer);
   } catch (err) {
     res.status(500).json({ error: err.message });

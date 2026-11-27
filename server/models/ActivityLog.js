@@ -3,13 +3,12 @@ const mongoose = require('mongoose');
 const activityLogSchema = new mongoose.Schema({
   logId: { 
     type: String, 
-    required: true, 
-    unique: true, 
+    default: () => `MDA-LOG-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
     index: true 
   },
   action: { 
     type: String, 
-    enum: ['CREATE', 'UPDATE', 'DELETE', 'STATUS_CHANGE', 'PAYMENT', 'LOGIN', 'LOGOUT', 'EXPORT', 'SETTINGS_CHANGE', 'OTHER'], 
+    enum: ['CREATE', 'UPDATE', 'DELETE', 'STATUS_CHANGE', 'PAYMENT', 'LOGIN', 'LOGOUT', 'EXPORT', 'SETTINGS_CHANGE', 'SYSTEM_RESET', 'RESTORE', 'OTHER'], 
     required: true,
     index: true
   },
@@ -32,7 +31,9 @@ const activityLogSchema = new mongoose.Schema({
       'CUSTOMERS', 
       'STAFF',
       'BACKUP',
-      'SECURITY'
+      'SECURITY',
+      'SYSTEM',
+      'DATABASE'
     ], 
     required: true,
     index: true

@@ -1,5 +1,8 @@
 const Part = require('../models/Part');
 const Vehicle = require('../models/Vehicle');
+const VehicleRepair = require('../models/VehicleRepair');
+const VehicleSale = require('../models/VehicleSale');
+const financialService = require('../services/financialService');
 
 const generatePartId = async () => {
   const count = await Part.countDocuments();
@@ -12,6 +15,11 @@ exports.getParts = async (req, res) => {
   try {
     const { category, search, lowStock, page = 1, limit = 100 } = req.query;
     const filter = {};
+
+    // By default, filter out archived/inactive parts unless explicitly requested
+    if (req.query.includeArchived !== 'true') {
+      filter.isActive = { $ne: false };
+    }
 
     if (category) filter.category = category;
 
@@ -33,8 +41,8 @@ exports.getParts = async (req, res) => {
       parts = parts.filter(p => (p.quantity || p.stock || 0) <= (p.minStock || 3));
     }
 
-    // Calculate aggregated inventory valuation
-    const allParts = await Part.find({});
+    // Calculate aggregated inventory valuation for active parts
+    const allParts = await Part.find(req.query.includeArchived === 'true' ? {} : { isActive: { $ne: false } });
     let totalValuation = 0;
     let totalItems = 0;
     let lowStockCount = 0;
@@ -94,7 +102,9 @@ exports.createPart = async (req, res) => {
       compatibleModel = 'Universal',
       quantity = 0,
       stock = 0,
+      currentStock,
       minStock = 3,
+      minimumStock,
       purchasePrice = 0,
       unitCost = 0,
       sellingPrice = 0,
@@ -107,8 +117,36 @@ exports.createPart = async (req, res) => {
     const finalName = (partName || name || '').trim();
     if (!finalName) return res.status(400).json({ error: 'Part Name is required' });
 
+    // Validate non-negative inputs
+    const qtyToCheck = quantity !== undefined ? quantity : (stock !== undefined ? stock : currentStock);
+    if (qtyToCheck !== undefined) {
+      if (qtyToCheck === null || qtyToCheck === '' || typeof qtyToCheck === 'boolean' || isNaN(Number(qtyToCheck))) {
+        return res.status(400).json({ error: 'Quantity must be a valid non-negative number' });
+      }
+      const parsedQ = Number(qtyToCheck);
+      if (!Number.isFinite(parsedQ) || parsedQ < 0) {
+        return res.status(400).json({ error: 'Initial quantity cannot be negative' });
+      }
+    }
+
+    if (purchasePrice !== undefined && (isNaN(Number(purchasePrice)) || Number(purchasePrice) < 0)) {
+      return res.status(400).json({ error: 'Purchase price cannot be negative' });
+    }
+    if (unitCost !== undefined && (isNaN(Number(unitCost)) || Number(unitCost) < 0)) {
+      return res.status(400).json({ error: 'Unit cost cannot be negative' });
+    }
+    if (sellingPrice !== undefined && (isNaN(Number(sellingPrice)) || Number(sellingPrice) < 0)) {
+      return res.status(400).json({ error: 'Selling price cannot be negative' });
+    }
+    if (minStock !== undefined && (isNaN(Number(minStock)) || Number(minStock) < 0)) {
+      return res.status(400).json({ error: 'Minimum stock cannot be negative' });
+    }
+    if (minimumStock !== undefined && (isNaN(Number(minimumStock)) || Number(minimumStock) < 0)) {
+      return res.status(400).json({ error: 'Minimum stock cannot be negative' });
+    }
+
     const partId = await generatePartId();
-    const finalQty = Number(quantity || stock || 0);
+    const finalQty = Number(qtyToCheck !== undefined ? qtyToCheck : 0);
     const finalCost = Number(purchasePrice || unitCost || 0);
 
     const initialMovement = finalQty > 0 ? [{
@@ -131,7 +169,8 @@ exports.createPart = async (req, res) => {
       quantity: finalQty,
       stock: finalQty,
       currentStock: finalQty,
-      minStock: Number(minStock || 3),
+      minStock: Number(minStock || minimumStock || 3),
+      minimumStock: Number(minStock || minimumStock || 3),
       purchasePrice: finalCost,
       unitCost: finalCost,
       sellingPrice: Number(sellingPrice || Math.round(finalCost * 1.3)),
@@ -139,6 +178,7 @@ exports.createPart = async (req, res) => {
       supplierPhone,
       location,
       notes,
+      isActive: true,
       stockMovements: initialMovement
     });
 
@@ -163,6 +203,10 @@ exports.recordStockMovement = async (req, res) => {
     if (id.match(/^[0-9a-fA-F]{24}$/)) part = await Part.findById(id);
     if (!part) part = await Part.findOne({ partId: id });
     if (!part) return res.status(404).json({ error: 'Part not found' });
+
+    if (part.isActive === false) {
+      return res.status(400).json({ error: 'Cannot record stock movements for an inactive/archived part' });
+    }
 
     const currentQty = Number(part.quantity !== undefined ? part.quantity : (part.stock || 0));
 
@@ -199,24 +243,78 @@ exports.recordStockMovement = async (req, res) => {
         jobCardNo: req.body.jobCardNo || ''
       });
 
-      // Also update vehicle repair/parts cost
-      if (vehicleRegNo) {
-        const v = await Vehicle.findOne({ registrationNumber: vehicleRegNo.toUpperCase() });
+      // Update vehicle landed repair/parts cost using dealer acquisition cost
+      if (vehicleRegNo || vehicleId) {
+        const regNoClean = (vehicleRegNo || '').trim().toUpperCase();
+        const v = await Vehicle.findOne({
+          $or: [
+            ...(regNoClean ? [
+              { registrationNumber: regNoClean },
+              { registration_no: regNoClean }
+            ] : []),
+            ...(vehicleId ? [{ vehicleId: String(vehicleId).trim() }] : [])
+          ]
+        });
+
         if (v) {
-          const costToAdd = qty * Number(part.sellingPrice || part.purchasePrice || 0);
-          v.partsCost = (v.partsCost || 0) + costToAdd;
-          v.totalCost = (v.purchaseCost || 0) + (v.repairCost || 0) + (v.partsCost || 0);
-          await v.save();
+          const isSoldOrDelivered = Boolean(
+            v.status === 'Sold' ||
+            v.status === 'Delivered' ||
+            v.lifecycle_stage === 'SOLD' ||
+            v.lifecycle_stage === 'DELIVERED'
+          );
+
+          // VER-3C-P1-07: Use dealer acquisition cost (purchasePrice / unitCost), NEVER retail sellingPrice!
+          const unitDealerCost = Number(part.purchasePrice || part.unitCost || 0);
+          const costToAdd = qty * unitDealerCost;
+
+          // Only mutate vehicle inventory landed cost for unsold dealership stock
+          if (!isSoldOrDelivered) {
+            v.partsCost = (Number(v.partsCost) || 0) + costToAdd;
+
+            // Phase 3C.1 Landed Cost Aggregation: strictly preserve all acquisition cost components
+            const pCost = Number(v.purchaseCost || v.purchase_price || v.purchase_cost || 0);
+            const rCost = Number(v.repairCost || 0);
+            const partsCost = Number(v.partsCost || 0);
+            const chCost = Number(v.challanCost || 0);
+            const docCost = Number(v.documentationCost || 0);
+            const transCost = Number(v.transportationCost || 0);
+            const labCost = Number(v.labourCost || 0);
+            const othCost = Number(v.otherCost || 0);
+
+            v.totalCost = pCost + rCost + partsCost + chCost + docCost + transCost + labCost + othCost;
+            v.total_cost = v.totalCost;
+
+            const currentSellingPrice = Number(v.sellingPrice || v.price || v.selling_price || 0);
+            if (currentSellingPrice > 0) {
+              v.expected_profit = currentSellingPrice - v.totalCost;
+              v.profit = v.expected_profit;
+            }
+            await v.save();
+          }
         }
       }
     }
 
+    const movementEntry = part.stockMovements[0];
     await part.save();
+
+    // VER-3C-P1-06: Synchronize inward procurement expense to Central Cashbook
+    let procurementPayment = null;
+    if (type === 'IN') {
+      procurementPayment = await financialService.syncSparePartsProcurementPayment(
+        part,
+        movementEntry,
+        req.body,
+        req.user
+      );
+    }
 
     res.json({
       success: true,
       message: `Stock ${type === 'IN' ? 'added' : 'deducted'} successfully. New stock: ${newQty}`,
-      part
+      part,
+      payment: procurementPayment
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -234,7 +332,6 @@ exports.updatePart = async (req, res) => {
 
     const fields = [
       'partName', 'name', 'sku', 'partNo', 'category', 'compatibleModel',
-      'minStock', 'minimumStock', 'purchasePrice', 'unitCost', 'sellingPrice',
       'supplier', 'supplierPhone', 'location', 'notes'
     ];
 
@@ -242,9 +339,53 @@ exports.updatePart = async (req, res) => {
       if (req.body[f] !== undefined) part[f] = req.body[f];
     });
 
-    if (req.body.quantity !== undefined) {
-      part.quantity = Number(req.body.quantity);
-      part.stock = Number(req.body.quantity);
+    // VER-3C-P3-03: Validate non-negative quantities
+    const incomingQty = req.body.quantity !== undefined 
+      ? req.body.quantity 
+      : (req.body.stock !== undefined ? req.body.stock : req.body.currentStock);
+
+    if (incomingQty !== undefined) {
+      if (incomingQty === null || incomingQty === '' || typeof incomingQty === 'boolean' || isNaN(Number(incomingQty))) {
+        return res.status(400).json({ error: 'Quantity must be a valid non-negative number' });
+      }
+      const parsedQty = Number(incomingQty);
+      if (!Number.isFinite(parsedQty) || parsedQty < 0) {
+        return res.status(400).json({ error: 'Quantity cannot be negative' });
+      }
+      part.quantity = parsedQty;
+      part.stock = parsedQty;
+      part.currentStock = parsedQty;
+    }
+
+    if (req.body.purchasePrice !== undefined) {
+      const p = Number(req.body.purchasePrice);
+      if (isNaN(p) || p < 0) return res.status(400).json({ error: 'Purchase price cannot be negative' });
+      part.purchasePrice = p;
+      part.unitCost = p;
+    }
+    if (req.body.unitCost !== undefined && req.body.purchasePrice === undefined) {
+      const u = Number(req.body.unitCost);
+      if (isNaN(u) || u < 0) return res.status(400).json({ error: 'Unit cost cannot be negative' });
+      part.purchasePrice = u;
+      part.unitCost = u;
+    }
+    if (req.body.sellingPrice !== undefined) {
+      const s = Number(req.body.sellingPrice);
+      if (isNaN(s) || s < 0) return res.status(400).json({ error: 'Selling price cannot be negative' });
+      part.sellingPrice = s;
+    }
+    if (req.body.minStock !== undefined || req.body.minimumStock !== undefined) {
+      const m = Number(req.body.minStock !== undefined ? req.body.minStock : req.body.minimumStock);
+      if (isNaN(m) || m < 0) return res.status(400).json({ error: 'Minimum stock cannot be negative' });
+      part.minStock = m;
+      part.minimumStock = m;
+    }
+    if (req.body.isActive !== undefined) {
+      part.isActive = Boolean(req.body.isActive);
+      if (part.isActive) {
+        part.archivedAt = undefined;
+        part.archivedBy = '';
+      }
     }
 
     await part.save();
@@ -254,7 +395,7 @@ exports.updatePart = async (req, res) => {
   }
 };
 
-// @desc Delete part
+// @desc Delete part (safe voiding / archival if historical references exist)
 exports.deletePart = async (req, res) => {
   try {
     const { id } = req.params;
@@ -263,8 +404,41 @@ exports.deletePart = async (req, res) => {
     if (!part) part = await Part.findOne({ partId: id });
     if (!part) return res.status(404).json({ error: 'Part not found' });
 
+    // VER-3C-ARCH-02: Check whether the part has historical references
+    const hasVehicleUsage = Array.isArray(part.vehicleUsage) && part.vehicleUsage.length > 0;
+    const hasMovements = Array.isArray(part.stockMovements) && (
+      part.stockMovements.length > 1 || 
+      part.stockMovements.some(m => m.type === 'OUT' || m.reason !== 'Initial Opening Stock Entry')
+    );
+    const repairUsage = await VehicleRepair.findOne({
+      'sparePartsUsed.partId': { $in: [part.partId, String(part._id)] }
+    });
+    const saleUsage = await VehicleSale.findOne({
+      $or: [
+        { 'warrantyClaims.partsReplaced': new RegExp(part.partName, 'i') },
+        { 'warrantyClaims.partsReplaced': new RegExp(part.partId, 'i') }
+      ]
+    });
+
+    const hasHistory = Boolean(hasVehicleUsage || hasMovements || repairUsage || saleUsage);
+
+    if (hasHistory) {
+      part.isActive = false;
+      part.archivedAt = new Date();
+      part.archivedBy = req.user?.name || 'Admin';
+      await part.save();
+
+      return res.json({
+        success: true,
+        archived: true,
+        message: 'Part has historical usage / dependencies: safely archived as Inactive to preserve audit history and past invoices.',
+        part
+      });
+    }
+
+    // Zero historical dependencies: safe to permanently delete
     await Part.findByIdAndDelete(part._id);
-    res.json({ success: true, message: 'Part deleted successfully' });
+    res.json({ success: true, archived: false, message: 'Part deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

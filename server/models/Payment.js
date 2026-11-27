@@ -24,7 +24,20 @@ const paymentSchema = new mongoose.Schema({
   },
   
   amount:          { type: Number, required: true, min: 1 },
-  paymentMode:     { type: String, enum: ['Cash', 'Bank', 'UPI', 'Cheque', 'Net Banking', 'Bank Transfer', 'Online', 'Card', 'Other'], default: 'Cash' },
+  paymentMode:     { 
+    type: String, 
+    default: 'Cash',
+    set: (v) => {
+      if (!v) return 'Cash';
+      const s = String(v).trim();
+      if (/upi|phonepe|gpay|paytm/i.test(s)) return 'UPI';
+      if (/bank|neft|rtgs|imps|transfer/i.test(s)) return 'Bank Transfer';
+      if (/cheque/i.test(s)) return 'Cheque';
+      if (/card/i.test(s)) return 'Card';
+      if (/cash/i.test(s)) return 'Cash';
+      return s;
+    }
+  },
   
   partyId:         { type: String, default: '' },
   partyName:       { type: String, required: true, trim: true },

@@ -25,6 +25,7 @@ const vehicleSchema = new mongoose.Schema({
   // Costing Fields
   purchaseCost:       { type: Number, default: 0 },
   repairCost:         { type: Number, default: 0 },
+  challanCost:        { type: Number, default: 0 },
   partsCost:          { type: Number, default: 0 },
   labourCost:         { type: Number, default: 0 },
   documentationCost:  { type: Number, default: 0 },
@@ -47,6 +48,15 @@ const vehicleSchema = new mongoose.Schema({
   },
 
   currentCustomer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
+  // Seller / Procurement Source Information
+  sellerName:         { type: String, default: '' },
+  seller_name:        { type: String, default: '' },
+  sellerPhone:        { type: String, default: '' },
+  seller_phone:       { type: String, default: '' },
+  sellerAddress:      { type: String, default: '' },
+  rcPhotoUrl:         { type: String, default: '' },
+  registration_no:    { type: String },
+  expected_profit:    { type: Number, default: 0 },
   notes:           { type: String, default: '' },
   image_url:       { type: String, default: '' },
   images:          [{ type: String }]

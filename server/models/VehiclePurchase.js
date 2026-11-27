@@ -17,7 +17,7 @@ const vehiclePurchaseSchema = new mongoose.Schema({
   registrationNumber:  { type: String, required: true, uppercase: true, trim: true },
   registration_no:     { type: String }, // Legacy alias
   make:                { type: String, default: '' },
-  model:               { type: String, required: true, trim: true },
+  model:               { type: String, trim: true, default: function() { return this.vehicleName || 'Automobile'; } },
   variant:             { type: String, default: '' },
   year:                { type: Number, default: () => new Date().getFullYear() },
   fuel:                { type: String, default: 'Petrol' },
@@ -45,14 +45,14 @@ const vehiclePurchaseSchema = new mongoose.Schema({
   
   // Traffic Challan Tracking
   pendingChallanAmount: { type: Number, default: 0 },
-  challanStatus:        { type: String, enum: ['None', 'Paid', 'Unpaid', 'Pending Verification'], default: 'None' },
-  challanPaidBy:        { type: String, enum: ['Seller', 'Buyer', 'Business', 'Pending'], default: 'Pending' },
+  challanStatus:        { type: String, default: 'None' },
+  challanPaidBy:        { type: String, default: 'Pending' },
   challanNumber:        { type: String, default: '' },
   challanReceiptUrl:    { type: String, default: '' },
   
   // Document Management & Checklist
-  documentsReceived:   { type: String, default: 'RC Smart Card, Signed Form 29/30' },
-  documentsPending:    { type: String, default: 'None' },
+  documentsReceived:   { type: mongoose.Schema.Types.Mixed, default: 'RC Smart Card, Signed Form 29/30', set: (v) => Array.isArray(v) ? v.join(', ') : v },
+  documentsPending:    { type: mongoose.Schema.Types.Mixed, default: 'None', set: (v) => Array.isArray(v) ? v.join(', ') : v },
   documents_received:  { type: String }, // Legacy alias
   rcPhotoUrl:          { type: String, default: '' },
   vehicleImages:       [{ type: String }], // Base64 or image URLs for car photos
@@ -64,7 +64,9 @@ const vehiclePurchaseSchema = new mongoose.Schema({
   }],
   
   // Workflow Status
-  status:              { type: String, enum: ['Pending', 'In Progress', 'Completed', 'Partial'], default: 'Completed' },
+  status:              { type: String, enum: ['Pending', 'In Progress', 'Completed', 'Partial', 'Cancelled'], default: 'Completed' },
+  cancellationDate:    { type: Date },
+  cancelledBy:         { type: String, default: '' },
   remarks:             { type: String, default: '' },
   
   linkedVehicleId:     { type: mongoose.Schema.Types.ObjectId, ref: 'Vehicle' }
@@ -81,14 +83,25 @@ vehiclePurchaseSchema.pre('save', function () {
   if (this.registrationNumber && !this.registration_no) this.registration_no = this.registrationNumber;
   if (this.registration_no && !this.registrationNumber) this.registrationNumber = this.registration_no;
   if (this.purchaseDate && !this.purchase_date) this.purchase_date = this.purchaseDate;
-  if (this.amountPaid && !this.amount_paid) this.amount_paid = this.amountPaid;
+  if (this.amountPaid !== undefined) this.amount_paid = this.amountPaid;
 
   // Auto calculate total landed cost
   const baseCost = Number(this.purchasePrice || this.purchase_cost || 0);
-  const repairCost = Number(this.actualRepairCost || this.estimatedRepairCost || 0);
-  this.totalCost = baseCost + repairCost;
+  const actRep = Number(this.actualRepairCost || 0);
+  const estRep = Number(this.estimatedRepairCost || 0);
+  const repairCost = actRep > 0 ? actRep : estRep;
+
+  const s = String(this.challanPaidBy || '').trim().toLowerCase();
+  const isDealershipChallan = s === 'dealership (extra out of pocket)' ||
+                              s === 'business' ||
+                              s === 'dealership' ||
+                              s === 'business paid' ||
+                              s === 'dealership paid';
+  const challanCost = (isDealershipChallan && Number(this.pendingChallanAmount) > 0) ? Number(this.pendingChallanAmount) : 0;
+
+  this.totalCost = baseCost + repairCost + challanCost;
   
-  const paid = Number(this.amountPaid || this.amount_paid || 0);
+  const paid = (this.amountPaid !== undefined && this.amountPaid !== null) ? Number(this.amountPaid) : Number(this.amount_paid || 0);
   this.dueAmount = Math.max(0, baseCost - paid);
   this.due_amount = this.dueAmount;
 });

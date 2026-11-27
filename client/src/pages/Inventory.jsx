@@ -23,7 +23,8 @@ import {
   Upload,
   X,
   History,
-  Printer
+  Printer,
+  User
 } from 'lucide-react';
 import Modal from '../components/Modal';
 import { api } from '../api';
@@ -67,7 +68,9 @@ export default function Inventory({
       
       const matchBrand = selectedBrand === 'All' || v.brand === selectedBrand;
       const matchStatus = selectedStatus === 'All' || v.status === selectedStatus;
-      const matchLifecycle = selectedLifecycle === 'All' || (v.lifecycle_stage || 'READY_FOR_SALE') === selectedLifecycle;
+      const rawLc = v.lifecycle_stage || 'READY_FOR_SALE';
+      const normLc = rawLc === 'WORKSHOP_REPAIR' ? 'UNDER_REPAIR' : rawLc;
+      const matchLifecycle = selectedLifecycle === 'All' || normLc === selectedLifecycle;
       const matchFuel = selectedFuel === 'All' || v.fuel?.toLowerCase().includes(selectedFuel.toLowerCase());
 
       return matchSearch && matchBrand && matchStatus && matchLifecycle && matchFuel;
@@ -85,12 +88,13 @@ export default function Inventory({
   }, [vehicles, search, selectedBrand, selectedStatus, selectedLifecycle, selectedFuel, sortBy]);
 
   const availableCount = vehicles.filter(v => v.status === 'Available' || v.lifecycle_stage === 'READY_FOR_SALE').length;
-  const underRepairCount = vehicles.filter(v => v.lifecycle_stage === 'UNDER_REPAIR' || v.lifecycle_stage === 'INSPECTION_PENDING').length;
+  const underRepairCount = vehicles.filter(v => v.lifecycle_stage === 'UNDER_REPAIR' || v.lifecycle_stage === 'WORKSHOP_REPAIR' || v.lifecycle_stage === 'INSPECTION_PENDING').length;
   const soldCount = vehicles.filter(v => v.status === 'Sold' || v.lifecycle_stage === 'SOLD').length;
   const totalValuation = vehicles.reduce((sum, v) => sum + (Number(v.price || v.selling_price || 0) * (Number(v.stock) || 1)), 0);
 
   const getLifecycleBadge = (stage) => {
-    switch (stage) {
+    const normStage = stage === 'WORKSHOP_REPAIR' ? 'UNDER_REPAIR' : stage;
+    switch (normStage) {
       case 'PURCHASED':
         return { label: 'Purchased (In-Transit)', bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' };
       case 'INSPECTION_PENDING':
@@ -346,7 +350,13 @@ export default function Inventory({
             const badge = getLifecycleBadge(stage);
             const totalCost = Number(vehicle.total_cost || vehicle.purchase_price || 0);
             const sellingPrice = Number(vehicle.price || vehicle.selling_price || 0);
-            const profit = Number(vehicle.expected_profit || (sellingPrice - totalCost));
+            const profit = Number(vehicle.expected_profit !== undefined && vehicle.expected_profit !== null ? vehicle.expected_profit : (sellingPrice - totalCost));
+            const isBike = /pulsar|splendor|shine|activa|platina|jupiter|apache|bullet|royal enfield|ktm|dio|access|motorcycle|bike/i.test(`${vehicle.brand || ''} ${vehicle.model || ''}`);
+            const defaultImg = isBike
+              ? 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80'
+              : 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80';
+            const vehicleImg = vehicle.image_url || vehicle.image || (Array.isArray(vehicle.images) && vehicle.images[0]) || defaultImg;
+            const partyName = vehicle.sellerName || vehicle.seller_name || (vehicle.notes?.match(/Purchased from (.*?)\./i)?.[1]) || (vehicle.notes?.match(/Acquired from (.*?) via/i)?.[1]) || (vehicle.ownerCount ? `${vehicle.ownerCount}st Owner` : `${vehicle.owner_count || 1}st Owner`);
 
             return (
               <div 
@@ -356,8 +366,8 @@ export default function Inventory({
                 {/* Vehicle Photograph & Badges Header */}
                 <div className="relative h-48 sm:h-52 w-full bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0">
                   <img
-                    src={vehicle.image_url || vehicle.image || 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80'}
-                    alt={`${vehicle.brand} ${vehicle.model}`}
+                    src={vehicleImg}
+                    alt={`${vehicle.brand || ''} ${vehicle.model || ''}`}
                     className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                   />
 
@@ -390,21 +400,31 @@ export default function Inventory({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block truncate">
-                        {vehicle.brand} • {vehicle.year} {vehicle.variant ? `• ${vehicle.variant}` : ''}
+                        {vehicle.brand && vehicle.brand.toLowerCase() !== vehicle.model.toLowerCase() ? `${vehicle.brand} • ` : ''}{vehicle.year} {vehicle.variant ? `• ${vehicle.variant}` : ''}
                       </span>
                       <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1 truncate">
                         {vehicle.model}
                       </h3>
+                      {partyName && !partyName.includes('Owner') && (
+                        <div className="mt-1 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400 font-semibold truncate" title={`Seller: ${partyName}`}>
+                          <User size={12} className="shrink-0" />
+                          <span className="truncate">Party: <strong className="font-bold">{partyName}</strong></span>
+                        </div>
+                      )}
                     </div>
                     <div className="text-right shrink-0">
                       <div className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400 num-tabular tracking-tight">
                         ₹{sellingPrice.toLocaleString('en-IN')}
                       </div>
-                      {profit > 0 && (
+                      {profit > 0 ? (
                         <div className="inline-flex items-center gap-1 px-2.5 py-0.5 mt-1 rounded-md text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 num-tabular">
                           Profit: +₹{profit.toLocaleString('en-IN')}
                         </div>
-                      )}
+                      ) : profit < 0 ? (
+                        <div className="inline-flex items-center gap-1 px-2.5 py-0.5 mt-1 rounded-md text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 num-tabular" title="Selling price is below landed cost!">
+                          Loss: -₹{Math.abs(profit).toLocaleString('en-IN')}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
 
@@ -426,11 +446,13 @@ export default function Inventory({
                       <span className="font-semibold text-slate-700 dark:text-slate-200">{vehicle.fuel}</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0" title={`Party/Owner: ${partyName}`}>
                       <div className="w-6 h-6 rounded-md bg-emerald-50 dark:bg-emerald-950/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-                        <Zap size={13} />
+                        <User size={13} />
                       </div>
-                      <span className="font-semibold text-slate-700 dark:text-slate-200">Owner: {vehicle.owner_count || 1}st</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                        {partyName}
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -438,7 +460,7 @@ export default function Inventory({
                         <Calculator size={13} />
                       </div>
                       <span className="font-semibold text-slate-700 dark:text-slate-200 num-tabular">
-                        Landed: ₹{(totalCost / 100000).toFixed(1)}L
+                        Landed: {totalCost >= 100000 ? `₹${(totalCost / 100000).toFixed(1)}L` : `₹${totalCost.toLocaleString('en-IN')}`}
                       </span>
                     </div>
                   </div>
@@ -538,18 +560,25 @@ export default function Inventory({
                   const sellingPrice = Number(vehicle.price || vehicle.selling_price || 0);
                   const profit = Number(vehicle.expected_profit || (sellingPrice - totalCost));
 
+                  const isBike = /pulsar|splendor|shine|activa|platina|jupiter|apache|bullet|royal enfield|ktm|dio|access|motorcycle|bike/i.test(`${vehicle.brand || ''} ${vehicle.model || ''}`);
+                  const defaultImg = isBike
+                    ? 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80'
+                    : 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80';
+                  const vehicleImg = vehicle.image_url || vehicle.image || (Array.isArray(vehicle.images) && vehicle.images[0]) || defaultImg;
+                  const partyName = vehicle.sellerName || vehicle.seller_name || (vehicle.notes?.match(/Purchased from (.*?)\./i)?.[1]) || (vehicle.notes?.match(/Acquired from (.*?) via/i)?.[1]) || (vehicle.ownerCount ? `${vehicle.ownerCount}st Owner` : `${vehicle.owner_count || 1}st Owner`);
+
                   return (
                     <tr key={vehicle.id}>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <img
-                            src={vehicle.image_url || vehicle.image || 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=100&q=80'}
+                            src={vehicleImg}
                             alt={vehicle.model}
                             style={{ width: '48px', height: '34px', borderRadius: '4px', objectFit: 'cover' }}
                           />
                           <div>
                             <div className="font-bold text-slate-900 dark:text-white">
-                              {vehicle.brand} {vehicle.model}
+                              {vehicle.brand && vehicle.brand !== vehicle.model ? `${vehicle.brand} ` : ''}{vehicle.model}
                             </div>
                             <div className="mt-0.5">
                               <span className="vehicle-plate-badge text-[0.68rem] px-2 py-0.5">
@@ -567,8 +596,8 @@ export default function Inventory({
                         <div className="font-semibold text-slate-900 dark:text-white num-tabular">
                           {Number(vehicle.odometer_km || vehicle.mileage || 0).toLocaleString('en-IN')} KM
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
-                          {vehicle.fuel} • Owner: {vehicle.owner_count || 1}
+                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[140px]" title={`Party: ${partyName}`}>
+                          {vehicle.fuel} • Party: <strong className="text-emerald-700 dark:text-emerald-400">{partyName}</strong>
                         </div>
                       </td>
                       <td className="font-bold text-rose-600 dark:text-rose-400 num-tabular">

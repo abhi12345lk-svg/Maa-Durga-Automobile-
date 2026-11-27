@@ -39,4 +39,6 @@ server/data/documents/*
 
 # Local project backups & database dumps
 backups/
+server/storage/
+server/scratch/
 *.zip

@@ -27,7 +27,6 @@ import VehicleHistoryModal from './components/modals/VehicleHistoryModal';
 import CustomerModal from './components/modals/CustomerModal';
 import CustomerHistoryModal from './components/modals/CustomerHistoryModal';
 import SaleModal from './components/modals/SaleModal';
-import ServiceModal from './components/modals/ServiceModal';
 import StaffModal from './components/modals/StaffModal';
 import PartModal from './components/modals/PartModal';
 import ReceiptModal from './components/ReceiptModal';
@@ -58,20 +57,63 @@ export default function App() {
     }
   });
 
-  const [activeTab, setActiveTabState] = useState(() => {
+  // Determine initial active tab from URL hash, localStorage, or default to dashboard
+  const getInitialTab = () => {
     try {
-      return localStorage.getItem('mda_active_tab') || 'dashboard';
+      const hash = window.location.hash ? window.location.hash.replace(/^#\/?/, '').trim() : '';
+      if (hash) return hash;
+      const stored = localStorage.getItem('mda_active_tab') || sessionStorage.getItem('mda_active_tab');
+      if (stored) return stored;
+      return 'dashboard';
     } catch {
       return 'dashboard';
     }
-  });
+  };
+
+  const [activeTab, setActiveTabState] = useState(getInitialTab);
 
   const setActiveTab = useCallback((tab) => {
+    if (!tab) return;
     setActiveTabState(tab);
     try {
       localStorage.setItem('mda_active_tab', tab);
+      sessionStorage.setItem('mda_active_tab', tab);
+      if (window.location.hash !== `#${tab}`) {
+        window.history.replaceState(null, '', `#${tab}`);
+      }
     } catch {}
   }, []);
+
+  // Synchronize browser URL hash, back/forward buttons, and F5 page refresh
+  useEffect(() => {
+    const handleHashSync = () => {
+      try {
+        const hash = window.location.hash ? window.location.hash.replace(/^#\/?/, '').trim() : '';
+        if (hash && hash !== activeTab) {
+          setActiveTabState(hash);
+          localStorage.setItem('mda_active_tab', hash);
+          sessionStorage.setItem('mda_active_tab', hash);
+        }
+      } catch {}
+    };
+
+    // Ensure URL has current hash on initial load
+    try {
+      const currentHash = window.location.hash ? window.location.hash.replace(/^#\/?/, '').trim() : '';
+      if (!currentHash && activeTab) {
+        window.history.replaceState(null, '', `#${activeTab}`);
+      } else if (currentHash && currentHash !== activeTab) {
+        setActiveTabState(currentHash);
+      }
+    } catch {}
+
+    window.addEventListener('hashchange', handleHashSync);
+    window.addEventListener('popstate', handleHashSync);
+    return () => {
+      window.removeEventListener('hashchange', handleHashSync);
+      window.removeEventListener('popstate', handleHashSync);
+    };
+  }, [activeTab]);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
@@ -153,8 +195,6 @@ export default function App() {
   const [isSaleModalOpen, setIsSaleModalOpen] = useState(false);
   const [preselectedVehicleForSale, setPreselectedVehicleForSale] = useState(null);
 
-  const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
-
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState(null);
 
@@ -194,6 +234,8 @@ export default function App() {
       localStorage.removeItem('apex_user');
       localStorage.removeItem('apex_token');
       localStorage.removeItem('mda_active_tab');
+      sessionStorage.removeItem('mda_active_tab');
+      window.history.replaceState(null, '', '#dashboard');
     } catch {}
     setActiveTab('dashboard');
     showToast('Logged out of dealership session.');
@@ -203,7 +245,8 @@ export default function App() {
   const loadAllData = useCallback(async () => {
     if (!currentUser) return;
     try {
-      setLoading(true);
+      // Only show full-screen spinner on first initialization
+      setLoading(prev => (!dashboardData && vehicles.length === 0 ? true : prev));
       const [
         dash, vehs, custs, sls, pays,
         srvs, stf, stgs, prts, notifs
@@ -213,7 +256,7 @@ export default function App() {
         api.getCustomers().catch(() => []),
         api.getSales().catch(() => []),
         api.getPayments().catch(() => []),
-        api.getServices().catch(() => []),
+        api.getRepairs().catch(() => ({ data: [] })),
         api.getStaff().catch(() => []),
         api.getSettings().catch(() => ({})),
         api.getParts().catch(() => []),
@@ -237,11 +280,12 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [currentUser]);
+  }, [currentUser, dashboardData, vehicles.length]);
 
+  // Always refresh live data on mount and whenever navigating between tabs
   useEffect(() => {
     loadAllData();
-  }, [loadAllData]);
+  }, [loadAllData, activeTab]);
 
   const handleSelectVehicleForSale = (vehicle) => {
     setPreselectedVehicleForSale(vehicle);
@@ -335,19 +379,6 @@ export default function App() {
       loadAllData();
     } catch {
       showToast('Failed to delete sale record.', 'error');
-    }
-  };
-
-  // Service Job Cards
-  const handleSaveService = async (data) => {
-    try {
-      const created = await api.createService(data);
-      setServices(prev => [created, ...prev]);
-      showToast(`Job Card #${created.ticketNo || created.ticket_number || 'New'} generated.`);
-      setIsServiceModalOpen(false);
-      loadAllData();
-    } catch {
-      showToast('Failed to open job card.', 'error');
     }
   };
 
@@ -556,6 +587,7 @@ export default function App() {
                   currentUser={currentUser}
                   onSelectVehicleForSale={handleSelectVehicleForSale}
                   onOpenInvoice={handleOpenInvoice}
+                  onRefreshData={loadAllData}
                 />
               )}
 
@@ -569,6 +601,7 @@ export default function App() {
                   onDeleteVehicle={handleDeleteVehicle}
                   onSellVehicle={(v) => { setPreselectedVehicleForSale(v); setIsSaleModalOpen(true); }}
                   onViewHistory={(v) => { setSelectedVehicleForHistory(v); setIsVehicleHistoryOpen(true); }}
+                  onRefreshData={loadAllData}
                 />
               )}
 
@@ -772,15 +805,6 @@ export default function App() {
         staff={staff}
         settings={settings}
         preselectedVehicle={preselectedVehicleForSale}
-      />
-
-      <ServiceModal 
-        isOpen={isServiceModalOpen}
-        onClose={() => setIsServiceModalOpen(false)}
-        onSave={handleSaveService}
-        staff={staff}
-        customers={customers}
-        vehicles={vehicles}
       />
 
       <StaffModal 

@@ -51,6 +51,21 @@ const ownershipTransferSchema = new mongoose.Schema({
   linkedSaleId:         { type: String, default: '' }
 }, { timestamps: true, strict: false });
 
+ownershipTransferSchema.pre('validate', function() {
+  if (!this.currentOwner) {
+    this.currentOwner = this.previousOwner || this.sellerName || 'Previous Owner';
+  }
+  if (!this.newOwner) {
+    this.newOwner = this.buyerName || this.customerName || 'New Owner';
+  }
+  if (!this.sellerPhone && this.previousOwnerPhone) {
+    this.sellerPhone = this.previousOwnerPhone;
+  }
+  if (!this.buyerPhone && this.newOwnerPhone) {
+    this.buyerPhone = this.newOwnerPhone;
+  }
+});
+
 ownershipTransferSchema.pre('save', function () {
   if (this.transferStatus && !this.status) this.status = this.transferStatus;
   if (this.status && !this.transferStatus) this.transferStatus = this.status;

@@ -345,10 +345,10 @@ export const api = {
   updateTestDrive: testdrivesCrud.update,
   deleteTestDrive: testdrivesCrud.delete,
 
-  getServices: servicesCrud.get,
-  createService: servicesCrud.create,
-  updateService: servicesCrud.update,
-  deleteService: servicesCrud.delete,
+  getServices: (params = '') => request(`/repairs${params ? '?' + new URLSearchParams(params) : ''}`),
+  createService: (data) => request('/repairs', { method: 'POST', body: JSON.stringify(data) }),
+  updateService: (id, data) => request(`/repairs/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteService: (id) => request(`/repairs/${id}`, { method: 'DELETE' }),
 
   getStaff: staffCrud.get,
   createStaff: staffCrud.create,
@@ -556,8 +556,8 @@ export const api = {
   releasePaperFinance: (id) => request(`/paper-finance/${id}/release`, { method: 'PUT' }, () => ({ success: true })),
 
   // Workshop Execution & Stock Consumption
-  allocatePartToJobCard: (id, data) => request(`/job-cards/${id}/parts`, { method: 'POST', body: JSON.stringify(data) }, () => ({ success: true })),
-  addJobCardLabour: (id, data) => request(`/job-cards/${id}/labour`, { method: 'POST', body: JSON.stringify(data) }, () => ({ success: true })),
+  allocatePartToJobCard: (id, data) => request(`/repairs/${id}/parts`, { method: 'POST', body: JSON.stringify(data) }, () => ({ success: true })),
+  addJobCardLabour: (id, data) => request(`/repairs/${id}/labour`, { method: 'POST', body: JSON.stringify(data) }, () => ({ success: true })),
   createServiceBill: (data) => request('/service-bills', { method: 'POST', body: JSON.stringify(data) }, () => ({ success: true })),
   getPartStockTransactions: () => request('/part-stock-transactions', {}, () => []),
 
@@ -592,9 +592,9 @@ export const api = {
   getExpenseSummary: () => request('/expenses/summary', {}, () => ({ total: 0, categories: {} })),
 
   // Service Workflow
-  getJobCards: () => request('/job-cards', {}, () => getLocal('jobCards', initialData.jobCards || [])),
-  allocateJobCardParts: (id, parts) => request(`/job-cards/${id}/allocate-parts`, { method: 'POST', body: JSON.stringify({ parts }) }, () => ({ success: true })),
-  getVehicleServiceHistory: (vin) => request(`/services/history/vehicle/${encodeURIComponent(vin)}`, {}, () => []),
+  getJobCards: (params = '') => request(`/repairs${params ? '?' + new URLSearchParams(params) : ''}`),
+  allocateJobCardParts: (id, parts) => request(`/repairs/${id}/allocate-parts`, { method: 'POST', body: JSON.stringify({ parts }) }, () => ({ success: true })),
+  getVehicleServiceHistory: (vin) => request(`/repairs/history/vehicle/${encodeURIComponent(vin)}`, {}, () => []),
 
   // Financial Reports
   getReportsSummary: (params = {}) => {

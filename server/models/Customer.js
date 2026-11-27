@@ -3,7 +3,8 @@ const mongoose = require('mongoose');
 const customerSchema = new mongoose.Schema({
   customerId:      { type: String, required: true, unique: true },
   name:            { type: String, required: true, trim: true },
-  mobile:          { type: String, required: true, trim: true },
+  mobile:          { type: String, trim: true },
+  phone:           { type: String, trim: true }, // Common alias
   alternateNumber: { type: String, trim: true, default: '' },
   email:           { type: String, trim: true, default: '' },
   address:         { type: String, default: '' },
@@ -34,5 +35,17 @@ const customerSchema = new mongoose.Schema({
   purchasedVehicles: [{ type: String }],
   soldVehicles:      [{ type: String }]
 }, { timestamps: true, strict: false });
+
+customerSchema.pre('validate', function() {
+  if (!this.mobile && this.phone) {
+    this.mobile = this.phone;
+  }
+  if (!this.phone && this.mobile) {
+    this.phone = this.mobile;
+  }
+  if (!this.mobile) {
+    this.mobile = '0000000000';
+  }
+});
 
 module.exports = mongoose.model('Customer', customerSchema);

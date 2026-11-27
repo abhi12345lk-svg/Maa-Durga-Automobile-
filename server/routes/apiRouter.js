@@ -35,6 +35,8 @@ router.use('/rto', rtoRoutes);
 router.use('/rto-records', rtoRoutes);
 router.use('/repairs', repairRoutes);
 router.use('/vehicle-repairs', repairRoutes);
+router.use('/job-cards', repairRoutes);
+router.use('/services', repairRoutes);
 router.use('/finance-accounts', financeRoutes);
 router.use('/loans', loanRoutes);
 router.use('/loan-records', loanRoutes);

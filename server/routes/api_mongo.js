@@ -35,6 +35,13 @@ const requireAuth = (req, res, next) => {
   }
 };
 
+const authorize = (...roles) => (req, res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) {
+    return res.status(403).json({ error: `Access Forbidden: Requires ${roles.join(' or ')} role.` });
+  }
+  next();
+};
+
 // ---- Safe Query Helper (Prevents Mongoose ObjectId CastError with null) ----
 const isValidObjectId = (id) => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id);
 
@@ -73,7 +80,8 @@ router.post('/auth/login', async (req, res) => {
         return res.status(401).json({ error: 'Invalid credentials' });
       }
     }
-    if ((user.role || '').toUpperCase() !== 'ADMIN') {
+    const trustedRole = (user.role || 'STAFF').toUpperCase();
+    if (trustedRole !== 'ADMIN') {
       return res.status(403).json({ error: 'Access restricted to Admin Panel only' });
     }
     let isMatch = (password === user.passwordHash) || await bcrypt.compare(password, user.passwordHash).catch(() => false);
@@ -85,8 +93,8 @@ router.post('/auth/login', async (req, res) => {
       user.name = 'Maa Durga Auto Admin';
       await user.save().catch(() => {});
     }
-    const token = jwt.sign({ id: user._id, username: user.username, role: 'ADMIN' }, JWT_SECRET, { expiresIn: '7d' });
-    res.json({ token, user: { id: user._id, username: user.username, name: user.name, role: 'ADMIN' } });
+    const token = jwt.sign({ id: user._id, username: user.username, role: trustedRole }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, user: { id: user._id, username: user.username, name: user.name, role: trustedRole } });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -100,9 +108,9 @@ router.get('/auth/me', requireAuth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).catch(() => null);
     if (!user) {
-      return res.json({ id: req.user.id, username: req.user.username, name: 'Admin', role: req.user.role || 'ADMIN' });
+      return res.json({ id: req.user.id, username: req.user.username, name: 'Admin', role: req.user.role || 'STAFF' });
     }
-    res.json({ id: user._id, username: user.username, name: user.name, role: user.role });
+    res.json({ id: user._id, username: user.username, name: user.name, role: user.role || 'STAFF' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -152,7 +160,12 @@ const formatVehicle = (v) => {
   obj.registration_no = obj.registrationNumber;
   obj.stock = stockQty;
   obj.stock_quantity = stockQty;
-  obj.lifecycle_stage = obj.lifecycle_stage || (obj.status === 'Sold' ? 'SOLD' : 'READY_FOR_SALE');
+  let lcStage = obj.lifecycle_stage || (obj.status === 'Sold' ? 'SOLD' : 'READY_FOR_SALE');
+  if (lcStage === 'WORKSHOP_REPAIR') lcStage = 'UNDER_REPAIR';
+  obj.lifecycle_stage = lcStage;
+  const expectedProfit = Number(obj.expected_profit !== undefined && obj.expected_profit !== null ? obj.expected_profit : (selling - totalCost));
+  obj.expected_profit = expectedProfit;
+  obj.profit = expectedProfit;
   return obj;
 };
 
@@ -233,6 +246,47 @@ router.put('/vehicles/:id', requireAuth, async (req, res) => {
     const normalized = normalizeVehicleInput({ ...vehicle.toObject(), ...req.body });
     Object.assign(vehicle, normalized);
     await vehicle.save();
+
+    // Two-way sync to linked VehiclePurchase
+    try {
+      const pur = await VehiclePurchase.findOne({
+        $or: [
+          ...(vehicle.vehicleId ? [{ vehicleId: vehicle.vehicleId }] : []),
+          ...(vehicle.registrationNumber ? [{ registrationNumber: vehicle.registrationNumber }, { registration_no: vehicle.registrationNumber }] : [])
+        ]
+      });
+      if (pur) {
+        if (req.body.sellerName) pur.sellerName = req.body.sellerName.trim();
+        if (req.body.sellerPhone) pur.sellerPhone = req.body.sellerPhone.trim();
+        if (req.body.purchaseCost !== undefined) pur.purchasePrice = Number(req.body.purchaseCost);
+        if (req.body.repairCost !== undefined) pur.estimatedRepairCost = Number(req.body.repairCost);
+        pur.totalCost = (pur.purchasePrice || 0) + (pur.estimatedRepairCost || 0);
+        if (vehicle.make) pur.make = vehicle.make;
+        if (vehicle.model) pur.model = vehicle.model;
+        if (vehicle.variant) pur.variant = vehicle.variant;
+        if (vehicle.year) pur.year = vehicle.year;
+        await pur.save();
+      }
+      const sPhone = req.body.sellerPhone || vehicle.sellerPhone;
+      const sName = req.body.sellerName || vehicle.sellerName;
+      if (sPhone || sName) {
+        const cust = await Customer.findOne({
+          $or: [
+            ...(sPhone ? [{ phone: sPhone }, { mobile: sPhone }] : []),
+            ...(sName ? [{ name: sName }] : [])
+          ]
+        });
+        if (cust) {
+          if (sName) cust.name = sName.trim();
+          if (sPhone) {
+            cust.phone = sPhone.trim();
+            cust.mobile = sPhone.trim();
+          }
+          await cust.save();
+        }
+      }
+    } catch {}
+
     res.json(formatVehicle(vehicle));
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -359,19 +413,28 @@ const handleCreatePurchase = async (req, res) => {
     // Automobile ERP Flow: Auto-add purchased vehicle directly to showroom fleet inventory!
     const make = req.body.make || (req.body.vehicle_name ? req.body.vehicle_name.split(' ')[0] : 'Used Car');
     const model = req.body.model || (req.body.vehicle_name ? req.body.vehicle_name.split(' ').slice(1).join(' ') : 'Sedan');
+    const seller = req.body.sellerName || req.body.seller_name || 'Seller';
+    const firstImg = (Array.isArray(req.body.vehicleImages) && req.body.vehicleImages.length > 0)
+      ? req.body.vehicleImages[0]
+      : (req.body.rcPhotoUrl || '');
     const newVehicle = new Vehicle({
       vehicleId: `VEH-PUR-${Date.now()}`,
-      registrationNumber: req.body.registration_no || req.body.registrationNo || `MH-${Math.floor(1000 + Math.random() * 9000)}`,
+      registrationNumber: req.body.registrationNumber || req.body.registration_no || req.body.registrationNo || `MH-${Math.floor(1000 + Math.random() * 9000)}`,
       make,
+      brand: make,
       model,
-      year: Number(req.body.manufacturing_year || new Date().getFullYear()),
+      year: Number(req.body.year || req.body.manufacturing_year || new Date().getFullYear()),
       color: req.body.color || 'White',
       fuel: req.body.fuel || 'Petrol',
-      km: Number(req.body.kilometers_driven || 0),
-      purchaseCost: Number(req.body.agreed_purchase_price || 0),
-      sellingPrice: Math.round(Number(req.body.agreed_purchase_price || 0) * 1.15), // 15% dealership margin default
+      km: Number(req.body.odometer_km || req.body.kilometers_driven || 0),
+      purchaseCost: Number(req.body.purchasePrice || req.body.agreed_purchase_price || 0),
+      sellingPrice: Math.round(Number(req.body.purchasePrice || req.body.agreed_purchase_price || 0) * 1.15), // 15% dealership margin default
       status: 'PDI Pending',
-      notes: `Acquired from ${req.body.seller_name || 'Seller'} via Inward Purchase ${purchaseId}`
+      sellerName: seller,
+      seller_name: seller,
+      image_url: firstImg,
+      images: Array.isArray(req.body.vehicleImages) ? req.body.vehicleImages : [],
+      notes: `Acquired from ${seller} via Inward Purchase ${purchaseId}`
     });
     await newVehicle.save().catch(e => console.warn('Auto-vehicle add error:', e.message));
 
@@ -386,32 +449,33 @@ router.post('/vehicle-purchases', requireAuth, handleCreatePurchase);
 router.get('/tradeins', requireAuth, handleGetPurchases);
 router.post('/tradeins', requireAuth, handleCreatePurchase);
 
-router.put('/vehicle-purchases/:id', requireAuth, async (req, res) => {
-  try {
-    const item = await VehiclePurchase.findOne(buildIdQuery(req.params.id, 'purchaseId'));
-    if (!item) return res.status(404).json({ error: 'Purchase not found' });
-    Object.assign(item, req.body);
-    await item.save();
-    res.json(formatPurchase(item));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+router.put('/vehicle-purchases/:id', requireAuth, (req, res, next) => {
+  const purchaseController = require('../controllers/purchaseController');
+  return purchaseController.updatePurchase(req, res, next);
 });
-router.put('/tradeins/:id', requireAuth, async (req, res) => {
-  try {
-    const item = await VehiclePurchase.findOne(buildIdQuery(req.params.id, 'purchaseId'));
-    if (!item) return res.status(404).json({ error: 'Trade-in not found' });
-    Object.assign(item, req.body);
-    await item.save();
-    res.json(formatPurchase(item));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+router.put('/tradeins/:id', requireAuth, (req, res, next) => {
+  const purchaseController = require('../controllers/purchaseController');
+  return purchaseController.updatePurchase(req, res, next);
 });
 
 router.delete('/vehicle-purchases/:id', requireAuth, async (req, res) => {
   try {
-    await VehiclePurchase.findOneAndDelete(buildIdQuery(req.params.id, 'purchaseId'));
+    const purchase = await VehiclePurchase.findOne(buildIdQuery(req.params.id, 'purchaseId'));
+    if (purchase) {
+      const regNo = purchase.registrationNumber || purchase.registration_no;
+      const vId = purchase.vehicleId;
+      if (regNo || vId) {
+        await Vehicle.deleteMany({
+          $or: [
+            ...(vId ? [{ vehicleId: vId }] : []),
+            ...(regNo ? [{ registrationNumber: regNo }, { registration_no: regNo }] : [])
+          ],
+          status: { $ne: 'Sold' },
+          lifecycle_stage: { $ne: 'SOLD' }
+        });
+      }
+      await purchase.deleteOne();
+    }
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -419,7 +483,22 @@ router.delete('/vehicle-purchases/:id', requireAuth, async (req, res) => {
 });
 router.delete('/tradeins/:id', requireAuth, async (req, res) => {
   try {
-    await VehiclePurchase.findOneAndDelete(buildIdQuery(req.params.id, 'purchaseId'));
+    const purchase = await VehiclePurchase.findOne(buildIdQuery(req.params.id, 'purchaseId'));
+    if (purchase) {
+      const regNo = purchase.registrationNumber || purchase.registration_no;
+      const vId = purchase.vehicleId;
+      if (regNo || vId) {
+        await Vehicle.deleteMany({
+          $or: [
+            ...(vId ? [{ vehicleId: vId }] : []),
+            ...(regNo ? [{ registrationNumber: regNo }, { registration_no: regNo }] : [])
+          ],
+          status: { $ne: 'Sold' },
+          lifecycle_stage: { $ne: 'SOLD' }
+        });
+      }
+      await purchase.deleteOne();
+    }
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -794,130 +873,9 @@ router.put(['/pdi/:id', '/vehicle-inspections/:id'], requireAuth, (req, res) => 
 router.delete(['/pdi/:id', '/vehicle-inspections/:id'], requireAuth, (req, res) => res.json({ success: true }));
 
 // ==========================================
-// 10. WORKSHOP SERVICES & JOB CARDS
+// 10. WORKSHOP SERVICES & JOB CARDS (Unified into repairRoutes in Phase 3C.2.6)
+// All /job-cards and /services endpoints are handled authoritatively by repairRoutes.js
 // ==========================================
-const formatJobCard = (j) => {
-  if (!j) return null;
-  const o = j.toObject ? j.toObject() : { ...j };
-  o.id = o.jobCardNumber || String(o._id);
-  o.customerName = o.customerName || (o.customer ? o.customer.name : 'Workshop Customer');
-  o.vehicleName = o.vehicleName || (o.vehicle ? `${o.vehicle.make} ${o.vehicle.model}` : 'Vehicle');
-  o.status = o.status || 'In Progress';
-  return o;
-};
-
-const handleGetServices = async (req, res) => {
-  try {
-    const jobs = await JobCard.find().sort({ createdAt: -1 });
-    res.json(jobs.map(formatJobCard));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-const handleCreateService = async (req, res) => {
-  try {
-    const jobCardNumber = req.body.jobCardNumber || req.body.id || `MDA-JC-${Date.now().toString().slice(-5)}`;
-    const vehicleName = req.body.vehicleName || req.body.vehicleModel || 'Vehicle';
-    const customerName = req.body.customerName || 'Customer';
-    const technicianName = req.body.technicianName || req.body.technician || 'Workshop Technician';
-    const jobType = req.body.jobType || req.body.serviceType || 'General Service';
-    const labourCost = Number(req.body.labourCost ?? req.body.estimatedCost ?? 0);
-    const totalPartsCost = Number(req.body.totalPartsCost ?? 0);
-    const totalBill = Number(req.body.totalBill ?? (labourCost + totalPartsCost));
-    const job = new JobCard({
-      ...req.body,
-      jobCardNumber,
-      vehicleName,
-      customerName,
-      technicianName,
-      jobType,
-      complaint: req.body.complaint || jobType,
-      labourCost,
-      totalPartsCost,
-      totalBill,
-      estimatedCost: totalBill
-    });
-    await job.save();
-    res.json(formatJobCard(job));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-router.get('/services', requireAuth, handleGetServices);
-router.post('/services', requireAuth, handleCreateService);
-router.get('/job-cards', requireAuth, handleGetServices);
-router.post('/job-cards', requireAuth, handleCreateService);
-
-router.put('/services/:id', requireAuth, async (req, res) => {
-  try {
-    const job = await JobCard.findOne(buildIdQuery(req.params.id, 'jobCardNumber'));
-    if (!job) return res.status(404).json({ error: 'Job Card not found' });
-    Object.assign(job, req.body);
-    await job.save();
-    res.json(formatJobCard(job));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-router.put('/job-cards/:id', requireAuth, async (req, res) => {
-  try {
-    const job = await JobCard.findOne(buildIdQuery(req.params.id, 'jobCardNumber'));
-    if (!job) return res.status(404).json({ error: 'Job Card not found' });
-    Object.assign(job, req.body);
-    await job.save();
-    res.json(formatJobCard(job));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Workshop Execution: Allocate Part to Job Card & Auto-Deduct Part Stock!
-router.post('/job-cards/:id/parts', requireAuth, async (req, res) => {
-  try {
-    const job = await JobCard.findOne(buildIdQuery(req.params.id, 'jobCardNumber'));
-    if (!job) return res.status(404).json({ error: 'Job Card not found' });
-
-    const { partId, partName, quantity = 1, unitPrice = 0 } = req.body;
-    job.partsUsed = job.partsUsed || [];
-    job.partsUsed.push({ partId, name: partName, quantity, unitPrice, total: quantity * unitPrice });
-    job.totalPartsCost = (job.totalPartsCost || 0) + (quantity * unitPrice);
-    job.totalBill = (job.totalPartsCost || 0) + (job.labourCost || 0);
-    await job.save();
-
-    // Auto-deduct from stock
-    if (partId) {
-      const part = await Part.findOne(buildIdQuery(partId, 'partId'));
-      if (part) {
-        part.stock = Math.max(0, (part.stock || 0) - quantity);
-        part.currentStock = part.stock;
-        await part.save();
-      }
-    }
-
-    res.json(formatJobCard(job));
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-router.delete('/services/:id', requireAuth, async (req, res) => {
-  try {
-    await JobCard.findOneAndDelete(buildIdQuery(req.params.id, 'jobCardNumber'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-router.delete('/job-cards/:id', requireAuth, async (req, res) => {
-  try {
-    await JobCard.findOneAndDelete(buildIdQuery(req.params.id, 'jobCardNumber'));
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
 
 // ==========================================
 // 11. SERVICE BILLS (Single Definition)
@@ -1697,8 +1655,8 @@ router.get('/reports/payments-in', requireAuth, async (req, res) => {
   }
 });
 
-// Backups Endpoints
-router.get('/backup', requireAuth, (req, res) => {
+// Backups Endpoints (Protected with ADMIN authorization)
+router.get('/backup', requireAuth, authorize('ADMIN'), (req, res) => {
   res.json({
     backups: [
       { filename: 'backup_cloud_atlas_auto.json', size: '2.4 MB', date: new Date().toISOString() }
@@ -1707,7 +1665,7 @@ router.get('/backup', requireAuth, (req, res) => {
     lastBackup: new Date().toISOString()
   });
 });
-router.get('/backup/health', requireAuth, (req, res) => {
+router.get('/backup/health', requireAuth, authorize('ADMIN'), (req, res) => {
   res.json({
     status: 'Healthy',
     database: 'MongoDB Atlas Cloud',
@@ -1715,9 +1673,9 @@ router.get('/backup/health', requireAuth, (req, res) => {
     tableCounts: { vehicles: 51, customers: 43 }
   });
 });
-router.post('/backup', requireAuth, (req, res) => res.json({ success: true, filename: `backup_dealership_${Date.now()}.json` }));
-router.get('/backup/verify/:filename', requireAuth, (req, res) => res.json({ valid: true }));
-router.post('/backup/restore/:filename', requireAuth, (req, res) => res.json({ success: true }));
+router.post('/backup', requireAuth, authorize('ADMIN'), (req, res) => res.json({ success: true, filename: `backup_dealership_${Date.now()}.json` }));
+router.get('/backup/verify/:filename', requireAuth, authorize('ADMIN'), (req, res) => res.json({ valid: true }));
+router.post('/backup/restore/:filename', requireAuth, authorize('ADMIN'), (req, res) => res.json({ success: true }));
 
 // Documents & Other Stats
 router.get('/documents-stats', requireAuth, (req, res) => {

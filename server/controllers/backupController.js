@@ -24,23 +24,20 @@ const VehicleDocument = require('../models/VehicleDocument');
 const ServiceBill = require('../models/ServiceBill');
 
 const { logActivity } = require('../services/activityLogger');
+const {
+  BACKUP_DIR,
+  SAFEGUARD_DIR,
+  JOURNAL_DIR,
+  formatBytes,
+  initiateRestoreJournal,
+  markCollectionRestored,
+  markRestoreCompleted,
+  markRestoreFailed,
+  listJournals,
+  getStorageAuditStats
+} = require('../services/restoreRecoveryService');
 
-const BACKUP_DIR = path.join(__dirname, '..', 'data', 'backups');
-
-// Ensure backups directory exists
-if (!fs.existsSync(BACKUP_DIR)) {
-  fs.mkdirSync(BACKUP_DIR, { recursive: true });
-}
-
-const formatBytes = (bytes) => {
-  if (!bytes || bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
-};
-
-// Model registry for full-database snapshot
+// Model registry for full-database snapshot and restore operations
 const MODEL_REGISTRY = {
   vehicles: Vehicle,
   purchases: VehiclePurchase,
@@ -110,7 +107,7 @@ const gatherBackupSnapshot = async () => {
 
 /**
  * POST /api/backup/create
- * Creates a backup file on disk and returns metadata + download link
+ * Creates a backup file on private disk and returns metadata + download link
  */
 exports.createBackup = async (req, res) => {
   try {
@@ -168,16 +165,34 @@ exports.createBackup = async (req, res) => {
 
 /**
  * GET /api/backup/download/:filename
- * Downloads a stored backup file from disk
+ * Securely streams a stored backup file from private storage
+ * Strictly validates against path traversal and unauthorized paths
  */
 exports.downloadBackup = (req, res) => {
   try {
-    const filename = path.basename(req.params.filename || '');
-    if (!filename || !filename.endsWith('.json')) {
+    const rawFilename = req.params.filename || '';
+    const filename = path.basename(rawFilename);
+
+    // Strict path traversal and naming validation
+    if (
+      !filename ||
+      !filename.endsWith('.json') ||
+      rawFilename.includes('..') ||
+      rawFilename.includes('/') ||
+      rawFilename.includes('\\') ||
+      !/^[\w\-\.]+$/.test(filename)
+    ) {
       return res.status(400).json({ error: 'Invalid backup filename requested.' });
     }
 
-    const filePath = path.join(BACKUP_DIR, filename);
+    const filePath = path.resolve(BACKUP_DIR, filename);
+    const resolvedBackupDir = path.resolve(BACKUP_DIR);
+
+    // Ensure the resolved file path resides strictly inside BACKUP_DIR
+    if (!filePath.startsWith(resolvedBackupDir)) {
+      return res.status(403).json({ error: 'Access Forbidden: Path traversal attempt detected.' });
+    }
+
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({ error: 'Requested backup file not found on server.' });
     }
@@ -212,12 +227,12 @@ exports.exportInstantBackup = async (req, res) => {
 
 /**
  * GET /api/backup or GET /api/backup/list
- * Lists all available backup files and current database health
+ * Lists available backup files, storage audit stats, and current database health
  */
 exports.listBackups = (req, res) => {
   try {
     const files = fs.readdirSync(BACKUP_DIR)
-      .filter(f => f.endsWith('.json'))
+      .filter(f => f.endsWith('.json') && !f.startsWith('MDA_PRE_RESTORE_SAFEGUARD'))
       .map(filename => {
         const filePath = path.join(BACKUP_DIR, filename);
         const stats = fs.statSync(filePath);
@@ -232,12 +247,14 @@ exports.listBackups = (req, res) => {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     const isConnected = mongoose.connection.readyState === 1;
+    const storageAudit = getStorageAuditStats();
 
     res.json({
       success: true,
       totalBackups: files.length,
       lastBackup: files[0]?.createdAt || null,
       backups: files,
+      storageAudit,
       health: {
         status: isConnected ? 'Healthy' : 'Connecting',
         databaseEngine: 'MongoDB Atlas Cloud / Local Replica',
@@ -253,70 +270,321 @@ exports.listBackups = (req, res) => {
 /**
  * POST /api/backup/restore
  * Safely restores collections from an uploaded JSON snapshot
+ * Pre-validates all structures, types, required fields, and ObjectIds before modifying database.
+ * Employs restore journaling, pre-restore safeguard snapshots, and explicit failure reporting.
  */
 exports.restoreBackup = async (req, res) => {
+  let activeJournal = null;
+  let safeguardFilename = null;
+
   try {
     const backupData = req.body?.backupData || req.body;
-    if (!backupData || !backupData.collections) {
-      return res.status(400).json({ error: 'Invalid backup file format. "collections" block missing.' });
+
+    // 1. Root structure validation
+    if (!backupData || typeof backupData !== 'object' || Array.isArray(backupData)) {
+      return res.status(400).json({ error: 'Invalid backup format: root payload must be a JSON object.' });
+    }
+    if (!backupData.collections || typeof backupData.collections !== 'object' || Array.isArray(backupData.collections)) {
+      return res.status(400).json({ error: 'Invalid backup file format. "collections" block missing or invalid.' });
     }
 
     const { collections, metadata } = backupData;
-    const restoredSummary = {};
-    let totalRestored = 0;
+    const incomingKeys = Object.keys(collections);
 
-    for (const [key, Model] of Object.entries(MODEL_REGISTRY)) {
-      if (collections[key] && Array.isArray(collections[key]) && collections[key].length > 0) {
+    if (incomingKeys.length === 0) {
+      return res.status(400).json({ error: 'Invalid backup: "collections" block contains no data.' });
+    }
+
+    // 2. Validate collection names & types
+    for (const key of incomingKeys) {
+      if (!MODEL_REGISTRY[key]) {
+        return res.status(400).json({
+          error: `Unsupported collection '${key}' in backup archive. Known collections: ${Object.keys(MODEL_REGISTRY).join(', ')}`
+        });
+      }
+      if (!Array.isArray(collections[key])) {
+        return res.status(400).json({
+          error: `Collection '${key}' must be an array of records.`
+        });
+      }
+    }
+
+    // Filter collections that actually have documents to restore
+    const collectionsToRestore = incomingKeys.filter(k => collections[k].length > 0);
+
+    // 3. Deep In-Memory Document Validation (Zero database modification during this pass)
+    for (const key of collectionsToRestore) {
+      const records = collections[key];
+      const Model = MODEL_REGISTRY[key];
+      const seenIds = new Set();
+
+      for (let i = 0; i < records.length; i++) {
+        const doc = records[i];
+        if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+          return res.status(400).json({
+            error: `Collection '${key}' record at index ${i} must be a valid JSON object.`
+          });
+        }
+
+        // Validate identifiers & ObjectId formatting
+        if (doc._id !== undefined && doc._id !== null) {
+          const idStr = String(doc._id);
+          const isObjectIdSchema = Model.schema.paths['_id']?.instance === 'ObjectID' || Model.schema.paths['_id']?.instance === 'ObjectId';
+          if (isObjectIdSchema && typeof doc._id === 'string' && !/^[0-9a-fA-F]{24}$/.test(doc._id)) {
+            return res.status(400).json({
+              error: `Invalid ObjectId format '${doc._id}' in collection '${key}' at record ${i}.`
+            });
+          }
+          if (seenIds.has(idStr)) {
+            return res.status(400).json({
+              error: `Duplicate identifier '${doc._id}' detected in collection '${key}' at record ${i}.`
+            });
+          }
+          seenIds.add(idStr);
+        }
+
+        // Mongoose Schema In-Memory Validation
         try {
-          // Replace collection documents
-          await Model.deleteMany({});
-          await Model.insertMany(collections[key], { ordered: false });
-          restoredSummary[key] = collections[key].length;
-          totalRestored += collections[key].length;
-        } catch (colErr) {
-          console.warn(`Partial restore error on ${key}:`, colErr.message);
-          restoredSummary[key] = `Restored partially: ${colErr.message}`;
+          const testInstance = new Model(doc);
+          const valError = testInstance.validateSync();
+          if (valError) {
+            const msgs = Object.values(valError.errors).map(e => e.message).join('; ');
+            return res.status(400).json({
+              error: `Schema validation failed in collection '${key}' at record index ${i}: ${msgs}`
+            });
+          }
+        } catch (schemaErr) {
+          return res.status(400).json({
+            error: `Validation exception in collection '${key}' at record index ${i}: ${schemaErr.message}`
+          });
         }
       }
     }
 
+    // 4. Pre-Restore Safeguard Snapshot (Physical file & in-memory copy before touching DB)
+    const preRestoreSnapshot = {};
+    for (const key of collectionsToRestore) {
+      preRestoreSnapshot[key] = await MODEL_REGISTRY[key].find({}).lean();
+    }
+
+    safeguardFilename = `MDA_PRE_RESTORE_SAFEGUARD_${Date.now()}.json`;
+    const safeguardContent = JSON.stringify({
+      createdAt: new Date().toISOString(),
+      collections: preRestoreSnapshot
+    }, null, 2);
+
+    // Write to private SAFEGUARD_DIR
+    fs.writeFileSync(path.join(SAFEGUARD_DIR, safeguardFilename), safeguardContent, 'utf-8');
+
+    // 5. Initialize Restore Journal BEFORE modifying any live database collection
     const performedBy = req.user?.name || req.body?.performedBy || 'Maa Durga Auto Admin';
+    const userRole = req.user?.role || 'ADMIN';
+
+    activeJournal = initiateRestoreJournal({
+      targetCollections: collectionsToRestore,
+      safeguardFilename,
+      performedBy,
+      userRole
+    });
+
+    // 6. Execute Atomic / Staged Restoration with Progress Journaling
+    const restoredSummary = {};
+    let totalRestored = 0;
+
+    let session = null;
+    let supportsTx = false;
+    const topologyType = mongoose.connection.client?.topology?.description?.type;
+    if (topologyType === 'ReplicaSetWithPrimary' || topologyType === 'Sharded') {
+      try {
+        session = await mongoose.startSession();
+        if (session) {
+          session.startTransaction();
+          supportsTx = true;
+        }
+      } catch {
+        session = null;
+        supportsTx = false;
+      }
+    }
+
+    if (supportsTx && session) {
+      try {
+        for (const key of collectionsToRestore) {
+          const Model = MODEL_REGISTRY[key];
+          const docs = collections[key];
+          await Model.deleteMany({}, { session });
+          if (docs.length > 0) {
+            await Model.insertMany(docs, { session, ordered: true });
+          }
+          markCollectionRestored(activeJournal, key);
+          restoredSummary[key] = docs.length;
+          totalRestored += docs.length;
+        }
+        await session.commitTransaction();
+      } catch (txErr) {
+        await session.abortTransaction();
+        throw new Error(`Transaction restore failed: ${txErr.message}`);
+      } finally {
+        session.endSession();
+      }
+    } else {
+      // Standalone MongoDB Engine: Execute staged replace with granular progress journaling
+      try {
+        for (const key of collectionsToRestore) {
+          const Model = MODEL_REGISTRY[key];
+          const docs = collections[key];
+          await Model.deleteMany({});
+          if (docs.length > 0) {
+            await Model.insertMany(docs, { ordered: true });
+          }
+          markCollectionRestored(activeJournal, key);
+          restoredSummary[key] = docs.length;
+          totalRestored += docs.length;
+        }
+      } catch (commitErr) {
+        console.error('CRITICAL: Restore write failed. Executing immediate rollback of all modified collections:', commitErr.message);
+
+        const rollbackErrors = [];
+        for (const [key, origDocs] of Object.entries(preRestoreSnapshot)) {
+          try {
+            await MODEL_REGISTRY[key].deleteMany({});
+            if (origDocs && origDocs.length > 0) {
+              await MODEL_REGISTRY[key].insertMany(origDocs, { ordered: false });
+            }
+          } catch (rbErr) {
+            rollbackErrors.push({ collection: key, error: rbErr.message });
+            console.error(`Rollback error on collection ${key}:`, rbErr.message);
+          }
+        }
+
+        if (rollbackErrors.length > 0) {
+          // VER-SEC-03: Explicit recovery-required reporting when rollback fails
+          markRestoreFailed(activeJournal, {
+            status: 'ROLLBACK_FAILED',
+            error: commitErr.message,
+            rollbackErrors
+          });
+
+          return res.status(500).json({
+            success: false,
+            status: 'RECOVERY_REQUIRED',
+            error: 'CRITICAL: Database restore failed during write phase, and automatic rollback encountered errors.',
+            restoreId: activeJournal.restoreId,
+            failedCollections: rollbackErrors.map(e => e.collection),
+            safeguardReference: safeguardFilename,
+            message: 'Database state is inconsistent. Automatic rollback was incomplete. The safeguard snapshot has been preserved on disk for recovery.'
+          });
+        } else {
+          // Rollback succeeded completely
+          markRestoreFailed(activeJournal, {
+            status: 'ROLLED_BACK',
+            error: commitErr.message
+          });
+
+          return res.status(500).json({
+            success: false,
+            status: 'ROLLED_BACK',
+            error: `Restore failed during database write phase: ${commitErr.message}. All original data was automatically rolled back from the pre-restore snapshot.`,
+            restoreId: activeJournal.restoreId,
+            safeguardReference: safeguardFilename
+          });
+        }
+      }
+    }
+
+    // 7. Mark restore operation as completely successful
+    markRestoreCompleted(activeJournal, totalRestored, restoredSummary);
+
     logActivity({
       action: 'UPDATE',
       module: 'BACKUP',
-      description: `Database safely restored from backup snapshot (${totalRestored} records restored across ${Object.keys(restoredSummary).length} collections).`,
-      entityId: metadata?.createdAt || 'RESTORE_ACTION',
+      description: `Database safely restored from verified backup snapshot (${totalRestored} records restored across ${Object.keys(restoredSummary).length} collections).`,
+      entityId: activeJournal.restoreId,
       entityType: 'DatabaseRestore',
       performedBy,
-      userRole: req.user?.role || 'ADMIN',
+      userRole,
       severity: 'WARNING',
-      metadata: { totalRestored, restoredSummary }
+      metadata: { restoreId: activeJournal.restoreId, totalRestored, restoredSummary }
     });
 
     res.json({
       success: true,
+      restoreId: activeJournal.restoreId,
       message: `Database successfully restored. ${totalRestored} records reloaded across ${Object.keys(restoredSummary).length} collections.`,
       restoredSummary,
       totalRestored
     });
   } catch (err) {
+    if (activeJournal && activeJournal.status === 'IN_PROGRESS') {
+      markRestoreFailed(activeJournal, {
+        status: 'FAILED',
+        error: err.message
+      });
+    }
     console.error('Error during database restore:', err);
     res.status(500).json({ error: 'Failed to restore database: ' + err.message });
   }
 };
 
 /**
+ * GET /api/backup/recovery-status
+ * Returns disaster recovery journals, incomplete restore detection, and storage audit
+ */
+exports.getRecoveryStatus = (req, res) => {
+  try {
+    const journals = listJournals();
+    const interrupted = journals.filter(j =>
+      j.status === 'IN_PROGRESS' ||
+      j.status === 'ROLLBACK_FAILED' ||
+      j.status === 'RECOVERY_REQUIRED'
+    );
+    const storageAudit = getStorageAuditStats();
+
+    res.json({
+      success: true,
+      activeInterruptedRestores: interrupted.length,
+      interruptedJournals: interrupted,
+      totalJournals: journals.length,
+      storageAudit,
+      recentJournals: journals.slice(0, 10)
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch recovery status: ' + err.message });
+  }
+};
+
+/**
  * DELETE /api/backup/:filename
- * Deletes an old backup file
+ * Deletes an old backup file from private backup storage
+ * Protected from deleting safeguard snapshots or traversing paths
  */
 exports.deleteBackup = (req, res) => {
   try {
-    const filename = path.basename(req.params.filename || '');
-    if (!filename || !filename.endsWith('.json')) {
+    const rawFilename = req.params.filename || '';
+    const filename = path.basename(rawFilename);
+
+    if (
+      !filename ||
+      !filename.endsWith('.json') ||
+      rawFilename.includes('..') ||
+      rawFilename.includes('/') ||
+      rawFilename.includes('\\') ||
+      !/^[\w\-\.]+$/.test(filename)
+    ) {
       return res.status(400).json({ error: 'Invalid backup file requested.' });
     }
 
-    const filePath = path.join(BACKUP_DIR, filename);
+    if (filename.startsWith('MDA_PRE_RESTORE_SAFEGUARD')) {
+      return res.status(403).json({ error: 'Safeguard snapshots are system-protected and cannot be deleted via this endpoint.' });
+    }
+
+    const filePath = path.resolve(BACKUP_DIR, filename);
+    const resolvedBackupDir = path.resolve(BACKUP_DIR);
+
+    if (!filePath.startsWith(resolvedBackupDir)) {
+      return res.status(403).json({ error: 'Access Forbidden: Path traversal attempt detected.' });
+    }
+
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({ error: 'Backup file does not exist.' });
     }
@@ -331,3 +599,5 @@ exports.deleteBackup = (req, res) => {
     res.status(500).json({ error: 'Failed to delete backup: ' + err.message });
   }
 };
+
+module.exports.MODEL_REGISTRY = MODEL_REGISTRY;

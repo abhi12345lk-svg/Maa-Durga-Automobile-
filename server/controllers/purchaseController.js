@@ -1,7 +1,82 @@
 const VehiclePurchase = require('../models/VehiclePurchase');
 const Vehicle = require('../models/Vehicle');
 const Customer = require('../models/Customer');
+const OwnershipTransfer = require('../models/OwnershipTransfer');
+const VehicleRepair = require('../models/VehicleRepair');
+const Payment = require('../models/Payment');
 const { logActivity } = require('../services/activityLogger');
+
+// Helper to determine if traffic challan is paid by the dealership out of pocket
+const isDealershipPaidChallan = (challanPaidBy) => {
+  if (!challanPaidBy) return false;
+  const s = String(challanPaidBy).trim().toLowerCase();
+  return s === 'dealership (extra out of pocket)' ||
+         s === 'business' ||
+         s === 'dealership' ||
+         s === 'business paid' ||
+         s === 'dealership paid';
+};
+
+// Helper to synchronize vehicle purchase payment to the Centralized Cashbook
+const syncPurchasePayment = async (purchase, performedBy = 'Admin') => {
+  const paidAmt = (purchase.amountPaid !== undefined && purchase.amountPaid !== null)
+    ? Number(purchase.amountPaid)
+    : Number(purchase.amount_paid || 0);
+  const purchaseId = purchase.purchaseId;
+
+  let payment = await Payment.findOne({
+    referenceId: purchaseId,
+    category: 'VEHICLE_PURCHASE'
+  });
+
+  if (paidAmt > 0) {
+    if (payment) {
+      payment.amount = paidAmt;
+      payment.paymentMode = purchase.paymentMode || payment.paymentMode || 'Cash';
+      payment.partyName = purchase.sellerName;
+      payment.partyId = purchase.sellerId || payment.partyId || '';
+      payment.vehicleRegNo = purchase.registrationNumber;
+      payment.vehicleName = purchase.vehicleName || `${purchase.make} ${purchase.model}`;
+      payment.paymentDate = purchase.purchaseDate || payment.paymentDate;
+      payment.status = 'Cleared';
+      payment.notes = `Vehicle procurement payout for ${purchase.registrationNumber} from ${purchase.sellerName}`;
+      await payment.save();
+      return payment;
+    } else {
+      const count = await Payment.countDocuments();
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const paymentId = `MDA-OUT-${(count + 1).toString().padStart(4, '0')}-${rand}`;
+
+      payment = await Payment.create({
+        paymentId,
+        receiptNo: paymentId,
+        direction: 'OUT',
+        paymentType: 'Payment Out',
+        category: 'VEHICLE_PURCHASE',
+        amount: paidAmt,
+        paymentMode: purchase.paymentMode || 'Cash',
+        partyId: purchase.sellerId || '',
+        partyName: purchase.sellerName,
+        partyType: 'Seller',
+        vehicleId: purchase.vehicleId || '',
+        vehicleRegNo: purchase.registrationNumber,
+        vehicleName: purchase.vehicleName || `${purchase.make} ${purchase.model}`,
+        referenceId: purchaseId,
+        paymentDate: purchase.purchaseDate || new Date(),
+        status: 'Cleared',
+        notes: `Procurement purchase payout for vehicle ${purchase.registrationNumber} from seller ${purchase.sellerName}`,
+        recordedBy: performedBy
+      });
+      return payment;
+    }
+  } else {
+    // If paid amount is 0, remove any existing payment so cashbook reflects 0 outflow
+    if (payment) {
+      await Payment.findByIdAndDelete(payment._id);
+    }
+    return null;
+  }
+};
 
 // Helper to generate unique ID
 const generatePurchaseId = async () => {
@@ -52,6 +127,7 @@ exports.getPurchases = async (req, res) => {
       pages: Math.ceil(total / limit)
     });
   } catch (err) {
+    console.error('Update purchase error:', err);
     res.status(500).json({ error: err.message });
   }
 };
@@ -70,6 +146,7 @@ exports.getPurchaseById = async (req, res) => {
     if (!purchase) return res.status(404).json({ error: 'Purchase record not found' });
     res.json(purchase);
   } catch (err) {
+    console.error('Update purchase error:', err);
     res.status(500).json({ error: err.message });
   }
 };
@@ -120,7 +197,10 @@ exports.createPurchase = async (req, res) => {
     const estRep = Number(estimatedRepairCost || 0);
     const actRep = Number(actualRepairCost || 0);
     const repCost = actRep > 0 ? actRep : estRep;
-    const totalCost = pPrice + repCost;
+    const challanCost = (isDealershipPaidChallan(challanPaidBy) && Number(pendingChallanAmount) > 0)
+      ? Number(pendingChallanAmount)
+      : 0;
+    const totalCost = pPrice + repCost + challanCost;
 
     if (!sellerName || !regNo) {
       return res.status(400).json({ error: 'Seller Name and Registration Number are required' });
@@ -146,6 +226,7 @@ exports.createPurchase = async (req, res) => {
     }
 
     // 2. Check or create Vehicle in Showroom Inventory
+    const firstImage = (Array.isArray(vehicleImages) && vehicleImages.length > 0) ? vehicleImages[0] : (rcPhotoUrl || '');
     let vehicle = await Vehicle.findOne({ registrationNumber: regNo });
     let vehicleId = vehicle?.vehicleId;
 
@@ -154,7 +235,9 @@ exports.createPurchase = async (req, res) => {
       vehicle = await Vehicle.create({
         vehicleId,
         registrationNumber: regNo,
+        registration_no: regNo,
         make: finalMake,
+        brand: finalMake,
         model: finalModel,
         variant: variant || '',
         year: year ? Number(year) : new Date().getFullYear(),
@@ -163,25 +246,53 @@ exports.createPurchase = async (req, res) => {
         km: Number(odometer_km || 0),
         vin: vin || chassisNo || '',
         status: repCost > 0 ? 'Under Repair' : 'Available',
-        lifecycle_stage: repCost > 0 ? 'WORKSHOP_REPAIR' : 'READY_FOR_SALE',
+        lifecycle_stage: repCost > 0 ? 'UNDER_REPAIR' : 'READY_FOR_SALE',
         purchaseCost: pPrice,
         repairCost: repCost,
+        challanCost: challanCost,
         totalCost: totalCost,
         sellingPrice: Math.round(totalCost * 1.15), // Default 15% margin
+        price: Math.round(totalCost * 1.15),
         stock: 1,
         stock_quantity: 1,
-        notes: `Purchased from ${sellerName}. ${remarks || ''}`
+        sellerName: sellerName.trim(),
+        seller_name: sellerName.trim(),
+        sellerPhone: (sellerPhone || '').trim(),
+        image_url: firstImage,
+        image: firstImage,
+        images: Array.isArray(vehicleImages) ? vehicleImages : [],
+        rcPhotoUrl: rcPhotoUrl || '',
+        notes: `Purchased from ${sellerName.trim()}. ${remarks || ''}`
       });
     } else {
       // Update existing vehicle costing
       vehicle.purchaseCost = pPrice;
       vehicle.repairCost = repCost;
-      vehicle.totalCost = totalCost;
+      vehicle.challanCost = challanCost;
+      const otherCosts = (Number(vehicle.documentationCost) || 0) + (Number(vehicle.transportationCost) || 0) + (Number(vehicle.otherCost) || 0);
+      vehicle.totalCost = totalCost + otherCosts;
+      vehicle.total_cost = vehicle.totalCost;
+      if (!vehicle.sellingPrice || vehicle.sellingPrice === 0) {
+        vehicle.sellingPrice = Math.round(vehicle.totalCost * 1.15);
+        vehicle.price = vehicle.sellingPrice;
+      }
+      vehicle.expected_profit = (vehicle.sellingPrice || 0) - vehicle.totalCost;
+      vehicle.profit = vehicle.expected_profit;
+      vehicle.sellerName = sellerName.trim();
+      vehicle.seller_name = sellerName.trim();
+      if (firstImage) {
+        vehicle.image_url = firstImage;
+        vehicle.image = firstImage;
+        vehicle.images = Array.isArray(vehicleImages) ? vehicleImages : [];
+      }
       if (repCost > 0 && vehicle.status === 'Available') {
         vehicle.status = 'Under Repair';
       }
       await vehicle.save();
     }
+
+    const docRec = Array.isArray(documentsReceived) ? documentsReceived.join(', ') : (documentsReceived || 'None');
+    const docPend = Array.isArray(documentsPending) ? documentsPending.join(', ') : (documentsPending || 'None');
 
     const purchaseId = await generatePurchaseId();
     const purchase = await VehiclePurchase.create({
@@ -223,12 +334,15 @@ exports.createPurchase = async (req, res) => {
       challanReceiptUrl: challanReceiptUrl || '',
       rcPhotoUrl: rcPhotoUrl || '',
       vehicleImages: Array.isArray(vehicleImages) ? vehicleImages : [],
-      documentsReceived,
-      documentsPending,
+      documentsReceived: docRec,
+      documentsPending: docPend,
       documents,
       remarks: remarks || '',
       linkedVehicleId: vehicle._id
     });
+
+    // Synchronize payment and cashbook entry
+    await syncPurchasePayment(purchase, req.user?.name || 'Admin');
 
     if (Array.isArray(vehicleImages) && vehicleImages.length > 0 && vehicle) {
       vehicle.image = vehicleImages[0];
@@ -269,13 +383,22 @@ exports.updatePurchase = async (req, res) => {
     if (!purchase) {
       purchase = await VehiclePurchase.findOne({ purchaseId: id });
     }
+    if (!purchase) {
+      purchase = await VehiclePurchase.findOne({
+        $or: [{ registrationNumber: id }, { registration_no: id }]
+      });
+    }
     if (!purchase) return res.status(404).json({ error: 'Purchase record not found' });
+
+    const oldSellerName = purchase.sellerName;
+    const oldSellerPhone = purchase.sellerPhone;
+    const oldRegNo = purchase.registrationNumber || purchase.registration_no;
 
     const fields = [
       'sellerName', 'sellerPhone', 'sellerAddress', 'vehicleName', 'registrationNumber',
       'make', 'model', 'variant', 'year', 'fuel', 'odometer_km', 'vin', 'chassisNo',
       'engineNo', 'purchaseDate', 'purchasePrice', 'amountPaid', 'paymentMode',
-      'requiredRepairs', 'requiredSpareParts', 'estimatedRepairCost', 'actualRepairCost',
+      'requiredRepairs', 'requiredSpareParts', 'estimatedRepairCost',
       'documentsReceived', 'documentsPending', 'documents', 'remarks', 'status',
       'pendingChallanAmount', 'challanStatus', 'challanPaidBy', 'challanNumber', 'challanReceiptUrl',
       'rcPhotoUrl', 'vehicleImages'
@@ -285,26 +408,247 @@ exports.updatePurchase = async (req, res) => {
       if (req.body[f] !== undefined) purchase[f] = req.body[f];
     });
 
+    if (req.body.registration_no && !req.body.registrationNumber) {
+      purchase.registrationNumber = req.body.registration_no;
+    }
+    if (purchase.registrationNumber) {
+      purchase.registrationNumber = purchase.registrationNumber.trim().toUpperCase();
+      purchase.registration_no = purchase.registrationNumber;
+    }
+    if (purchase.sellerName) purchase.seller_name = purchase.sellerName.trim();
+    if (purchase.sellerPhone) purchase.seller_phone = purchase.sellerPhone.trim();
+    if (req.body.amountPaid !== undefined) {
+      purchase.amountPaid = Number(req.body.amountPaid);
+      purchase.amount_paid = Number(req.body.amountPaid);
+    }
+
+    if (req.body.documentsReceived !== undefined) {
+      purchase.documentsReceived = Array.isArray(req.body.documentsReceived)
+        ? req.body.documentsReceived.join(', ')
+        : req.body.documentsReceived;
+    }
+    if (req.body.documentsPending !== undefined) {
+      purchase.documentsPending = Array.isArray(req.body.documentsPending)
+        ? req.body.documentsPending.join(', ')
+        : req.body.documentsPending;
+    }
+
+    // Resolve vehicle early using vehicleId as primary key and normalized registrationNumber
+    let v = null;
+    if (purchase.vehicleId) {
+      v = await Vehicle.findOne({ vehicleId: purchase.vehicleId });
+    }
+    if (!v && (oldRegNo || purchase.registrationNumber)) {
+      const regToLookup = (purchase.registrationNumber || oldRegNo).trim().toUpperCase();
+      v = await Vehicle.findOne({
+        $or: [{ registrationNumber: regToLookup }, { registration_no: regToLookup }]
+      });
+    }
+
+    // Authoritative Workshop Job Card Reconciliation (Rules A, B, C, D)
+    const regNoUpper = (purchase.registrationNumber || v?.registrationNumber || oldRegNo || '').trim().toUpperCase();
+    const targetVehicleId = v?.vehicleId || purchase.vehicleId;
+
+    const workshopRepairs = await VehicleRepair.find({
+      $or: [
+        ...(regNoUpper ? [{ registrationNumber: regNoUpper }] : []),
+        ...(targetVehicleId ? [{ vehicleId: targetVehicleId }] : [])
+      ],
+      isWarrantyClaim: { $ne: true },
+      repairType: { $ne: 'Warranty Claim (After-Sale Complaint)' }
+    });
+
+    const hasJobCardHistory = Array.isArray(workshopRepairs) && workshopRepairs.length > 0;
+    let effectiveRepairCost = 0;
+
+    if (hasJobCardHistory) {
+      // Rule B & C: Job Cards exist
+      const activeRepairs = workshopRepairs.filter(r => 
+        r.repairStatus !== 'Cancelled' && r.status !== 'Cancelled'
+      );
+      if (activeRepairs.length > 0) {
+        // Rule B: Sum of eligible active non-warranty Workshop Job Cards
+        effectiveRepairCost = activeRepairs.reduce((sum, r) => sum + Number(r.totalRepairCost || 0), 0);
+      } else {
+        // Rule C: All Job Cards cancelled -> actual repair cost must be 0 (provisional estimate never restored)
+        effectiveRepairCost = 0;
+      }
+    } else {
+      // Rule A: No Job Card ever created -> retain provisional purchase estimate
+      effectiveRepairCost = Number(purchase.estimatedRepairCost || 0);
+    }
+
+    const pPrice = Number(purchase.purchasePrice || purchase.purchase_cost || 0);
+    const challanCost = (isDealershipPaidChallan(purchase.challanPaidBy) && Number(purchase.pendingChallanAmount) > 0)
+      ? Number(purchase.pendingChallanAmount)
+      : 0;
+
+    purchase.actualRepairCost = effectiveRepairCost;
+    purchase.totalCost = pPrice + effectiveRepairCost + challanCost;
+    const paid = (purchase.amountPaid !== undefined && purchase.amountPaid !== null)
+      ? Number(purchase.amountPaid)
+      : Number(purchase.amount_paid || 0);
+    purchase.dueAmount = Math.max(0, pPrice - paid);
+    purchase.due_amount = purchase.dueAmount;
+
     await purchase.save();
 
-    // Sync to vehicle if linked
-    if (purchase.registrationNumber) {
-      const v = await Vehicle.findOne({ registrationNumber: purchase.registrationNumber });
-      if (v) {
-        v.purchaseCost = purchase.purchasePrice;
-        v.repairCost = purchase.actualRepairCost || purchase.estimatedRepairCost;
-        v.totalCost = purchase.totalCost;
-        await v.save();
+    // 1. Full Sync to Vehicle in Showroom Fleet Stock
+    if (v) {
+      v.registrationNumber = purchase.registrationNumber;
+      v.registration_no = purchase.registrationNumber;
+      v.make = purchase.make || v.make;
+      v.brand = purchase.make || v.brand;
+      v.model = purchase.model || v.model;
+      v.variant = purchase.variant || '';
+      v.year = purchase.year ? Number(purchase.year) : v.year;
+      v.odometer_km = Number(purchase.odometer_km || 0);
+      v.mileage = v.odometer_km;
+      v.km = v.odometer_km;
+      v.chassisNo = purchase.chassisNo || purchase.vin || '';
+      v.chassisNumber = v.chassisNo;
+      v.vin = purchase.vin || purchase.chassisNo || '';
+      v.engineNo = purchase.engineNo || '';
+      v.engineNumber = v.engineNo;
+
+      v.sellerName = purchase.sellerName.trim();
+      v.seller_name = purchase.sellerName.trim();
+      v.sellerPhone = (purchase.sellerPhone || '').trim();
+      v.seller_phone = (purchase.sellerPhone || '').trim();
+      v.notes = `Purchased from ${purchase.sellerName.trim()}. ${purchase.remarks || ''}`;
+      v.rcPhotoUrl = purchase.rcPhotoUrl || '';
+      if (Array.isArray(purchase.vehicleImages) && purchase.vehicleImages.length > 0) {
+        v.image_url = purchase.vehicleImages[0];
+        v.image = purchase.vehicleImages[0];
+        v.images = purchase.vehicleImages;
+      }
+
+      // Rule E: Sold / Delivered Vehicle Protection
+      const isSoldOrDelivered = Boolean(
+        v.status === 'Sold' ||
+        v.status === 'Delivered' ||
+        v.lifecycle_stage === 'SOLD' ||
+        v.lifecycle_stage === 'DELIVERED'
+      );
+
+      if (!isSoldOrDelivered) {
+        // Recalculate vehicle landed costing & preserve other expenses
+        v.purchaseCost = pPrice;
+        v.purchase_price = pPrice;
+        v.repairCost = effectiveRepairCost;
+        v.challanCost = challanCost;
+
+        const otherVehicleCosts = (Number(v.documentationCost) || 0) +
+                                  (Number(v.transportationCost) || 0) +
+                                  (Number(v.labourCost) || 0) +
+                                  (Number(v.otherCost) || 0);
+        v.totalCost = pPrice + effectiveRepairCost + challanCost + otherVehicleCosts;
+        v.total_cost = v.totalCost;
+
+        // Rule G: Preserve manually entered selling price; recalculate margin accurately
+        const currentSellingPrice = Number(v.sellingPrice || v.price || v.selling_price || 0);
+        if (currentSellingPrice > 0) {
+          v.sellingPrice = currentSellingPrice;
+          v.price = currentSellingPrice;
+          v.selling_price = currentSellingPrice;
+          v.expected_profit = currentSellingPrice - v.totalCost;
+          v.profit = v.expected_profit;
+        } else {
+          v.expected_profit = -v.totalCost;
+          v.profit = -v.totalCost;
+        }
+      }
+
+      await v.save();
+    }
+
+    // 2. Full Sync to Seller Profile in Customer Database
+    const newPhone = (purchase.sellerPhone || '').trim();
+    const newName = (purchase.sellerName || '').trim();
+    const newAddress = (purchase.sellerAddress || '').trim();
+
+    if (newPhone || newName) {
+      let sellerCustomer = null;
+      if (oldSellerPhone) {
+        sellerCustomer = await Customer.findOne({ $or: [{ mobile: oldSellerPhone.trim() }, { phone: oldSellerPhone.trim() }] });
+      }
+      if (!sellerCustomer && oldSellerName) {
+        sellerCustomer = await Customer.findOne({ name: oldSellerName.trim() });
+      }
+      if (!sellerCustomer && newPhone) {
+        sellerCustomer = await Customer.findOne({ $or: [{ mobile: newPhone }, { phone: newPhone }] });
+      }
+
+      if (sellerCustomer) {
+        if (newName) sellerCustomer.name = newName;
+        if (newPhone) {
+          sellerCustomer.mobile = newPhone;
+          sellerCustomer.phone = newPhone;
+        }
+        if (newAddress) sellerCustomer.address = newAddress;
+        sellerCustomer.remarks = `Updated from vehicle inward purchase ${purchase.registrationNumber}`;
+        await sellerCustomer.save();
+      } else if (newPhone && newName) {
+        await Customer.create({
+          customerId: `MDA-SELLER-${Math.floor(1000 + Math.random() * 9000)}`,
+          name: newName,
+          mobile: newPhone,
+          phone: newPhone,
+          address: newAddress || 'Raipur',
+          partyType: 'SELLER',
+          remarks: `Registered from vehicle inward purchase ${purchase.registrationNumber}`
+        }).catch(() => {});
       }
     }
 
+    // 3. Full Sync to OwnershipTransfer and VehicleRepair if any exist
+    const regFilter = {
+      $or: [
+        ...(oldRegNo ? [{ registrationNumber: oldRegNo }] : []),
+        ...(purchase.registrationNumber ? [{ registrationNumber: purchase.registrationNumber }] : []),
+        ...(purchase.vehicleId ? [{ vehicleId: purchase.vehicleId }] : [])
+      ]
+    };
+
+    await OwnershipTransfer.updateMany(regFilter, {
+      $set: {
+        registrationNumber: purchase.registrationNumber,
+        currentOwner: purchase.sellerName,
+        previousOwner: purchase.sellerName,
+        sellerPhone: purchase.sellerPhone,
+        previousOwnerPhone: purchase.sellerPhone,
+        vehicleName: `${purchase.make} ${purchase.model}`
+      }
+    }).catch(() => {});
+
+    await VehicleRepair.updateMany(regFilter, {
+      $set: {
+        registrationNumber: purchase.registrationNumber,
+        vehicleName: `${purchase.make} ${purchase.model}`
+      }
+    }).catch(() => {});
+
+    // 4. Synchronize payment and cashbook entry
+    await syncPurchasePayment(purchase, req.user?.name || 'Admin');
+
+    logActivity({
+      action: 'UPDATE',
+      module: 'PURCHASES',
+      description: `Updated purchase record ${purchase.purchaseId} for ${purchase.registrationNumber} (Seller: ${purchase.sellerName}, Phone: ${purchase.sellerPhone}). All linked records synced.`,
+      entityId: purchase.registrationNumber,
+      entityType: 'VehiclePurchase',
+      severity: 'INFO',
+      req
+    });
+
     res.json(purchase);
   } catch (err) {
+    console.error('Update purchase error:', err);
     res.status(500).json({ error: err.message });
   }
 };
 
-// @desc Delete purchase record
+// @desc Cancel/Void purchase record and archive vehicle safely from active showroom inventory
 exports.deletePurchase = async (req, res) => {
   try {
     const { id } = req.params;
@@ -317,20 +661,81 @@ exports.deletePurchase = async (req, res) => {
     }
     if (!purchase) return res.status(404).json({ error: 'Purchase record not found' });
 
-    await VehiclePurchase.findByIdAndDelete(purchase._id);
+    // Guard against repeated cancellation
+    if (purchase.status === 'Cancelled') {
+      return res.status(400).json({
+        success: false,
+        error: `Purchase agreement ${purchase.purchaseId} is already cancelled.`
+      });
+    }
+
+    const regNo = purchase.registrationNumber || purchase.registration_no;
+    const vId = purchase.vehicleId;
+
+    // Check if vehicle is already sold
+    const v = await Vehicle.findOne({
+      $or: [
+        ...(vId ? [{ vehicleId: vId }] : []),
+        ...(regNo ? [{ registrationNumber: regNo }, { registration_no: regNo }] : [])
+      ]
+    });
+
+    if (v && (v.status === 'Sold' || v.lifecycle_stage === 'SOLD')) {
+      return res.status(400).json({
+        success: false,
+        error: 'Cannot cancel purchase: this vehicle has already been sold.'
+      });
+    }
+
+    // Safely remove vehicle from active inventory by archiving its status
+    if (v) {
+      v.status = 'Archived';
+      v.lifecycle_stage = 'PURCHASE_CANCELLED';
+      v.stock = 0;
+      v.stock_quantity = 0;
+      v.notes = `${v.notes || ''} [Purchase agreement ${purchase.purchaseId} cancelled on ${new Date().toISOString().slice(0, 10)}]`.trim();
+      await v.save();
+    }
+
+    // Mark purchase as Cancelled (Preserves full purchase agreement, amountPaid, dates & seller details)
+    purchase.status = 'Cancelled';
+    purchase.cancellationDate = new Date();
+    purchase.cancelledBy = req.user?.name || 'Admin';
+    purchase.remarks = `${purchase.remarks || ''} [Cancelled by ${req.user?.name || 'Admin'} on ${new Date().toISOString().slice(0, 10)}]`.trim();
+    await purchase.save();
+
+    // CRITICAL (VER-3B-01): NEVER delete financial payment records.
+    // The historical disbursement voucher (if amountPaid > 0) is permanently preserved in Payment collection and Cashbook history.
+    // Zero automated false refund entries are generated.
+    const existingPayment = await Payment.findOne({
+      referenceId: purchase.purchaseId,
+      category: 'VEHICLE_PURCHASE'
+    });
 
     logActivity({
-      action: 'DELETE',
+      action: 'UPDATE',
       module: 'PURCHASES',
-      description: `Deleted purchase record ${purchase.purchaseId} for ${purchase.registrationNumber} (Seller: ${purchase.sellerName}).`,
+      description: `Purchase agreement ${purchase.purchaseId} for ${purchase.registrationNumber} (Seller: ${purchase.sellerName}) marked as Cancelled. Vehicle archived from active stock. Financial history preserved.`,
       entityId: purchase.registrationNumber,
       entityType: 'VehiclePurchase',
       severity: 'WARNING',
+      metadata: {
+        purchaseId: purchase.purchaseId,
+        amountPaid: purchase.amountPaid,
+        paymentPreserved: existingPayment ? existingPayment.paymentId : null
+      },
       req
     });
 
-    res.json({ success: true, message: 'Purchase record deleted' });
+    res.json({
+      success: true,
+      message: `Purchase agreement ${purchase.purchaseId} cancelled successfully. Vehicle archived from active inventory. Financial history preserved.`,
+      purchase,
+      vehicleStatus: v ? v.status : null,
+      paymentVoucherPreserved: existingPayment ? existingPayment.paymentId : null
+    });
   } catch (err) {
+    console.error('Cancel purchase error:', err);
     res.status(500).json({ error: err.message });
   }
 };

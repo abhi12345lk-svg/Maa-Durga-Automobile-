@@ -43,7 +43,7 @@ const initialFormState = {
   remarks: ''
 };
 
-export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, currentUser }) {
+export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, currentUser, onRefreshData }) {
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -113,8 +113,11 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
   }, [purchases, search, statusFilter]);
 
   // Landed Cost Preview in Modal
+  const isDealershipChallan = ['Dealership (Extra Out of Pocket)', 'Business', 'Dealership'].includes(formData.challanPaidBy);
+  const challanCost = isDealershipChallan ? Number(formData.pendingChallanAmount || 0) : 0;
   const calculatedTotal = Number(formData.purchasePrice || 0) + 
-    Number(formData.actualRepairCost || formData.estimatedRepairCost || 0);
+    Number(formData.actualRepairCost || formData.estimatedRepairCost || 0) +
+    challanCost;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -125,14 +128,16 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
     setError('');
     setSubmitting(true);
     try {
-      if (selectedPurchase && selectedPurchase._id) {
-        await api.updatePurchase(selectedPurchase._id, formData);
+      const updateId = selectedPurchase?._id || selectedPurchase?.id || selectedPurchase?.purchaseId;
+      if (selectedPurchase && updateId) {
+        await api.updatePurchase(updateId, formData);
       } else {
         await api.createPurchase(formData);
       }
       setIsModalOpen(false);
       setSelectedPurchase(null);
       await fetchPurchases();
+      if (onRefreshData) onRefreshData();
     } catch (err) {
       setError(err.message || 'Failed to save purchase record');
     } finally {
@@ -234,12 +239,13 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this purchase record?')) {
+    if (window.confirm('Are you sure you want to cancel this purchase agreement? The vehicle will be archived from active showroom stock and purchase marked as Cancelled, preserving all payment history.')) {
       try {
         await api.deletePurchase(id);
         await fetchPurchases();
+        if (onRefreshData) onRefreshData();
       } catch (err) {
-        alert(err.message || 'Failed to delete');
+        alert(err.message || 'Failed to cancel purchase');
       }
     }
   };
@@ -350,6 +356,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
             <option value="Completed">Completed</option>
             <option value="In Progress">In Progress</option>
             <option value="Pending">Pending Payment</option>
+            <option value="Cancelled">Cancelled Agreements</option>
           </select>
         </div>
       </div>
@@ -503,14 +510,20 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                           >
                             <Edit size={13} />
                           </button>
-                          {canDeleteRecord(currentUser?.role) && (
-                            <button
-                              onClick={() => handleDelete(p._id || p.purchaseId)}
-                              title="Delete Record (Admin Only)"
-                              className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
-                            >
-                              <Trash2 size={13} />
-                            </button>
+                          {p.status === 'Cancelled' ? (
+                            <span className="text-[0.62rem] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700">
+                              Cancelled
+                            </span>
+                          ) : (
+                            canDeleteRecord(currentUser?.role) && (
+                              <button
+                                onClick={() => handleDelete(p._id || p.purchaseId)}
+                                title="Cancel Purchase Agreement (Admin Only)"
+                                className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )
                           )}
                         </div>
                       </td>
@@ -683,12 +696,16 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                     />
                   </div>
                   <div>
-                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Actual Incurred Repairs (₹)</label>
+                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">
+                      Actual Incurred Repairs (₹) <span className="text-[0.65rem] text-[#8e8c85] font-normal">(Workshop Synced)</span>
+                    </label>
                     <input
                       type="number"
+                      readOnly
+                      disabled
                       value={formData.actualRepairCost}
-                      onChange={(e) => setFormData({ ...formData, actualRepairCost: Number(e.target.value) })}
-                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
+                      title="Actual repair expenses are automatically calculated from Workshop Job Cards"
+                      className="w-full px-2.5 py-1.5 bg-[#f5f4ef] border border-[#e5e4de] rounded text-[#75736d] cursor-not-allowed focus:outline-none"
                     />
                   </div>
                 </div>
@@ -756,6 +773,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                       <option value="Pending">Pending / Holdback</option>
                       <option value="Seller">Seller (Deducted from Seller)</option>
                       <option value="Buyer">Buyer (Purchaser Liability)</option>
+                      <option value="Dealership (Extra Out of Pocket)">Dealership (Extra Out of Pocket)</option>
                       <option value="Business">Dealership (Business Paid)</option>
                     </select>
                   </div>
