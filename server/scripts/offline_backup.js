@@ -11,12 +11,13 @@ const LOCAL_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/maa_durg
 
 (async () => {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const customTarget = process.argv[2];
   const backupFolder = path.join(__dirname, '..', 'Backups');
   if (!fs.existsSync(backupFolder)) {
     fs.mkdirSync(backupFolder, { recursive: true });
   }
 
-  const backupFile = path.join(backupFolder, `MaaDurga_Backup_${timestamp}.json`);
+  const backupFile = customTarget || path.join(backupFolder, `MaaDurga_Backup_${timestamp}.json`);
   console.log('Connecting to local showroom database...');
   const conn = await mongoose.createConnection(LOCAL_URI).asPromise();
 

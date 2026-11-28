@@ -28,6 +28,26 @@ if (!targetFile || !fs.existsSync(targetFile)) {
   console.log(`Connecting to local showroom database...`);
   const conn = await mongoose.createConnection(LOCAL_URI).asPromise();
 
+  // 1. Create automatic safeguard backup before touching current data
+  const safeguardDir = path.join(__dirname, '..', 'data', 'safeguards');
+  if (!fs.existsSync(safeguardDir)) {
+    fs.mkdirSync(safeguardDir, { recursive: true });
+  }
+  const safeguardFile = path.join(safeguardDir, `MDA_RESTORE_SAFEGUARD_${Date.now()}.json`);
+  const currentCollections = await conn.db.listCollections().toArray();
+  const safeguardData = {
+    timestamp: new Date().toISOString(),
+    sourceDatabase: conn.name,
+    tables: {}
+  };
+  for (const c of currentCollections) {
+    if (!c.name.startsWith('system.')) {
+      safeguardData.tables[c.name] = await conn.db.collection(c.name).find({}).toArray();
+    }
+  }
+  fs.writeFileSync(safeguardFile, JSON.stringify(safeguardData, null, 2), 'utf-8');
+  console.log(`🛡️ Pre-restore safeguard snapshot created: ${path.basename(safeguardFile)}`);
+
   console.log(`\nRestoring collections...`);
   for (const [colName, docs] of Object.entries(backup.tables)) {
     await conn.db.collection(colName).deleteMany({});

@@ -14,6 +14,19 @@ if not exist "%BACKUP_PATH%" (
 )
 
 echo.
+echo ========================================================================
+echo WARNING: Restoring a backup will replace records in the local showroom database!
+echo An automatic safeguard snapshot will be preserved before restoring.
+echo ========================================================================
+echo.
+set /p CONFIRM="Type YES to confirm database restore: "
+if /i not "%CONFIRM%"=="YES" (
+    echo [CANCELLED] Database restore cancelled by user.
+    pause
+    exit /b 0
+)
+
+echo.
 echo Restoring data from %BACKUP_PATH%...
 node server/scripts/offline_restore.js "%BACKUP_PATH%"
 

@@ -73,8 +73,15 @@ function stopBackendServer() {
   if (serverProcess) {
     console.log('[Electron] Stopping local backend server...');
     try {
-      serverProcess.kill('SIGTERM');
-    } catch {}
+      if (process.platform === 'win32' && serverProcess.pid) {
+        const { execSync } = require('child_process');
+        execSync(`taskkill /pid ${serverProcess.pid} /T /F`);
+      } else {
+        serverProcess.kill('SIGTERM');
+      }
+    } catch (e) {
+      console.warn('[Electron] Could not cleanly terminate backend process:', e.message);
+    }
     serverProcess = null;
   }
 }
@@ -157,7 +164,11 @@ ipcMain.handle('app:get-system-status', () => ({
 }));
 
 ipcMain.handle('app:open-external', (event, url) => {
-  shell.openExternal(url);
+  if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
+    shell.openExternal(url);
+    return true;
+  }
+  return false;
 });
 
 ipcMain.on('window:minimize', () => mainWindow?.minimize());
@@ -171,37 +182,51 @@ ipcMain.on('window:maximize', () => {
 ipcMain.on('window:close', () => mainWindow?.close());
 
 // ----------------------------------------------------------------------------
-// App Lifecycle
+// Single Instance Lock & App Lifecycle
 // ----------------------------------------------------------------------------
-app.whenReady().then(async () => {
-  try {
-    startBackendServer();
-    console.log('[Electron] Waiting for backend server...');
-    await waitForBackend();
-    console.log('[Electron] Backend server is healthy. Launching desktop UI...');
-    createMainWindow();
-  } catch (err) {
-    console.error('[Electron] Startup failed:', err);
-    dialog.showErrorBox(
-      'Maa Durga ERP Startup Error',
-      `Unable to start local ERP server: ${err.message}\n\nPlease check that MongoDB is installed and running.`
-    );
-    app.quit();
-  }
-});
+const gotTheLock = app.requestSingleInstanceLock();
 
-app.on('before-quit', () => {
-  stopBackendServer();
-});
+if (!gotTheLock) {
+  console.log('[Electron] Another instance is already running. Focusing existing instance...');
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});
+  app.whenReady().then(async () => {
+    try {
+      startBackendServer();
+      console.log('[Electron] Waiting for backend server...');
+      await waitForBackend();
+      console.log('[Electron] Backend server is healthy. Launching desktop UI...');
+      createMainWindow();
+    } catch (err) {
+      console.error('[Electron] Startup failed:', err);
+      dialog.showErrorBox(
+        'Maa Durga ERP Startup Error',
+        `Unable to start local ERP server: ${err.message}\n\nPlease check that MongoDB is installed and running.`
+      );
+      app.quit();
+    }
+  });
 
-app.on('activate', () => {
-  if (BrowserWindow.getAllWindows().length === 0) {
-    createMainWindow();
-  }
-});
+  app.on('before-quit', () => {
+    stopBackendServer();
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createMainWindow();
+    }
+  });
+}

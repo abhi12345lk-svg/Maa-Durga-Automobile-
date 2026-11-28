@@ -108,6 +108,17 @@ try {
 app.use('/data/documents', express.static(documentsPath));
 app.use('/data/uploads', express.static(uploadsPath));
 
+// Root greeting & status
+const statusHandler = (req, res) => {
+  res.json({
+    name: 'Maa Durga Automobile Dealership API',
+    status: 'online',
+    version: '2.0.0',
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'connecting',
+    documentation: '/api/health'
+  });
+};
+
 // Mount central API router for all modules
 app.use('/api', apiRouter);
 
@@ -135,8 +146,9 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module && !process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.log(`🚗 Maa Durga Automobile Server running on port ${PORT} [MongoDB Atlas Connected]`);
+  const HOST = '127.0.0.1';
+  app.listen(PORT, HOST, () => {
+    console.log(`🚗 Maa Durga Automobile Server running on http://${HOST}:${PORT} [MongoDB Atlas Connected]`);
   });
 }
 

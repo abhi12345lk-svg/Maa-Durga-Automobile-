@@ -41,23 +41,26 @@ export default function Login({ onLogin }) {
           grid-template-columns: 1.22fr 1fr;
           width: 100%;
           height: 100%;
-          min-height: 100%;
+          min-height: 100vh;
           background: #f7f6f3;
           color: #171716;
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-          overflow: hidden;
+          overflow-y: auto;
         }
 
         /* Left Editorial Brand Surface — Solid Matte Graphite */
         .mda-auth-left {
           background: #141413;
           color: #f4f3ef;
-          padding: 48px 56px;
+          padding: 40px 48px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
           border-right: 1px solid #262523;
           position: relative;
+          min-height: 100vh;
+          overflow-y: auto;
+          box-sizing: border-box;
         }
 
         .mda-auth-left::before {
@@ -199,7 +202,24 @@ export default function Login({ onLogin }) {
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          padding: 48px 56px;
+          padding: 40px 48px;
+          min-height: 100vh;
+          overflow-y: auto;
+          box-sizing: border-box;
+        }
+
+        @media (max-height: 800px) {
+          .mda-auth-right {
+            padding: 24px 36px;
+            justify-content: flex-start;
+            gap: 20px;
+          }
+          .mda-form-sub {
+            margin: 0 0 16px 0;
+          }
+          .mda-right-footer {
+            padding-top: 12px;
+          }
         }
 
         .mda-right-top {
