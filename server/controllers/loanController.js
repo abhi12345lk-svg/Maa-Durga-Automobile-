@@ -221,7 +221,7 @@ exports.collectLoanEmi = async (req, res) => {
 exports.releaseLoanDocuments = async (req, res) => {
   try {
     const { id } = req.params;
-    const { releaseNotes } = req.body;
+    const { releaseNotes } = req.body || {};
 
     let loan = null;
     if (id.match(/^[0-9a-fA-F]{24}$/)) loan = await LoanRecord.findById(id);

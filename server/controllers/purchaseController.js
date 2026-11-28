@@ -538,6 +538,16 @@ exports.updatePurchase = async (req, res) => {
         v.repairCost = effectiveRepairCost;
         v.challanCost = challanCost;
 
+        if (req.body.transportationCost !== undefined || req.body.transportationCharges !== undefined) {
+          v.transportationCost = Number(req.body.transportationCost ?? req.body.transportationCharges ?? 0);
+        }
+        if (req.body.documentationCost !== undefined || req.body.documentationCharges !== undefined) {
+          v.documentationCost = Number(req.body.documentationCost ?? req.body.documentationCharges ?? 0);
+        }
+        if (req.body.otherCost !== undefined || req.body.otherCharges !== undefined) {
+          v.otherCost = Number(req.body.otherCost ?? req.body.otherCharges ?? 0);
+        }
+
         const otherVehicleCosts = (Number(v.documentationCost) || 0) +
                                   (Number(v.transportationCost) || 0) +
                                   (Number(v.labourCost) || 0) +

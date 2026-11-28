@@ -569,7 +569,9 @@ exports.acquireRepairLock = async (repairId, action, session = null, ttlMs = 150
       $or: [
         { isLocked: false },
         { isLocked: { $exists: false } },
-        { isLocked: true, lockExpiresAt: { $lte: now } }
+        { isLocked: true, lockExpiresAt: { $lte: now } },
+        { isLocked: true, lockExpiresAt: null },
+        { isLocked: true, lockExpiresAt: { $exists: false } }
       ]
     },
     {

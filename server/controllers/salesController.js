@@ -315,12 +315,17 @@ exports.createSale = async (req, res) => {
 
     const purchasePrice = Number(req.body.purchasePrice !== undefined ? req.body.purchasePrice : (purchase?.purchasePrice || purchase?.purchase_cost || vehicle?.purchaseCost || 0));
 
-    // Repairs
+    // Repairs: Strictly eligible active Pre-Delivery Refurbishment (exclude cancelled repairs and customer workshop repairs)
     const repairs = await VehicleRepair.find({
       $or: [
         { registrationNumber: regNo },
         { vehicleId: vehicle?.vehicleId || '' }
-      ]
+      ],
+      workflowType: { $ne: 'CUSTOMER_WORKSHOP' },
+      isWarrantyClaim: { $ne: true },
+      repairType: { $ne: 'Warranty Claim (After-Sale Complaint)' },
+      status: { $ne: 'Cancelled' },
+      repairStatus: { $ne: 'Cancelled' }
     });
 
     let repairCost = 0;
@@ -331,6 +336,7 @@ exports.createSale = async (req, res) => {
       labourCharges += Number(r.labourCharges || 0);
       repairCost += Number(r.totalRepairCost || 0);
     });
+    if (repairCost === 0 && Number(vehicle?.repairCost || 0) > 0) repairCost = Number(vehicle.repairCost);
     if (repairCost === 0 && req.body.repairCost) repairCost = Number(req.body.repairCost);
 
     // RTO
@@ -357,8 +363,18 @@ exports.createSale = async (req, res) => {
     });
     if (otherExpenses === 0 && req.body.otherExpenses) otherExpenses = Number(req.body.otherExpenses);
 
-    // Total Landed Investment
-    const totalInvestment = Number(req.body.totalInvestment || (purchasePrice + repairCost + rtoExpenses + otherExpenses));
+    // Ancillary vehicle costs (challan, transport, documentation, other)
+    const ancillaryCosts = (Number(vehicle?.challanCost) || 0) +
+                           (Number(vehicle?.transportationCost) || 0) +
+                           (Number(vehicle?.documentationCost) || 0) +
+                           (Number(vehicle?.otherCost) || 0);
+
+    // Authoritative Total Landed Investment
+    const vehicleAuthoritativeCost = Number(vehicle?.totalCost || vehicle?.landedCost || 0);
+    const totalInvestment = Number(
+      req.body.totalInvestment ||
+      (vehicleAuthoritativeCost > 0 ? vehicleAuthoritativeCost : (purchasePrice + repairCost + rtoExpenses + otherExpenses + ancillaryCosts))
+    );
 
     // Net Profit / Loss = Selling Price - Total Investment
     const netProfit = sPrice - totalInvestment;

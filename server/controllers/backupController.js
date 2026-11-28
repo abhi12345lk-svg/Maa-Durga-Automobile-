@@ -125,7 +125,7 @@ exports.createBackup = async (req, res) => {
     // Audit Log
     const performedBy = req.user?.name || req.body?.performedBy || 'Maa Durga Auto Admin';
     const userRole = req.user?.role || req.body?.userRole || 'ADMIN';
-    const ipAddress = req.ip || req.headers['x-forwarded-for'] || '127.0.0.1';
+    const ipAddress = req.ip || req.headers?.['x-forwarded-for'] || '127.0.0.1';
 
     logActivity({
       action: 'CREATE',
@@ -278,7 +278,16 @@ exports.restoreBackup = async (req, res) => {
   let safeguardFilename = null;
 
   try {
-    const backupData = req.body?.backupData || req.body;
+    let backupData = req.body?.backupData || req.body;
+
+    // Support restoring from stored backup file by filename (e.g. POST /api/backup/restore/:filename)
+    if ((!backupData || Object.keys(backupData).length === 0 || !backupData.collections) && req.params?.filename) {
+      const sanitizedFilename = path.basename(req.params.filename);
+      const filePath = path.join(BACKUP_DIR, sanitizedFilename);
+      if (fs.existsSync(filePath)) {
+        backupData = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      }
+    }
 
     // 1. Root structure validation
     if (!backupData || typeof backupData !== 'object' || Array.isArray(backupData)) {

@@ -845,7 +845,8 @@ exports.syncRepairFinancials = async (repairDoc, reqBody = {}, user = null, sess
   } else if (repairDoc.paymentStatus === 'Partial') {
     receivedAmount = Math.round(Number(
       reqBody.amountPaid !== undefined ? reqBody.amountPaid :
-        (reqBody.paidAmount !== undefined ? reqBody.paidAmount : (repairDoc.amountPaid || 0))
+        (reqBody.paidAmount !== undefined ? reqBody.paidAmount :
+          (reqBody.receivedAmount !== undefined ? reqBody.receivedAmount : (repairDoc.amountPaid || 0)))
     ));
   } else {
     // Unpaid, Billed to Fleet, Free Under Warranty
