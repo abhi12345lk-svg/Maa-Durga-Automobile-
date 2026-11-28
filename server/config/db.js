@@ -9,7 +9,13 @@ const connectDB = async () => {
     return mongoose.connection;
   }
   
-  const targetUri = process.env.MONGODB_URI || LOCAL_URI;
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  const targetUri = process.env.MONGODB_URI || (isServerless ? null : LOCAL_URI);
+
+  if (!targetUri) {
+    console.error('[Serverless Database Error] MONGODB_URI is not set in Vercel environment variables.');
+    return null;
+  }
 
   try {
     const conn = await mongoose.connect(targetUri, {
