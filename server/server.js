@@ -6,21 +6,24 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 require('dotenv').config(); // Fallback to root .env if present
 const connectDB = require('./config/db');
 
-// Initialize MongoDB Connection & Startup Services
-connectDB().then(async () => {
-  const { seedInitialActivityLogs } = require('./services/activityLogger');
-  seedInitialActivityLogs().catch(() => {});
+// Initialize MongoDB Connection & Startup Services (only for traditional standalone server, not serverless cold start)
+const isServerlessRuntime = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+if (!isServerlessRuntime) {
+  connectDB().then(async () => {
+    const { seedInitialActivityLogs } = require('./services/activityLogger');
+    seedInitialActivityLogs().catch(() => {});
 
-  const { runStartupRecoveryCheck } = require('./services/restoreRecoveryService');
-  const { MODEL_REGISTRY } = require('./controllers/backupController');
-  try {
-    await runStartupRecoveryCheck(MODEL_REGISTRY);
-  } catch (recErr) {
-    console.error('Startup recovery check error:', recErr.message);
-  }
-}).catch(err => {
-  console.warn('Initial MongoDB connection deferred:', err.message);
-});
+    const { runStartupRecoveryCheck } = require('./services/restoreRecoveryService');
+    const { MODEL_REGISTRY } = require('./controllers/backupController');
+    try {
+      await runStartupRecoveryCheck(MODEL_REGISTRY);
+    } catch (recErr) {
+      console.error('Startup recovery check error:', recErr.message);
+    }
+  }).catch(err => {
+    console.warn('Initial MongoDB connection deferred:', err.message);
+  });
+}
 
 const apiRouter = require('./routes/apiRouter');
 
