@@ -2,11 +2,39 @@
   "name": "maa-durga-automobile",
   "version": "1.0.0",
   "description": "Maa Durga Automobile - Automobile Showroom & Dealership Management System",
+  "main": "electron/main.js",
   "scripts": {
     "start": "node server/server.js",
     "server": "cd server && npm start",
     "client": "cd client && npm run dev",
-    "build": "cd client && npm install --include=dev && npm run build"
+    "build": "cd client && npm install --include=dev && npm run build",
+    "electron:dev": "cross-env NODE_ENV=development electron .",
+    "electron:start": "cross-env NODE_ENV=production electron .",
+    "electron:pack": "npm run build && electron-builder --dir",
+    "electron:dist": "npm run build && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.maadurga.dealershiperp",
+    "productName": "Maa Durga Automobile ERP",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      "server/**/*",
+      "client/dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Maa Durga Automobile ERP"
+    }
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -25,5 +53,11 @@
     "express"
   ],
   "author": "Maa Durga Automobile",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "cross-env": "^10.1.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "wait-on": "^9.5.1"
+  }
 }

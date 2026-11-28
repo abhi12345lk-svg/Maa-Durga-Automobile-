@@ -108,23 +108,25 @@ try {
 app.use('/data/documents', express.static(documentsPath));
 app.use('/data/uploads', express.static(uploadsPath));
 
-// Root greeting & status
-const statusHandler = (req, res) => {
-  res.json({
-    name: 'Maa Durga Automobile Dealership API',
-    status: 'online',
-    version: '2.0.0',
-    database: require('mongoose').connection.readyState === 1 ? 'connected' : 'connecting',
-    documentation: '/api/health'
-  });
-};
-
-app.get('/', statusHandler);
-app.get('/api', statusHandler);
-
 // Mount central API router for all modules
 app.use('/api', apiRouter);
-app.use('/', apiRouter);
+
+// Serve static client build if present (Desktop ERP / Standalone Offline mode)
+const clientDistPath = path.join(__dirname, '..', 'client', 'dist');
+if (fs.existsSync(clientDistPath) && !process.env.VERCEL) {
+  app.use(express.static(clientDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/data')) {
+      return next();
+    }
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+} else {
+  // Fallback root greeting & status if client build is absent
+  app.get('/', statusHandler);
+  app.get('/api', statusHandler);
+  app.use('/', apiRouter);
+}
 
 // Central JSON Error Handler
 app.use((err, req, res, next) => {
