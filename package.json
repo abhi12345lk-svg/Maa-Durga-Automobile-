@@ -6,7 +6,7 @@
     "start": "node server/server.js",
     "server": "cd server && npm start",
     "client": "cd client && npm run dev",
-    "build": "cd client && npm install && npm run build"
+    "build": "cd client && npm install --include=dev && npm run build"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
