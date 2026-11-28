@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const mongoose = require('mongoose');
 
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 require('dotenv').config(); // Fallback to root .env if present
@@ -38,23 +39,24 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(async (req, res, next) => {
   try {
     await connectDB();
-  } catch (err) {
-    console.error('Database connection middleware error:', err.message);
-  }
 
-  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
-  if (isServerless && mongoose.connection.readyState !== 1 && req.path !== '/health') {
-    if (!process.env.MONGODB_URI || process.env.MONGODB_URI.includes('127.0.0.1') || process.env.MONGODB_URI.includes('localhost')) {
+    const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+    if (isServerless && mongoose.connection.readyState !== 1 && req.path !== '/health') {
+      if (!process.env.MONGODB_URI || process.env.MONGODB_URI.includes('127.0.0.1') || process.env.MONGODB_URI.includes('localhost')) {
+        return res.status(503).json({
+          error: 'Database not connected: MONGODB_URI is missing in Vercel Environment Variables. Please add your MongoDB Atlas connection string in Vercel Project Settings > Environment Variables, then redeploy.'
+        });
+      }
       return res.status(503).json({
-        error: 'Database not connected: MONGODB_URI is missing in Vercel Environment Variables. Please add your MongoDB Atlas connection string in Vercel Project Settings > Environment Variables, then redeploy.'
+        error: 'Database connection failed: Unable to connect to MongoDB Atlas. Please ensure 0.0.0.0/0 (Allow access from anywhere) is added in your MongoDB Atlas Network Access.'
       });
     }
-    return res.status(503).json({
-      error: 'Database connection failed: Unable to connect to MongoDB Atlas. Please ensure 0.0.0.0/0 (Allow access from anywhere) is added in your MongoDB Atlas Network Access.'
-    });
-  }
 
-  next();
+    next();
+  } catch (err) {
+    console.error('Database connection middleware error:', err.message);
+    next(err);
+  }
 });
 
 // ============================================================================
