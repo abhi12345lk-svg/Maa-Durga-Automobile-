@@ -3,15 +3,20 @@ const path = require('path');
 const mongoose = require('mongoose');
 
 // Base storage directories (Completely outside public static paths)
-const STORAGE_BASE = path.join(__dirname, '..', 'storage');
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const STORAGE_BASE = isServerless ? path.join('/tmp', 'storage') : path.join(__dirname, '..', 'storage');
 const BACKUP_DIR = path.join(STORAGE_BASE, 'backups');
 const SAFEGUARD_DIR = path.join(STORAGE_BASE, 'safeguards');
 const JOURNAL_DIR = path.join(STORAGE_BASE, 'restore_journal');
 
-// Ensure all private storage directories exist
+// Ensure all private storage directories exist (safe for read-only serverless filesystems)
 [STORAGE_BASE, BACKUP_DIR, SAFEGUARD_DIR, JOURNAL_DIR].forEach(dir => {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  try {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+  } catch (err) {
+    // Gracefully bypass if running on read-only serverless container
   }
 });
 

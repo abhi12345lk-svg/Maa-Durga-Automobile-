@@ -18,6 +18,8 @@ connectDB().then(async () => {
   } catch (recErr) {
     console.error('Startup recovery check error:', recErr.message);
   }
+}).catch(err => {
+  console.warn('Initial MongoDB connection deferred:', err.message);
 });
 
 const apiRouter = require('./routes/apiRouter');
@@ -75,10 +77,15 @@ app.use((req, res, next) => {
 
 // Explicit Static File Routes (Only public uploads and vehicle documents, never private storage)
 const fs = require('fs');
-const documentsPath = path.join(__dirname, 'data', 'documents');
-const uploadsPath = path.join(__dirname, 'data', 'uploads');
-if (!fs.existsSync(documentsPath)) fs.mkdirSync(documentsPath, { recursive: true });
-if (!fs.existsSync(uploadsPath)) fs.mkdirSync(uploadsPath, { recursive: true });
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const documentsPath = isServerless ? path.join('/tmp', 'documents') : path.join(__dirname, 'data', 'documents');
+const uploadsPath = isServerless ? path.join('/tmp', 'uploads') : path.join(__dirname, 'data', 'uploads');
+try {
+  if (!fs.existsSync(documentsPath)) fs.mkdirSync(documentsPath, { recursive: true });
+} catch (e) {}
+try {
+  if (!fs.existsSync(uploadsPath)) fs.mkdirSync(uploadsPath, { recursive: true });
+} catch (e) {}
 
 app.use('/data/documents', express.static(documentsPath));
 app.use('/data/uploads', express.static(uploadsPath));
