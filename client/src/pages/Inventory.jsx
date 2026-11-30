@@ -14,6 +14,7 @@ import {
   CalendarClock,
   Car,
   CheckCircle,
+  CheckCircle2,
   Clock,
   Calculator,
   FolderOpen,
