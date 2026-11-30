@@ -1,6 +1,7 @@
 const Payment = require('../models/Payment');
 const Expense = require('../models/Expense');
 const Customer = require('../models/Customer');
+const VehicleSale = require('../models/VehicleSale');
 const financialService = require('../services/financialService');
 
 const generatePaymentId = async (prefix = 'MDA-REC') => {
@@ -48,9 +49,16 @@ exports.getPayments = async (req, res) => {
       const amt = Number(p.amount || 0);
       if (p.direction === 'IN') {
         totalIn += amt;
-        if (p.paymentMode === 'Cash') cashIn += amt;
-        else if (p.paymentMode === 'Bank' || p.paymentMode === 'Cheque') bankIn += amt;
-        else if (p.paymentMode === 'UPI') upiIn += amt;
+        const mode = (p.paymentMode || '').toLowerCase();
+        if (mode.includes('cash')) {
+          cashIn += amt;
+        } else if (mode.includes('bank') || mode.includes('cheque') || mode.includes('neft') || mode.includes('rtgs') || mode.includes('transfer')) {
+          bankIn += amt;
+        } else if (mode.includes('upi')) {
+          upiIn += amt;
+        } else {
+          bankIn += amt;
+        }
       } else {
         totalOut += amt;
       }
@@ -157,6 +165,50 @@ exports.createPayment = async (req, res) => {
         paymentMode,
         notes: `Receipt Voucher #${paymentId} (${paymentMode})`
       });
+    }
+
+    // Auto sync with VehicleSale if this payment is for a vehicle sale settlement
+    if (direction === 'IN' && (category === 'VEHICLE_SALE' || vehicleRegNo || referenceId)) {
+      try {
+        let sale = null;
+        if (referenceId) {
+          sale = await VehicleSale.findOne({
+            $or: [{ saleId: referenceId }, { invoiceNo: referenceId }]
+          });
+        }
+        if (!sale && notes) {
+          const invMatch = notes.match(/#?([A-Za-z0-9_-]*INV[A-Za-z0-9_-]*)/i) || notes.match(/#([0-9A-Za-z_-]+)/);
+          if (invMatch && invMatch[1]) {
+            sale = await VehicleSale.findOne({
+              $or: [{ invoiceNo: invMatch[1] }, { saleId: invMatch[1] }]
+            });
+          }
+        }
+        if (!sale && vehicleRegNo) {
+          const cleanReg = vehicleRegNo.trim().toUpperCase();
+          sale = await VehicleSale.findOne({
+            $or: [{ registrationNo: cleanReg }, { registrationNumber: cleanReg }],
+            balanceDue: { $gt: 0 }
+          }).sort({ createdAt: -1 });
+        }
+
+        if (sale) {
+          const newPaid = Number(sale.paidAmount || 0) + amt;
+          const total = Number(sale.totalAmount || sale.sellingPrice || 0);
+          const newBalance = Math.max(0, total - newPaid);
+          sale.paidAmount = newPaid;
+          sale.balanceDue = newBalance;
+          if (newBalance <= 0) {
+            sale.paymentStatus = 'Paid';
+            sale.invoiceStatus = 'Settled';
+          } else {
+            sale.paymentStatus = 'Partial';
+          }
+          await sale.save();
+        }
+      } catch (saleErr) {
+        console.error('Error auto-syncing sale with payment:', saleErr);
+      }
     }
 
     res.status(201).json({

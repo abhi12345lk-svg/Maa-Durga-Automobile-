@@ -10,7 +10,8 @@ export default function Payments({
   settings = {},
   sales = [],
   initialPaymentData,
-  onClearInitialPaymentData
+  onClearInitialPaymentData,
+  onRefreshData
 }) {
   const [activeTab, setActiveTab] = useState('CASHBOOK'); // 'CASHBOOK' | 'PAYMENT_IN' | 'PAYMENT_OUT' | 'PENDING'
   const [payments, setPayments] = useState([]);
@@ -174,6 +175,7 @@ export default function Payments({
         notes: 'Showroom vehicle payment receipt'
       });
       await fetchPayments();
+      if (onRefreshData) onRefreshData();
     } catch (err) {
       setErrorMsg(err.message || 'Failed to record payment in.');
     } finally {
@@ -208,6 +210,7 @@ export default function Payments({
         notes: 'Operational showroom payout'
       });
       await fetchPayments();
+      if (onRefreshData) onRefreshData();
     } catch (err) {
       setErrorMsg(err.message || 'Failed to record payout voucher.');
     } finally {
