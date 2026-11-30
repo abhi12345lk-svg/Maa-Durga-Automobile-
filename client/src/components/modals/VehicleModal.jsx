@@ -46,17 +46,17 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
         ...initialForm,
         ...vehicle,
         image_url: vehicle.image_url || vehicle.image || initialForm.image_url,
-        registration_no: vehicle.registration_no || vehicle.reg_no || vehicle.vin?.slice(0, 10) || '',
+        registration_no: vehicle.registration_no || vehicle.registrationNumber || vehicle.reg_no || vehicle.vin?.slice(0, 10) || '',
         odometer_km: vehicle.odometer_km || vehicle.mileage || 0,
-        owner_count: vehicle.owner_count || 1,
-        lifecycle_stage: vehicle.lifecycle_stage || (vehicle.status === 'Sold' ? 'SOLD' : 'READY_FOR_SALE'),
-        purchase_price: vehicle.purchase_price || vehicle.purchase_cost || Math.round(Number(vehicle.price || 0) * 0.8),
-        refurbishment_cost: vehicle.refurbishment_cost || vehicle.repair_cost || 0,
-        parts_cost: vehicle.parts_cost || 0,
-        labour_cost: vehicle.labour_cost || 0,
-        rto_cost: vehicle.rto_cost || 0,
-        other_cost: vehicle.other_cost || 0,
-        target_margin: vehicle.target_margin || 15
+        owner_count: vehicle.owner_count || vehicle.ownerCount || 1,
+        lifecycle_stage: vehicle.lifecycle_stage || (vehicle.status === 'Sold' ? 'SOLD' : (vehicle.status === 'Under Repair' ? 'UNDER_REPAIR' : 'READY_FOR_SALE')),
+        purchase_price: vehicle.purchase_price || vehicle.purchaseCost || vehicle.purchase_cost || Math.round(Number(vehicle.price || 0) * 0.8),
+        refurbishment_cost: vehicle.refurbishment_cost || vehicle.repairCost || vehicle.repair_cost || 0,
+        parts_cost: vehicle.parts_cost || vehicle.partsCost || 0,
+        labour_cost: vehicle.labour_cost || vehicle.labourCost || 0,
+        rto_cost: vehicle.rto_cost || vehicle.rtoCost || 0,
+        other_cost: vehicle.other_cost || vehicle.otherCost || 0,
+        target_margin: vehicle.target_margin || vehicle.targetMargin || 15
       });
     } else {
       setForm(initialForm);

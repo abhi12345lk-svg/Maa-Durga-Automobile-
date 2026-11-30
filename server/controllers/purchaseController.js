@@ -267,14 +267,20 @@ exports.createPurchase = async (req, res) => {
     } else {
       // Update existing vehicle costing
       vehicle.purchaseCost = pPrice;
+      vehicle.purchase_price = pPrice;
       vehicle.repairCost = repCost;
+      vehicle.refurbishment_cost = repCost;
       vehicle.challanCost = challanCost;
       const otherCosts = (Number(vehicle.documentationCost) || 0) + (Number(vehicle.transportationCost) || 0) + (Number(vehicle.otherCost) || 0);
       vehicle.totalCost = totalCost + otherCosts;
       vehicle.total_cost = vehicle.totalCost;
-      if (!vehicle.sellingPrice || vehicle.sellingPrice === 0) {
-        vehicle.sellingPrice = Math.round(vehicle.totalCost * 1.15);
+      
+      const currentPrice = Number(vehicle.sellingPrice || vehicle.price || vehicle.selling_price || 0);
+      const marginPct = (Number(vehicle.targetMargin) > 0 ? Number(vehicle.targetMargin) : 15) / 100;
+      if (!currentPrice || currentPrice <= 0 || currentPrice < vehicle.totalCost) {
+        vehicle.sellingPrice = Math.round(vehicle.totalCost * (1 + marginPct));
         vehicle.price = vehicle.sellingPrice;
+        vehicle.selling_price = vehicle.sellingPrice;
       }
       vehicle.expected_profit = (vehicle.sellingPrice || 0) - vehicle.totalCost;
       vehicle.profit = vehicle.expected_profit;
@@ -285,8 +291,9 @@ exports.createPurchase = async (req, res) => {
         vehicle.image = firstImage;
         vehicle.images = Array.isArray(vehicleImages) ? vehicleImages : [];
       }
-      if (repCost > 0 && vehicle.status === 'Available') {
+      if (repCost > 0 && vehicle.status !== 'Sold' && vehicle.status !== 'Delivered') {
         vehicle.status = 'Under Repair';
+        vehicle.lifecycle_stage = 'UNDER_REPAIR';
       }
       await vehicle.save();
     }
@@ -555,17 +562,30 @@ exports.updatePurchase = async (req, res) => {
         v.totalCost = pPrice + effectiveRepairCost + challanCost + otherVehicleCosts;
         v.total_cost = v.totalCost;
 
-        // Rule G: Preserve manually entered selling price; recalculate margin accurately
+        // Rule G: Preserve realistic selling price; auto-recalculate if missing or loss-making
         const currentSellingPrice = Number(v.sellingPrice || v.price || v.selling_price || 0);
-        if (currentSellingPrice > 0) {
+        const marginPct = (Number(v.targetMargin) > 0 ? Number(v.targetMargin) : 15) / 100;
+
+        if (currentSellingPrice > 0 && currentSellingPrice >= v.totalCost) {
           v.sellingPrice = currentSellingPrice;
           v.price = currentSellingPrice;
           v.selling_price = currentSellingPrice;
           v.expected_profit = currentSellingPrice - v.totalCost;
           v.profit = v.expected_profit;
         } else {
-          v.expected_profit = -v.totalCost;
-          v.profit = -v.totalCost;
+          // Stale, zero, or loss-making price below landed cost -> auto calculate with target margin
+          const autoSellingPrice = Math.round(v.totalCost * (1 + marginPct));
+          v.sellingPrice = autoSellingPrice;
+          v.price = autoSellingPrice;
+          v.selling_price = autoSellingPrice;
+          v.expected_profit = autoSellingPrice - v.totalCost;
+          v.profit = v.expected_profit;
+        }
+
+        // Auto-set status to UNDER_REPAIR if repairs exist and vehicle is in showroom
+        if (effectiveRepairCost > 0 || (purchase.requiredRepairs && purchase.requiredRepairs.trim())) {
+          v.status = 'Under Repair';
+          v.lifecycle_stage = 'UNDER_REPAIR';
         }
       }
 

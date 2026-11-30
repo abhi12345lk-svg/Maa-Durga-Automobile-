@@ -346,10 +346,10 @@ export default function Inventory({
         /* GRID CARD VIEW — Spacious, Clean & Balanced Automobile Cards */
         <div className="responsive-card-grid">
           {filteredVehicles.map(vehicle => {
-            const stage = vehicle.lifecycle_stage || (vehicle.status === 'Sold' ? 'SOLD' : 'READY_FOR_SALE');
+            const stage = vehicle.lifecycle_stage || (vehicle.status === 'Sold' ? 'SOLD' : (vehicle.status === 'Under Repair' ? 'UNDER_REPAIR' : 'READY_FOR_SALE'));
             const badge = getLifecycleBadge(stage);
-            const totalCost = Number(vehicle.total_cost || vehicle.purchase_price || 0);
-            const sellingPrice = Number(vehicle.price || vehicle.selling_price || 0);
+            const totalCost = Number(vehicle.totalCost ?? vehicle.total_cost ?? vehicle.purchaseCost ?? vehicle.purchase_price ?? 0);
+            const sellingPrice = Number(vehicle.sellingPrice ?? vehicle.price ?? vehicle.selling_price ?? 0);
             const profit = Number(vehicle.expected_profit !== undefined && vehicle.expected_profit !== null ? vehicle.expected_profit : (sellingPrice - totalCost));
             const isBike = /pulsar|splendor|shine|activa|platina|jupiter|apache|bullet|royal enfield|ktm|dio|access|motorcycle|bike/i.test(`${vehicle.brand || ''} ${vehicle.model || ''}`);
             const defaultImg = isBike
@@ -554,11 +554,11 @@ export default function Inventory({
               </thead>
               <tbody>
                 {filteredVehicles.map(vehicle => {
-                  const stage = vehicle.lifecycle_stage || (vehicle.status === 'Sold' ? 'SOLD' : 'READY_FOR_SALE');
+                  const stage = vehicle.lifecycle_stage || (vehicle.status === 'Sold' ? 'SOLD' : (vehicle.status === 'Under Repair' ? 'UNDER_REPAIR' : 'READY_FOR_SALE'));
                   const badge = getLifecycleBadge(stage);
-                  const totalCost = Number(vehicle.total_cost || vehicle.purchase_price || 0);
-                  const sellingPrice = Number(vehicle.price || vehicle.selling_price || 0);
-                  const profit = Number(vehicle.expected_profit || (sellingPrice - totalCost));
+                  const totalCost = Number(vehicle.totalCost ?? vehicle.total_cost ?? vehicle.purchaseCost ?? vehicle.purchase_price ?? 0);
+                  const sellingPrice = Number(vehicle.sellingPrice ?? vehicle.price ?? vehicle.selling_price ?? 0);
+                  const profit = Number(vehicle.expected_profit !== undefined && vehicle.expected_profit !== null ? vehicle.expected_profit : (sellingPrice - totalCost));
 
                   const isBike = /pulsar|splendor|shine|activa|platina|jupiter|apache|bullet|royal enfield|ktm|dio|access|motorcycle|bike/i.test(`${vehicle.brand || ''} ${vehicle.model || ''}`);
                   const defaultImg = isBike
@@ -691,14 +691,14 @@ export default function Inventory({
               </thead>
               <tbody>
                 {filteredVehicles.map(v => {
-                  const purchase = Number(v.purchase_price || 0);
-                  const repair = Number(v.refurbishment_cost || 0);
-                  const partsCost = Number(v.parts_cost || 0);
-                  const labourCost = Number(v.labour_cost || 0);
-                  const rtoOther = Number(v.rto_cost || 0) + Number(v.other_cost || 0);
-                  const totalLanded = Number(v.total_cost || (purchase + repair + partsCost + labourCost + rtoOther));
-                  const selling = Number(v.price || v.selling_price || 0);
-                  const profit = Number(v.expected_profit || (selling - totalLanded));
+                  const purchase = Number(v.purchaseCost ?? v.purchase_price ?? 0);
+                  const repair = Number(v.repairCost ?? v.refurbishment_cost ?? 0);
+                  const partsCost = Number(v.partsCost ?? v.parts_cost ?? 0);
+                  const labourCost = Number(v.labourCost ?? v.labour_cost ?? 0);
+                  const rtoOther = Number(v.rtoCost ?? v.rto_cost ?? 0) + Number(v.otherCost ?? v.other_cost ?? 0);
+                  const totalLanded = Number(v.totalCost ?? v.total_cost ?? (purchase + repair + partsCost + labourCost + rtoOther));
+                  const selling = Number(v.sellingPrice ?? v.price ?? v.selling_price ?? 0);
+                  const profit = Number(v.expected_profit !== undefined && v.expected_profit !== null ? v.expected_profit : (selling - totalLanded));
                   const marginPct = totalLanded > 0 ? Math.round((profit / totalLanded) * 100) : 0;
 
                   return (
