@@ -86,6 +86,9 @@ export default function FinanceManagement() {
 
   useEffect(() => {
     fetchAccounts();
+    const handleSync = () => fetchAccounts();
+    window.addEventListener('mda_data_sync', handleSync);
+    return () => window.removeEventListener('mda_data_sync', handleSync);
   }, []);
 
   const filteredAccounts = useMemo(() => {

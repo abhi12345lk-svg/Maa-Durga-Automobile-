@@ -106,6 +106,12 @@ export default function RTOManagement({ currentUser }) {
   useEffect(() => {
     fetchRecords();
     fetchPayouts();
+    const handleSync = () => {
+      fetchRecords();
+      fetchPayouts();
+    };
+    window.addEventListener('mda_data_sync', handleSync);
+    return () => window.removeEventListener('mda_data_sync', handleSync);
   }, []);
 
   const filteredRecords = useMemo(() => {

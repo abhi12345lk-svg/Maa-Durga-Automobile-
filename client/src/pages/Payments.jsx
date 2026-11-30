@@ -76,6 +76,9 @@ export default function Payments({
 
   useEffect(() => {
     fetchPayments();
+    const handleSync = () => fetchPayments();
+    window.addEventListener('mda_data_sync', handleSync);
+    return () => window.removeEventListener('mda_data_sync', handleSync);
   }, []);
 
   // Handle triggered payment from external triggers (e.g. Sales)

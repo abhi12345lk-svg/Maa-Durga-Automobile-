@@ -245,8 +245,8 @@ export default function App() {
   const loadAllData = useCallback(async () => {
     if (!currentUser) return;
     try {
-      // Only show full-screen spinner on first initialization
-      setLoading(prev => (!dashboardData && vehicles.length === 0 ? true : prev));
+      // Only show full-screen spinner on first cold initialization
+      setLoading(prev => (prev && !dashboardData ? true : false));
       const [
         dash, vehs, custs, sls, pays,
         srvs, stf, stgs, prts, notifs
@@ -280,12 +280,21 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [currentUser, dashboardData, vehicles.length]);
+  }, [currentUser]);
 
   // Always refresh live data on mount and whenever navigating between tabs
   useEffect(() => {
     loadAllData();
   }, [loadAllData, activeTab]);
+
+  // Instant reactive sync: refresh all module datasets whenever ANY CRUD occurs
+  useEffect(() => {
+    const handleDataSync = () => {
+      loadAllData();
+    };
+    window.addEventListener('mda_data_sync', handleDataSync);
+    return () => window.removeEventListener('mda_data_sync', handleDataSync);
+  }, [loadAllData]);
 
   const handleSelectVehicleForSale = (vehicle) => {
     setPreselectedVehicleForSale(vehicle);
@@ -609,6 +618,7 @@ export default function App() {
               {(activeTab === 'service' || activeTab === 'repairs') && (
                 <RepairManagement 
                   currentUser={currentUser}
+                  onRefreshData={loadAllData}
                 />
               )}
 
@@ -628,6 +638,7 @@ export default function App() {
               {(activeTab === 'transfers' || activeTab === 'ownership-transfers') && (
                 <OwnershipTransfer 
                   currentUser={currentUser}
+                  onRefreshData={loadAllData}
                 />
               )}
 
@@ -635,6 +646,7 @@ export default function App() {
               {(activeTab === 'rto' || activeTab === 'rto-management') && (
                 <RTOManagement 
                   currentUser={currentUser}
+                  onRefreshData={loadAllData}
                 />
               )}
 
@@ -656,6 +668,7 @@ export default function App() {
               {activeTab === 'customers' && (
                 <Customers 
                   currentUser={currentUser}
+                  onRefreshData={loadAllData}
                   onViewHistory={(c) => { setSelectedCustomerForHistory(c); setIsCustomerHistoryOpen(true); }}
                 />
               )}
@@ -664,6 +677,7 @@ export default function App() {
               {(activeTab === 'finance-accounts' || activeTab === 'finance-management') && (
                 <FinanceManagement 
                   currentUser={currentUser}
+                  onRefreshData={loadAllData}
                 />
               )}
 
@@ -671,6 +685,7 @@ export default function App() {
               {(activeTab === 'paper-finance' || activeTab === 'loans' || activeTab === 'loan-management' || activeTab === 'finance-apps') && (
                 <LoanManagement 
                   currentUser={currentUser}
+                  onRefreshData={loadAllData}
                 />
               )}
 
@@ -689,6 +704,7 @@ export default function App() {
                   sales={sales}
                   settings={settings}
                   initialPaymentData={initialPaymentData}
+                  onRefreshData={loadAllData}
                   onClearInitialPaymentData={() => setInitialPaymentData(null)}
                 />
               )}

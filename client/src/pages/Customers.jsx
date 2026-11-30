@@ -46,6 +46,9 @@ export default function Customers({ onViewHistory, currentUser }) {
 
   useEffect(() => {
     fetchParties();
+    const handleSync = () => fetchParties();
+    window.addEventListener('mda_data_sync', handleSync);
+    return () => window.removeEventListener('mda_data_sync', handleSync);
   }, []);
 
   const filteredParties = useMemo(() => {

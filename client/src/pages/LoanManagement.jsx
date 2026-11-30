@@ -86,6 +86,9 @@ export default function LoanManagement() {
 
   useEffect(() => {
     fetchLoans();
+    const handleSync = () => fetchLoans();
+    window.addEventListener('mda_data_sync', handleSync);
+    return () => window.removeEventListener('mda_data_sync', handleSync);
   }, []);
 
   const filteredLoans = useMemo(() => {

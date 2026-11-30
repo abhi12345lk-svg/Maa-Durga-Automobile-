@@ -54,6 +54,9 @@ export default function OwnershipTransfer({ currentUser }) {
 
   useEffect(() => {
     fetchTransfers();
+    const handleSync = () => fetchTransfers();
+    window.addEventListener('mda_data_sync', handleSync);
+    return () => window.removeEventListener('mda_data_sync', handleSync);
   }, []);
 
   const filteredTransfers = useMemo(() => {

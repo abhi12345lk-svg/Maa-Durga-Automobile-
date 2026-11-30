@@ -111,6 +111,9 @@ export default function RepairManagement({ currentUser }) {
 
   useEffect(() => {
     fetchRepairs();
+    const handleSync = () => fetchRepairs();
+    window.addEventListener('mda_data_sync', handleSync);
+    return () => window.removeEventListener('mda_data_sync', handleSync);
   }, []);
 
   const filteredRepairs = useMemo(() => {

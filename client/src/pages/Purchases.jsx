@@ -90,6 +90,9 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
 
   useEffect(() => {
     fetchPurchases();
+    const handleSync = () => fetchPurchases();
+    window.addEventListener('mda_data_sync', handleSync);
+    return () => window.removeEventListener('mda_data_sync', handleSync);
   }, []);
 
   const filteredPurchases = useMemo(() => {

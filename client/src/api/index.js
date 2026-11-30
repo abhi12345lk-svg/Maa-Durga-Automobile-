@@ -62,7 +62,14 @@ async function request(endpoint, options = {}, fallbackAction) {
     });
 
     if (res.ok) {
-      return await res.json();
+      const data = await res.json();
+      const method = (options.method || 'GET').toUpperCase();
+      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('mda_data_sync', { detail: { endpoint, method } }));
+        }
+      }
+      return data;
     }
 
     // 403 Forbidden: Role permission denied
