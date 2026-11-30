@@ -120,8 +120,29 @@ exports.getPurchases = async (req, res) => {
       .skip((page - 1) * limit)
       .limit(Number(limit));
 
+    const regNos = purchases.map(p => p.registrationNumber || p.registration_no).filter(Boolean);
+    const liveVehicles = await Vehicle.find({
+      $or: [
+        { registrationNumber: { $in: regNos } },
+        { registration_no: { $in: regNos } }
+      ]
+    });
+    const vehMap = new Map();
+    liveVehicles.forEach(v => {
+      const r = (v.registrationNumber || v.registration_no || '').toUpperCase().trim();
+      if (r) vehMap.set(r, v);
+    });
+
+    const enrichedPurchases = purchases.map(p => {
+      const obj = p.toObject();
+      const r = (p.registrationNumber || p.registration_no || '').toUpperCase().trim();
+      const liveV = vehMap.get(r);
+      obj.fleetStatus = liveV ? (liveV.lifecycle_stage || liveV.status) : (obj.vehicleStatus || 'IN_STOCK');
+      return obj;
+    });
+
     res.json({
-      data: purchases,
+      data: enrichedPurchases,
       total,
       page: Number(page),
       pages: Math.ceil(total / limit)

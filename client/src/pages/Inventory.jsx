@@ -405,12 +405,17 @@ export default function Inventory({
                       <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1 truncate">
                         {vehicle.model}
                       </h3>
-                      {partyName && !partyName.includes('Owner') && (
+                      {stage === 'SOLD' && (vehicle.buyerName || vehicle.buyer_name) ? (
+                        <div className="mt-1 flex items-center gap-1 text-xs text-blue-700 dark:text-blue-400 font-bold truncate">
+                          <CheckCircle2 size={12} className="shrink-0 text-emerald-600" />
+                          <span className="truncate">Sold to: <strong className="font-extrabold">{vehicle.buyerName || vehicle.buyer_name}</strong></span>
+                        </div>
+                      ) : partyName && !partyName.includes('Owner') ? (
                         <div className="mt-1 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400 font-semibold truncate" title={`Seller: ${partyName}`}>
                           <User size={12} className="shrink-0" />
                           <span className="truncate">Party: <strong className="font-bold">{partyName}</strong></span>
                         </div>
-                      )}
+                      ) : null}
                     </div>
                     <div className="text-right shrink-0">
                       <div className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400 num-tabular tracking-tight">
@@ -518,7 +523,7 @@ export default function Inventory({
                     </div>
 
                     <div>
-                      {stage !== 'SOLD' && (
+                      {stage !== 'SOLD' ? (
                         <button 
                           onClick={() => onSellVehicle(vehicle)} 
                           className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow transition-all"
@@ -526,6 +531,11 @@ export default function Inventory({
                           <DollarSign size={14} />
                           <span>Sell Vehicle</span>
                         </button>
+                      ) : (
+                        <span className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl flex items-center gap-1 border border-slate-200 dark:border-slate-700">
+                          <CheckCircle2 size={13} className="text-emerald-600" />
+                          <span>Deal Closed</span>
+                        </span>
                       )}
                     </div>
                   </div>

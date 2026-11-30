@@ -436,6 +436,22 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                         </div>
                         <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                           <span className="vehicle-plate-badge">{regNo}</span>
+                          {p.fleetStatus === 'SOLD' ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-black bg-slate-100 text-slate-700 border border-slate-300">
+                              <CheckCircle2 size={10} className="text-emerald-600" />
+                              <span>SOLD</span>
+                            </span>
+                          ) : p.fleetStatus === 'UNDER_REPAIR' ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              <Clock size={10} />
+                              <span>UNDER REPAIR</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 size={10} />
+                              <span>READY FOR SALE</span>
+                            </span>
+                          )}
                           {hasPhotos && (
                             <button
                               onClick={() => setPreviewPhoto(p.vehicleImages[0])}

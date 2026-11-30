@@ -7,6 +7,8 @@ const RtoRecord = require('../models/RtoRecord');
 const Expense = require('../models/Expense');
 const Customer = require('../models/Customer');
 const Payment = require('../models/Payment');
+const OwnershipTransfer = require('../models/OwnershipTransfer');
+const LoanRecord = require('../models/LoanRecord');
 const financialService = require('../services/financialService');
 const { logActivity } = require('../services/activityLogger');
 
@@ -446,11 +448,28 @@ exports.createSale = async (req, res) => {
       vehicle.stock_quantity = 0;
       vehicle.sellingPrice = sPrice;
       vehicle.profit = netProfit;
+      vehicle.buyerName = custName;
+      vehicle.buyer_name = custName;
+      vehicle.buyerPhone = customerPhone || '';
+      vehicle.buyer_phone = customerPhone || '';
+      vehicle.saleInvoiceNo = invoiceNo;
+      vehicle.soldDate = new Date(finalSaleDate);
       await vehicle.save();
     } else {
       await Vehicle.updateOne(
         { registrationNumber: regNo },
-        { status: 'Sold', stock: 0, stock_quantity: 0 }
+        { 
+          status: 'Sold', 
+          lifecycle_stage: 'SOLD',
+          stock: 0, 
+          stock_quantity: 0,
+          buyerName: custName,
+          buyer_name: custName,
+          buyerPhone: customerPhone || '',
+          buyer_phone: customerPhone || '',
+          saleInvoiceNo: invoiceNo,
+          soldDate: new Date(finalSaleDate)
+        }
       );
     }
 
@@ -508,6 +527,113 @@ exports.createSale = async (req, res) => {
       paymentMode,
       notes: `Vehicle Sale Invoice #${invoiceNo} (${newSale.vehicleName})`
     });
+
+    // 5. Auto-register or link Buyer in Customer directory
+    let buyerCustomer = null;
+    if (customerPhone) {
+      buyerCustomer = await Customer.findOne({ mobile: customerPhone.trim() });
+    }
+    if (!buyerCustomer && custName) {
+      buyerCustomer = await Customer.findOne({ name: custName.trim() });
+    }
+    if (!buyerCustomer && custName) {
+      const newCustId = customerId || `MDA-CUST-${Math.floor(1000 + Math.random() * 9000)}`;
+      buyerCustomer = await Customer.create({
+        customerId: newCustId,
+        name: custName.trim(),
+        mobile: (customerPhone || '9876543210').trim(),
+        address: req.body.address || req.body.customerAddress || 'Raipur',
+        partyType: 'CUSTOMER',
+        remarks: `Auto-registered from sales deal Invoice #${invoiceNo} (${regNo})`
+      }).catch(() => null);
+    } else if (buyerCustomer && buyerCustomer.partyType === 'SELLER') {
+      buyerCustomer.partyType = 'BOTH';
+      await buyerCustomer.save().catch(() => {});
+    }
+
+    // 6. Auto-initiate Ownership Transfer in RTO Workflow
+    try {
+      const sellerParty = vehicle?.sellerName || purchase?.sellerName || 'Amitabh Dubey';
+      const sellerMob = vehicle?.sellerPhone || purchase?.sellerPhone || '';
+      const transferId = `MDA-TRF-${Date.now().toString().slice(-4)}-${Math.floor(100 + Math.random() * 900)}`;
+      await OwnershipTransfer.create({
+        transferId,
+        vehicleId: vehicle?.vehicleId || '',
+        vehicleName: newSale.vehicleName,
+        registrationNumber: regNo,
+        currentOwner: sellerParty,
+        newOwner: custName,
+        buyerPhone: customerPhone || '',
+        sellerPhone: sellerMob,
+        rtoOffice: 'Raipur RTO (CG-04)',
+        transferStatus: 'Pending',
+        status: 'Pending',
+        rtoSubmissionDate: new Date(),
+        documentsSentToRTO: documentsHandover || 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC',
+        documentsPending: 'None',
+        sellerOtpStatus: 'Pending',
+        buyerOtpStatus: 'Pending',
+        remarks: `Auto-initiated from Sale Invoice #${invoiceNo}`,
+        linkedSaleId: newSale.saleId
+      });
+    } catch (trfErr) {
+      console.warn('Auto OwnershipTransfer creation warning:', trfErr.message);
+    }
+
+    // 7. Auto-initiate RTO Record in RTO Management
+    try {
+      const rtoRecordId = `MDA-RTO-${Date.now().toString().slice(-4)}-${Math.floor(100 + Math.random() * 900)}`;
+      await RtoRecord.create({
+        rtoRecordId,
+        vehicleId: vehicle?.vehicleId || '',
+        vehicleName: newSale.vehicleName,
+        registrationNumber: regNo,
+        serviceType: 'Ownership Transfer',
+        serviceStatus: 'Pending',
+        status: 'Pending',
+        applicationDate: new Date(),
+        documentSubmissionDetails: 'Auto-submitted from Showroom Vehicle Sales Desk',
+        agentName: 'Raipur RTO Associate',
+        remarks: `Generated from vehicle sale Invoice #${invoiceNo} to ${custName}`
+      });
+    } catch (rtoErr) {
+      console.warn('Auto RtoRecord creation warning:', rtoErr.message);
+    }
+
+    // 8. Auto-initiate Finance Case in Loan Management if balance is financed
+    if (balanceDue > 0) {
+      try {
+        const loanId = `MDA-LOAN-${Date.now().toString().slice(-4)}-${Math.floor(100 + Math.random() * 900)}`;
+        await LoanRecord.create({
+          loanId,
+          loanType: 'Refinance',
+          vehicleId: vehicle?.vehicleId || '',
+          registrationNumber: regNo,
+          vehicleName: newSale.vehicleName,
+          customerId: buyerCustomer?.customerId || customerId || '',
+          customer: custName,
+          customerName: custName,
+          customerPhone: customerPhone || '',
+          loanDate: new Date(finalSaleDate),
+          loanAmount: balanceDue,
+          totalPayable: balanceDue,
+          outstandingAmount: balanceDue,
+          totalEMI: 12,
+          emiDueDate: 10,
+          emiAmount: Math.round(balanceDue / 12),
+          accountClosedStatus: 'Active',
+          remarks: `Auto-created vehicle finance file for Invoice #${invoiceNo} (Balance Due: ₹${balanceDue.toLocaleString('en-IN')})`
+        });
+      } catch (loanErr) {
+        console.warn('Auto LoanRecord creation warning:', loanErr.message);
+      }
+    }
+
+    // 9. Update procurement purchase record with live vehicle status
+    if (purchase) {
+      purchase.vehicleStatus = 'Sold';
+      await purchase.save().catch(() => {});
+    }
 
     logActivity({
       action: 'PAYMENT',
