@@ -132,10 +132,15 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
     setSubmitting(true);
     try {
       const updateId = selectedPurchase?._id || selectedPurchase?.id || selectedPurchase?.purchaseId;
+      const finalVehicleName = `${formData.make || ''} ${formData.model || ''}`.trim();
+      const payload = {
+        ...formData,
+        vehicleName: finalVehicleName
+      };
       if (selectedPurchase && updateId) {
-        await api.updatePurchase(updateId, formData);
+        await api.updatePurchase(updateId, payload);
       } else {
-        await api.createPurchase(formData);
+        await api.createPurchase(payload);
       }
       setIsModalOpen(false);
       setSelectedPurchase(null);
@@ -426,7 +431,9 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                         <div className="text-xs text-[#8a8882]">{p.vehicleId || 'MDA-VEH'}</div>
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="font-bold text-[#141413]">{p.vehicleName || `${p.make || ''} ${p.model || ''}`}</div>
+                        <div className="font-bold text-[#141413]">
+                          {p.make && p.model ? `${p.make} ${p.model}` : (p.vehicleName || p.model || 'Vehicle')}
+                        </div>
                         <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                           <span className="vehicle-plate-badge">{regNo}</span>
                           {hasPhotos && (

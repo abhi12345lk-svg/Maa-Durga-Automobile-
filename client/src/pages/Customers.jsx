@@ -525,7 +525,9 @@ export default function Customers({ onViewHistory, currentUser }) {
                     {historyData.vehicleHistory.soldToDealership.map(pur => (
                       <div key={pur._id || pur.purchaseId} className="p-2.5 bg-white border border-[#e5e4de] rounded flex items-center justify-between">
                         <div>
-                          <div className="font-semibold text-[#141413]">{pur.vehicleName || pur.model}</div>
+                          <div className="font-semibold text-[#141413]">
+                            {pur.make && pur.model ? `${pur.make} ${pur.model}` : (pur.vehicleName || pur.model || 'Vehicle')}
+                          </div>
                           <div className="text-[0.68rem] font-mono text-[#c81e1e] font-bold">{pur.registrationNumber || pur.registration_no}</div>
                         </div>
                         <div className="text-right">
@@ -553,7 +555,9 @@ export default function Customers({ onViewHistory, currentUser }) {
                     {historyData.vehicleHistory.purchasedFromDealership.map(s => (
                       <div key={s._id || s.saleId} className="p-2.5 bg-white border border-[#e5e4de] rounded flex items-center justify-between">
                         <div>
-                          <div className="font-semibold text-[#141413]">{s.vehicleName || s.model}</div>
+                          <div className="font-semibold text-[#141413]">
+                            {s.make && s.model ? `${s.make} ${s.model}` : (s.vehicleName || s.model || 'Vehicle')}
+                          </div>
                           <div className="text-[0.68rem] font-mono text-[#c81e1e] font-bold">{s.registrationNumber || s.registration_no}</div>
                         </div>
                         <div className="text-right">

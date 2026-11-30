@@ -193,6 +193,7 @@ exports.createPurchase = async (req, res) => {
     const regNo = (registrationNumber || req.body.registration_no || '').trim().toUpperCase();
     const finalModel = (model || vehicleName || 'Automobile').trim();
     const finalMake = (make || finalModel.split(' ')[0] || 'Hero').trim();
+    const finalVehicleName = `${finalMake} ${finalModel}`.trim();
     const pPrice = Number(purchasePrice || req.body.purchase_cost || 0);
     const estRep = Number(estimatedRepairCost || 0);
     const actRep = Number(actualRepairCost || 0);
@@ -310,7 +311,7 @@ exports.createPurchase = async (req, res) => {
       sellerPhone: (sellerPhone || '').trim(),
       seller_phone: (sellerPhone || '').trim(),
       sellerAddress: (sellerAddress || '').trim(),
-      vehicleName: (vehicleName || `${finalMake} ${finalModel}`).trim(),
+      vehicleName: finalVehicleName,
       registrationNumber: regNo,
       registration_no: regNo,
       make: finalMake,
@@ -440,6 +441,11 @@ exports.updatePurchase = async (req, res) => {
         : req.body.documentsPending;
     }
 
+    // Always synchronize vehicleName with make & model so old names don't persist
+    if (purchase.make || purchase.model) {
+      purchase.vehicleName = `${purchase.make || ''} ${purchase.model || ''}`.trim();
+    }
+
     // Resolve vehicle early using vehicleId as primary key and normalized registrationNumber
     let v = null;
     if (purchase.vehicleId) {
@@ -507,6 +513,7 @@ exports.updatePurchase = async (req, res) => {
       v.make = purchase.make || v.make;
       v.brand = purchase.make || v.brand;
       v.model = purchase.model || v.model;
+      v.name = `${v.make} ${v.model}`.trim();
       v.variant = purchase.variant || '';
       v.year = purchase.year ? Number(purchase.year) : v.year;
       v.odometer_km = Number(purchase.odometer_km || 0);
