@@ -392,37 +392,10 @@ exports.createRepair = async (req, res) => {
         await VehicleRepair.findByIdAndDelete(repair._id);
         return res.status(400).json({ error: stockErr.message });
       }
-    } else if (v && resolvedWorkflow === 'PRE_DELIVERY_REFURBISHMENT') {
-      // Just update vehicle repair cost strictly for Pre-Delivery Refurbishment
-      v.repairCost = (Number(v.repairCost) || 0) + calculatedTotalRepairCost;
-      const otherCosts = (Number(v.documentationCost) || 0) +
-                         (Number(v.transportationCost) || 0) +
-                         (Number(v.labourCost) || 0) +
-                         (Number(v.challanCost) || 0) +
-                         (Number(v.otherCost) || 0);
-      v.totalCost = Number(v.purchaseCost || v.purchase_price || 0) + Number(v.repairCost || 0) + otherCosts;
-      v.total_cost = v.totalCost;
-      const currentSellingPrice = Number(v.sellingPrice || v.price || 0);
-      if (currentSellingPrice > 0) {
-        v.expected_profit = currentSellingPrice - v.totalCost;
-        v.profit = v.expected_profit;
-      }
-      // Check completion status for unsold dealership vehicles
-      if (repairStatus === 'Completed' || repairStatus === 'Delivered') {
-        const saleExists = await VehicleSale.findOne({
-          $or: [
-            { registrationNumber: v.registrationNumber },
-            { registrationNo: v.registrationNumber },
-            ...(v.vehicleId ? [{ vehicleId: v.vehicleId }] : [])
-          ],
-          status: { $ne: 'Cancelled' }
-        });
-        if (!saleExists && v.status === 'Under Repair' && v.lifecycle_stage !== 'SOLD' && v.lifecycle_stage !== 'DELIVERED') {
-          v.status = 'Available';
-          v.lifecycle_stage = 'READY_FOR_SALE';
-        }
-      }
-      await v.save();
+    }
+
+    if (v && resolvedWorkflow === 'PRE_DELIVERY_REFURBISHMENT') {
+      await financialService.reconcileVehicleRepairCost(v.registrationNumber, v.vehicleId);
     }
 
     // Crucial Business Logic: If it's a post-sale Warranty Claim, update VehicleSale warranty expenses & adjusted net profit!

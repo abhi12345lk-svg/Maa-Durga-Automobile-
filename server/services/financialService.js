@@ -301,6 +301,16 @@ exports.reconcileVehicleRepairCost = async (registrationNumber, vehicleId, sessi
     vehicle.profit = vehicle.expected_profit;
   }
 
+  // Automatic Lifecycle Stage Transition based on Active Pre-Delivery Workshop Jobs
+  const anyOpenRepairs = activeRepairs.some(r => r.repairStatus === 'In Progress' || r.repairStatus === 'Open');
+  if (!anyOpenRepairs && activeRepairs.length > 0 && !isSoldOrCustomerOwned) {
+    vehicle.status = 'Available';
+    vehicle.lifecycle_stage = 'READY_FOR_SALE';
+  } else if (anyOpenRepairs && !isSoldOrCustomerOwned) {
+    vehicle.status = 'Under Repair';
+    vehicle.lifecycle_stage = 'UNDER_REPAIR';
+  }
+
   await vehicle.save({ session });
   return vehicle;
 };
