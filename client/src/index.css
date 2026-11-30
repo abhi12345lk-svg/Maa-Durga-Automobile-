@@ -70,10 +70,10 @@ html {
   padding: 0;
 }
 
-/* Normal 100% viewport scale on desktop */
+/* Compact 1-size smaller scale across sidebar and all pages at 100% browser zoom */
 @media (min-width: 1024px) {
   html {
-    zoom: 1;
+    zoom: 0.90;
   }
 }
 

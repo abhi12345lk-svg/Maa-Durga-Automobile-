@@ -91,7 +91,12 @@ exports.getReportData = async (req, res) => {
           if (startDate) filter.repairDate.$gte = new Date(startDate);
           if (endDate) filter.repairDate.$lte = new Date(endDate);
         }
-        if (status && status !== 'ALL') filter.repairStatus = status;
+        if (status) {
+          if (status !== 'ALL') filter.repairStatus = status;
+        } else {
+          // Default repairs view excludes Cancelled Job Cards so cancelled jobs do not inflate repair costs
+          filter.repairStatus = { $ne: 'Cancelled' };
+        }
         if (vehicle) filter.registrationNumber = new RegExp(vehicle.trim(), 'i');
         records = await VehicleRepair.find(filter).sort({ repairDate: -1 });
         const totalSparesCost = records.reduce((s, r) => s + Number(r.partsCost || 0), 0);
@@ -362,7 +367,22 @@ exports.getReportData = async (req, res) => {
       case 'profit-loss':
       case 'pnl':
       default: {
-        const sales = await VehicleSale.find();
+        const filter = {};
+        if (startDate || endDate) {
+          filter.saleDate = {};
+          if (startDate) filter.saleDate.$gte = startDate;
+          if (endDate) filter.saleDate.$lte = endDate;
+        }
+        if (vehicle) {
+          filter.$or = [
+            { registrationNumber: new RegExp(vehicle.trim(), 'i') },
+            { registrationNo: new RegExp(vehicle.trim(), 'i') },
+            { vehicleName: new RegExp(vehicle.trim(), 'i') }
+          ];
+        }
+        if (customer) filter.customerName = new RegExp(customer.trim(), 'i');
+
+        const sales = await VehicleSale.find(filter).lean();
         const pnlRows = sales.map(s => {
           const sp = Number(s.sellingPrice || s.totalAmount || s.price || 0);
           const pPrice = Number(s.purchasePrice || 0);
@@ -370,7 +390,16 @@ exports.getReportData = async (req, res) => {
           const rto = Number(s.rtoExpenses || 0);
           const other = Number(s.otherExpenses || 0);
           const totalInv = Number(s.totalInvestment || s.totalCost || (pPrice + rep + rto + other));
-          const net = Number(s.netProfit !== undefined ? s.netProfit : (s.profit !== undefined ? s.profit : (sp - totalInv)));
+          const baseNet = Number(
+            s.netProfit !== undefined && s.netProfit !== null
+              ? s.netProfit
+              : (s.profit !== undefined && s.profit !== null ? s.profit : (sp - totalInv))
+          );
+          const net = Number(
+            s.adjustedNetProfit !== undefined && s.adjustedNetProfit !== null
+              ? s.adjustedNetProfit
+              : (baseNet - Number(s.warrantyClaimsCost || 0))
+          );
           const margin = sp > 0 ? ((net / sp) * 100).toFixed(1) : 0;
           return {
             saleId: s.saleId,

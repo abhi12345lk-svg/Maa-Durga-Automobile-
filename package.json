@@ -11,7 +11,7 @@
     "electron:dev": "cross-env NODE_ENV=development electron .",
     "electron:start": "cross-env NODE_ENV=production electron .",
     "electron:pack": "npm run build && electron-builder --dir",
-    "electron:dist": "npm run build && electron-builder --win nsis"
+    "electron:dist": "npm run build && electron-builder --win nsis portable"
   },
   "build": {
     "appId": "com.maadurga.dealershiperp",
@@ -22,18 +22,29 @@
     "files": [
       "electron/**/*",
       "server/**/*",
+      "!server/Backups/**/*",
+      "!server/data/safeguards/**/*",
+      "!server/scratch/**/*",
       "client/dist/**/*",
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Maa Durga Automobile ERP"
+      "shortcutName": "Maa Durga Automobile ERP",
+      "artifactName": "MaaDurgaERP_Setup.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "MaaDurgaERP_Portable.${ext}"
     }
   },
   "dependencies": {

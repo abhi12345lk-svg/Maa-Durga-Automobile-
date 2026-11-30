@@ -39,6 +39,10 @@ server/data/documents/*
 
 # Local project backups & database dumps
 backups/
+dist-electron/
 server/storage/
 server/scratch/
+server/data/safeguards/*
+!server/data/safeguards/.gitkeep
 *.zip
+*.exe

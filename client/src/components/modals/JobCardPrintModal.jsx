@@ -10,12 +10,12 @@ export default function JobCardPrintModal({ isOpen, onClose, ticket, settings = 
     window.print();
   };
 
-  const showroom = settings.showroom_name || settings.showroomName || 'Apex Horizon Motors';
-  const tagline = settings.tagline || 'Authorized Automobile Workshop & Dealership';
-  const address = settings.address || 'Plot 42, Bandra-Kurla Complex, Bandra East, Mumbai 400051';
-  const phone = settings.phone || '+91 98200 12345';
-  const email = settings.email || 'service@apexhorizonmotors.in';
-  const gstin = settings.gstin || '27AAACA9928P1Z8';
+  const showroom = settings.showroom_name || settings.showroomName || settings.dealershipName || settings.dealership_name || 'Maa Durga Auto';
+  const tagline = settings.tagline || 'Authorized Automobile Workshop & Dealership — Raipur (C.G.)';
+  const address = settings.address || 'Bilaspur Road, Fafadih, Raipur, Chhattisgarh - 492009';
+  const phone = settings.phone || settings.contactPhone || '';
+  const email = settings.email || settings.contactEmail || 'contact@maadurgaautoraipur.in';
+  const gstin = settings.gstin || settings.gstNumber || '';
   const currency = settings.currency_symbol || settings.currencySymbol || '₹';
   const logoUrl = settings.logo_url || settings.logoUrl;
 
@@ -98,8 +98,12 @@ export default function JobCardPrintModal({ isOpen, onClose, ticket, settings = 
               </div>
             </div>
             <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '2px 0' }}>{address}</p>
-            <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '2px 0' }}>Phone: {phone} • Email: {email}</p>
-            <p style={{ fontSize: '0.72rem', color: '#64748b', margin: '2px 0' }}>GSTIN: <strong>{gstin}</strong></p>
+            {(phone || email) && (
+              <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '2px 0' }}>
+                {phone ? `Phone: ${phone}` : ''}{phone && email ? ' • ' : ''}{email ? `Email: ${email}` : ''}
+              </p>
+            )}
+            {gstin ? <p style={{ fontSize: '0.72rem', color: '#64748b', margin: '2px 0' }}>GSTIN: <strong>{gstin}</strong></p> : null}
           </div>
 
           <div style={{ textAlign: 'right' }}>

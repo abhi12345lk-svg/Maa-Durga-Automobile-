@@ -1,12 +1,43 @@
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
-const { fork } = require('child_process');
+const { fork, execFileSync } = require('child_process');
 const http = require('http');
+const net = require('net');
 
 let mainWindow = null;
 let serverProcess = null;
 const BACKEND_PORT = process.env.PORT || 5000;
 const HEALTH_URL = `http://127.0.0.1:${BACKEND_PORT}/api/health`;
+
+/**
+ * Validate external URLs to restrict protocols strictly to http: and https:
+ * Rejects file:, javascript:, data:, and custom or malformed protocols.
+ */
+function isValidExternalUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Check if the target port is currently in use on localhost
+ */
+function isPortInUse(port, host = '127.0.0.1') {
+  return new Promise((resolve) => {
+    const tester = net.createServer()
+      .once('error', (err) => {
+        resolve(err.code === 'EADDRINUSE');
+      })
+      .once('listening', () => {
+        tester.once('close', () => resolve(false)).close();
+      })
+      .listen(port, host);
+  });
+}
 
 /**
  * Poll backend server health until it reports 200 OK
@@ -63,24 +94,30 @@ function startBackendServer() {
 
   serverProcess.on('exit', (code, signal) => {
     console.log(`[Electron] Backend server exited with code ${code}, signal ${signal}`);
+    serverProcess = null;
   });
 }
 
 /**
- * Stop backend server gracefully on quit
+ * Stop backend server gracefully and reliably on Windows & POSIX
+ * Uses argument-safe process tree termination without shell interpolation.
  */
 function stopBackendServer() {
   if (serverProcess) {
     console.log('[Electron] Stopping local backend server...');
+    const pid = serverProcess.pid;
     try {
-      if (process.platform === 'win32' && serverProcess.pid) {
-        const { execSync } = require('child_process');
-        execSync(`taskkill /pid ${serverProcess.pid} /T /F`);
-      } else {
+      if (process.platform === 'win32' && pid) {
+        execFileSync('taskkill', ['/pid', String(pid), '/T', '/F'], {
+          stdio: 'ignore',
+          windowsHide: true
+        });
+      } else if (serverProcess.kill) {
         serverProcess.kill('SIGTERM');
       }
     } catch (e) {
-      console.warn('[Electron] Could not cleanly terminate backend process:', e.message);
+      // Safe no-op if process has already terminated
+      console.warn('[Electron] Backend termination notice:', e.message);
     }
     serverProcess = null;
   }
@@ -128,7 +165,11 @@ function createMainWindow() {
 
   // Open external links in default web browser, not inside the ERP window
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (isValidExternalUrl(url)) {
+      shell.openExternal(url);
+    } else {
+      console.warn('[Electron] Blocked invalid external URL protocol:', url);
+    }
     return { action: 'deny' };
   });
 }
@@ -163,11 +204,12 @@ ipcMain.handle('app:get-system-status', () => ({
   arch: process.arch
 }));
 
-ipcMain.handle('app:open-external', (event, url) => {
-  if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
+ipcMain.handle('app:open-external', (_event, url) => {
+  if (isValidExternalUrl(url)) {
     shell.openExternal(url);
     return true;
   }
+  console.warn('[Electron] Blocked disallowed IPC external URL:', url);
   return false;
 });
 
@@ -199,24 +241,45 @@ if (!gotTheLock) {
 
   app.whenReady().then(async () => {
     try {
-      startBackendServer();
-      console.log('[Electron] Waiting for backend server...');
-      await waitForBackend();
+      const portOccupied = await isPortInUse(BACKEND_PORT);
+      if (portOccupied) {
+        let isOurBackend = false;
+        try {
+          await waitForBackend(1500);
+          isOurBackend = true;
+          console.log('[Electron] Connected to existing running backend server on port', BACKEND_PORT);
+        } catch {
+          isOurBackend = false;
+        }
+
+        if (!isOurBackend) {
+          throw new Error(
+            `Port ${BACKEND_PORT} is already in use by another application.\n\n` +
+            `Please close the conflicting application or background service before launching Maa Durga ERP.`
+          );
+        }
+      } else {
+        startBackendServer();
+        console.log('[Electron] Waiting for backend server...');
+        await waitForBackend();
+      }
+
       console.log('[Electron] Backend server is healthy. Launching desktop UI...');
       createMainWindow();
     } catch (err) {
       console.error('[Electron] Startup failed:', err);
       dialog.showErrorBox(
         'Maa Durga ERP Startup Error',
-        `Unable to start local ERP server: ${err.message}\n\nPlease check that MongoDB is installed and running.`
+        `Unable to start local ERP server:\n\n${err.message}\n\nPlease check that MongoDB is installed and running.`
       );
+      stopBackendServer();
       app.quit();
     }
   });
 
-  app.on('before-quit', () => {
-    stopBackendServer();
-  });
+  app.on('before-quit', stopBackendServer);
+  app.on('will-quit', stopBackendServer);
+  process.on('exit', stopBackendServer);
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {

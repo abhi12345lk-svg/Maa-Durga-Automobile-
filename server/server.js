@@ -147,8 +147,18 @@ app.use((err, req, res, next) => {
 
 if (require.main === module && !process.env.VERCEL) {
   const HOST = '127.0.0.1';
-  app.listen(PORT, HOST, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(`🚗 Maa Durga Automobile Server running on http://${HOST}:${PORT} [MongoDB Atlas Connected]`);
+  });
+
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`[Fatal] Port ${PORT} is already in use on ${HOST}. Exiting to prevent conflict.`);
+      process.exit(2);
+    } else {
+      console.error('[Fatal] Server listen error:', err);
+      process.exit(1);
+    }
   });
 }
 
