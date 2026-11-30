@@ -350,7 +350,7 @@ export default function Inventory({
             const badge = getLifecycleBadge(stage);
             const totalCost = Number(vehicle.totalCost ?? vehicle.total_cost ?? vehicle.purchaseCost ?? vehicle.purchase_price ?? 0);
             const sellingPrice = Number(vehicle.sellingPrice ?? vehicle.price ?? vehicle.selling_price ?? 0);
-            const profit = Number(vehicle.expected_profit !== undefined && vehicle.expected_profit !== null ? vehicle.expected_profit : (sellingPrice - totalCost));
+            const profit = (sellingPrice > 0 && totalCost > 0) ? (sellingPrice - totalCost) : Number(vehicle.expected_profit ?? (sellingPrice - totalCost));
             const isBike = /pulsar|splendor|shine|activa|platina|jupiter|apache|bullet|royal enfield|ktm|dio|access|motorcycle|bike/i.test(`${vehicle.brand || ''} ${vehicle.model || ''}`);
             const defaultImg = isBike
               ? 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80'
@@ -558,7 +558,7 @@ export default function Inventory({
                   const badge = getLifecycleBadge(stage);
                   const totalCost = Number(vehicle.totalCost ?? vehicle.total_cost ?? vehicle.purchaseCost ?? vehicle.purchase_price ?? 0);
                   const sellingPrice = Number(vehicle.sellingPrice ?? vehicle.price ?? vehicle.selling_price ?? 0);
-                  const profit = Number(vehicle.expected_profit !== undefined && vehicle.expected_profit !== null ? vehicle.expected_profit : (sellingPrice - totalCost));
+                  const profit = (sellingPrice > 0 && totalCost > 0) ? (sellingPrice - totalCost) : Number(vehicle.expected_profit ?? (sellingPrice - totalCost));
 
                   const isBike = /pulsar|splendor|shine|activa|platina|jupiter|apache|bullet|royal enfield|ktm|dio|access|motorcycle|bike/i.test(`${vehicle.brand || ''} ${vehicle.model || ''}`);
                   const defaultImg = isBike
