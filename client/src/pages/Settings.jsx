@@ -97,6 +97,30 @@ export default function Settings({ settings = {}, onSaveSettings, currentUser })
     loadBackups();
   }, []);
 
+  const handleDownloadBackup = async (filename) => {
+    try {
+      const token = localStorage.getItem('apex_token') || sessionStorage.getItem('drivesync_token');
+      const downloadUrl = api.getBackupDownloadUrl(filename);
+      const response = await fetch(downloadUrl, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (!response.ok) {
+        throw new Error(`Download failed (${response.status})`);
+      }
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      setBackupMsg({ type: 'error', text: err.message || 'Failed to download backup file.' });
+    }
+  };
+
   const handleCreateManualBackup = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     try {
@@ -111,14 +135,7 @@ export default function Settings({ settings = {}, onSaveSettings, currentUser })
           type: 'success',
           text: `In-App Backup created successfully! ${res.totalRecords} records across ${res.totalCollections} collections saved to "${res.filename}" (${res.size}).`
         });
-        // Auto trigger download for user
-        const downloadUrl = api.getBackupDownloadUrl(res.filename);
-        const a = document.createElement('a');
-        a.href = downloadUrl;
-        a.download = res.filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        await handleDownloadBackup(res.filename);
         await loadBackups();
       } else {
         setBackupMsg({ type: 'error', text: res?.error || 'Failed to generate database backup.' });
@@ -1041,15 +1058,15 @@ export default function Settings({ settings = {}, onSaveSettings, currentUser })
                         </td>
                         <td className="py-3 px-3.5 text-right">
                           <div className="flex items-center justify-end gap-2">
-                            <a
-                              href={api.getBackupDownloadUrl(b.filename)}
-                              download={b.filename}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 font-bold text-[0.72rem] transition-colors"
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadBackup(b.filename)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 font-bold text-[0.72rem] transition-colors cursor-pointer"
                               title="Download backup"
                             >
                               <Download size={12} />
                               <span>Download</span>
-                            </a>
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteBackup(b.filename)}
