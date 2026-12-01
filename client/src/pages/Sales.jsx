@@ -782,7 +782,13 @@ export default function Sales({
                               <tr key={idx} className="hover:bg-slate-50">
                                 <td className="py-2 px-3 font-semibold text-slate-900">{j.repairId}</td>
                                 <td className="py-2 px-3 text-slate-700">{j.description || 'General Service'}</td>
-                                <td className="py-2 px-3 text-slate-800 font-medium">{j.partsUsed || 'None'}</td>
+                                <td className="py-2 px-3 text-slate-800 font-medium">
+                                  {Array.isArray(j.partsUsed)
+                                    ? j.partsUsed.map(p => (typeof p === 'object' && p !== null ? `${p.partName || p.name || 'Part'} (x${p.quantity || 1})` : String(p))).join(', ') || 'None'
+                                    : (typeof j.partsUsed === 'object' && j.partsUsed !== null)
+                                      ? (j.partsUsed.partName || j.partsUsed.name || 'None')
+                                      : (j.partsUsed || 'None')}
+                                </td>
                                 <td className="py-2 px-3 text-slate-600">{j.mechanic}</td>
                                 <td className="py-2 px-3 text-right font-bold text-slate-900">₹{Number(j.totalCost || 0).toLocaleString('en-IN')}</td>
                               </tr>

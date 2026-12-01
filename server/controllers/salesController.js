@@ -899,19 +899,38 @@ exports.getVehicleWorkProof = async (req, res) => {
     const preDeliveryJobsList = [];
 
     preDeliveryRepairs.forEach(r => {
-      preDeliveryPartsCost += Number(r.sparePartsCost || 0);
-      preDeliveryLabourCost += Number(r.labourCost || 0);
-      preDeliveryTotalCost += Number(r.actualCost || (r.sparePartsCost + r.labourCost) || 0);
+      const pCost = Number(r.partsCost ?? r.sparePartsCost ?? 0);
+      const lCost = Number(r.labourCharges ?? r.labourCost ?? 0);
+      const oCost = Number(r.otherRepairExpenses ?? 0);
+      const tCost = Number(r.totalRepairCost ?? r.actualCost ?? (pCost + lCost + oCost));
+
+      preDeliveryPartsCost += pCost;
+      preDeliveryLabourCost += lCost;
+      preDeliveryTotalCost += tCost;
+      let formattedParts = 'None';
+      if (Array.isArray(r.sparePartsUsed) && r.sparePartsUsed.length > 0) {
+        formattedParts = r.sparePartsUsed.map(p => {
+          if (typeof p === 'object' && p !== null) {
+            return `${p.partName || p.name || 'Spare Part'} (x${p.quantity || 1})`;
+          }
+          return String(p);
+        }).join(', ');
+      } else if (typeof r.sparePartsUsed === 'object' && r.sparePartsUsed !== null) {
+        formattedParts = r.sparePartsUsed.partName || r.sparePartsUsed.name || 'Spare Part';
+      } else if (r.sparePartsUsed) {
+        formattedParts = String(r.sparePartsUsed);
+      }
+
       preDeliveryJobsList.push({
         repairId: r.repairId,
         date: r.repairDate,
         jobType: r.repairType || 'Pre-Delivery Refurbishment',
-        mechanic: r.mechanicName || 'Workshop',
+        mechanic: r.technicianName || r.mechanicName || 'Workshop',
         description: r.repairDescription || r.description,
-        partsUsed: r.sparePartsUsed || 'None',
-        partsCost: Number(r.sparePartsCost || 0),
-        labourCost: Number(r.labourCost || 0),
-        totalCost: Number(r.actualCost || 0)
+        partsUsed: formattedParts,
+        partsCost: pCost,
+        labourCost: lCost,
+        totalCost: tCost
       });
     });
 
@@ -1005,8 +1024,8 @@ exports.getVehicleWorkProof = async (req, res) => {
           claimId: w.repairId,
           complaintDate: w.repairDate,
           customerComplaint: w.repairDescription,
-          technicianName: w.mechanicName,
-          totalClaimCost: w.actualCost,
+          technicianName: w.technicianName || w.mechanicName || 'Workshop',
+          totalClaimCost: Number(w.totalRepairCost ?? w.actualCost ?? 0),
           partsReplaced: []
         }))),
         financialLandedSummary: {

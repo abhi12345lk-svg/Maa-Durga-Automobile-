@@ -120,7 +120,12 @@ export const shareWorkProofSummary = (workProofData) => {
   const warrantyDays = sale.warrantyDaysRemaining !== undefined ? sale.warrantyDaysRemaining : 30;
 
   const jobSummary = jobs.length > 0 
-    ? jobs.map(j => `  ✔ ${j.description || 'Inspection & Tune-up'} (${j.partsUsed || 'OEM Spares'})`).join('\n')
+    ? jobs.map(j => {
+        const pText = Array.isArray(j.partsUsed)
+          ? j.partsUsed.map(p => (typeof p === 'object' && p !== null ? `${p.partName || p.name || 'Part'} (x${p.quantity || 1})` : String(p))).join(', ')
+          : (typeof j.partsUsed === 'object' && j.partsUsed !== null ? (j.partsUsed.partName || 'Part') : String(j.partsUsed || 'OEM Spares'));
+        return `  ✔ ${j.description || 'Inspection & Tune-up'} (${pText})`;
+      }).join('\n')
     : '  ✔ Complete Multi-Point Safety Check & Road Testing';
 
   const msg =
