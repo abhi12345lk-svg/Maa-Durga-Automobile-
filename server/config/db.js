@@ -23,16 +23,31 @@ const connectDB = async () => {
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
-      maxPoolSize: isServerless ? 10 : 50,
-      serverSelectionTimeoutMS: 15000,
-      connectTimeoutMS: 15000,
+      maxPoolSize: isServerless ? 3 : 50,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: isServerless ? 20000 : 10000,
+      connectTimeoutMS: isServerless ? 20000 : 10000,
       socketTimeoutMS: 30000,
     };
 
-    cached.promise = mongoose.connect(targetUri, opts).then((m) => {
-      console.log(`MongoDB Connected: ${m.connection.host}`);
-      return m;
-    }).catch(err => {
+    const connectWithRetry = async () => {
+      try {
+        const m = await mongoose.connect(targetUri, opts);
+        console.log(`MongoDB Connected: ${m.connection.host}`);
+        return m;
+      } catch (err) {
+        if (isServerless) {
+          console.warn(`MongoDB cold-start retry after error: ${err.message}`);
+          await new Promise(r => setTimeout(r, 800));
+          const m2 = await mongoose.connect(targetUri, opts);
+          console.log(`MongoDB Connected (retry): ${m2.connection.host}`);
+          return m2;
+        }
+        throw err;
+      }
+    };
+
+    cached.promise = connectWithRetry().catch(err => {
       console.error(`MongoDB connection error: ${err.message}`);
       cached.promise = null;
       throw err;
