@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { canDeleteRecord } from '../utils/permissions';
+import { openWhatsApp } from '../utils/whatsapp';
 
 export default function Customers({ onViewHistory, currentUser }) {
   const [activePartyTab, setActivePartyTab] = useState('CUSTOMERS'); // 'CUSTOMERS' or 'SELLERS'
@@ -312,12 +313,22 @@ export default function Customers({ onViewHistory, currentUser }) {
                       </td>
                       <td className="py-3 px-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {(p.mobile || p.phone) && (
+                            <button
+                              onClick={() => openWhatsApp(p.mobile || p.phone, `Namaste ${p.name} ji, Maa Durga Automobile (Raipur) se sampark kar rahe hain.`)}
+                              title="Send WhatsApp Message"
+                              className="px-2 py-1 rounded bg-[#25D366]/10 hover:bg-[#25D366] text-[#15803d] hover:text-white font-semibold text-[0.68rem] transition-colors"
+                            >
+                              WhatsApp
+                            </button>
+                          )}
                           <button
                             onClick={() => handleViewHistory(p)}
-                            title="View Vehicle History"
-                            className="p-1 rounded bg-[#f6f6f4] hover:bg-red-50 hover:text-[#c81e1e] text-[#141413] transition-colors"
+                            title="View Vehicle Deal History"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#f6f6f4] hover:bg-red-50 hover:text-[#c81e1e] text-[#141413] font-semibold text-[0.68rem] transition-colors"
                           >
-                            <Eye size={13} />
+                            <Eye size={12} />
+                            <span>History</span>
                           </button>
                           <button
                             onClick={() => handleEdit(p)}

@@ -314,7 +314,7 @@ export default function SaleModal({
                 Reg: {selectedVehicle.registrationNumber || selectedVehicle.registration_no || 'N/A'}
               </span>
             </div>
-            <div className="grid grid-cols-5 gap-2 text-center text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-center text-xs">
               <div className="bg-white dark:bg-slate-800 p-2 rounded-md border border-slate-200 dark:border-slate-700">
                 <span className="text-[0.68rem] text-slate-500 dark:text-slate-400 block font-medium">Purchase</span>
                 <strong className="text-slate-900 dark:text-slate-100 font-bold">₹{costing.purchasePrice.toLocaleString('en-IN')}</strong>
@@ -523,7 +523,7 @@ export default function SaleModal({
         </div>
 
         {/* Financial Result Summary: Total Investment vs Selling Price vs Profit/Loss */}
-        <div className="bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg p-3.5 grid grid-cols-4 gap-2.5 text-center num-tabular">
+        <div className="bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center num-tabular">
           <div>
             <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Vehicle Landed Cost</div>
             <div className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-0.5">

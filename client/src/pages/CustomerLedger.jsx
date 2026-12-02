@@ -440,7 +440,7 @@ export default function CustomerLedger() {
                 <label className="block text-xs font-medium text-[#141413] mb-1">
                   Transaction Entry Type *
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <label className={`p-2.5 rounded-lg border text-xs cursor-pointer flex items-center justify-center gap-2 ${
                     formData.transactionType === 'DEBIT' ? 'border-red-600 bg-red-50 text-red-700 font-bold' : 'border-[#e6e5e1] text-[#7a7872]'
                   }`}>
@@ -496,7 +496,7 @@ export default function CustomerLedger() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#141413] mb-1">
                     Customer Name *
@@ -522,7 +522,7 @@ export default function CustomerLedger() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#141413] mb-1">
                     Amount (INR) *
@@ -550,7 +550,7 @@ export default function CustomerLedger() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#141413] mb-1">
                     Category

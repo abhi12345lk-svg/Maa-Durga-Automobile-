@@ -855,6 +855,7 @@ export const api = {
   deleteRtoRecord: (id) => request(`/rto/${id}`, { method: 'DELETE' }),
   getRtoAgentPayouts: (params = '') => request(`/rto/agent-payouts${params ? '?' + (typeof params === 'string' ? params : new URLSearchParams(params)) : ''}`),
   createRtoAgentPayout: (data) => request('/rto/agent-payouts', { method: 'POST', body: JSON.stringify(data) }),
+  updateRtoAgentPayout: (id, data) => request(`/rto/agent-payouts/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteRtoAgentPayout: (id) => request(`/rto/agent-payouts/${id}`, { method: 'DELETE' }),
 
   // Step 3 Module 1: Vehicle Repair Management

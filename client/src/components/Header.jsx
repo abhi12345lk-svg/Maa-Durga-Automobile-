@@ -84,9 +84,9 @@ const Header = React.memo(function Header({
   const initial = cleanName.charAt(0).toUpperCase() || 'M';
 
   return (
-    <header className="h-14 px-4 lg:px-7 flex items-center justify-between bg-white border-b border-[#e6e5e1] sticky top-0 z-30">
+    <header className="h-14 px-2.5 sm:px-4 lg:px-7 flex items-center justify-between gap-2 bg-white border-b border-[#e6e5e1] sticky top-0 z-30">
       {/* Left Area (Mobile & Desktop Menu Trigger & Title) */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         <button
           onClick={() => {
             if (window.innerWidth < 1024) {
@@ -95,24 +95,24 @@ const Header = React.memo(function Header({
               if (onToggleSidebar) onToggleSidebar();
             }
           }}
-          className="flex items-center justify-center w-9 h-9 rounded-md bg-[#f6f6f4] hover:bg-[#eae8e1] border border-[#e6e5e1] text-[#52514d] hover:text-[#171716] transition-colors cursor-pointer"
+          className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-md bg-[#f6f6f4] hover:bg-[#eae8e1] border border-[#e6e5e1] text-[#52514d] hover:text-[#171716] transition-colors cursor-pointer"
           aria-label="Toggle Navigation"
           title={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
         >
-          <Menu size={18} />
+          <Menu size={17} />
         </button>
         <div className="min-w-0 overflow-hidden">
-          <div className="text-[0.65rem] font-semibold text-[#8a8882] uppercase tracking-wider lg:hidden">
+          <div className="text-[0.6rem] sm:text-[0.65rem] font-semibold text-[#8a8882] uppercase tracking-wider lg:hidden truncate">
             Maa Durga Auto · Raipur
           </div>
-          <h1 className="text-[1.05rem] lg:text-[1.18rem] font-bold text-[#141413] tracking-tight leading-tight truncate">
+          <h1 className="text-[0.92rem] sm:text-[1.05rem] lg:text-[1.18rem] font-bold text-[#141413] tracking-tight leading-tight truncate">
             {getTabTitle(activeTab)}
           </h1>
         </div>
       </div>
 
       {/* Right Area (Controls & Profile) */}
-      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         {/* Search */}
         <div ref={searchRef} className="relative hidden md:block">
           <div className="relative w-56 lg:w-68 group">

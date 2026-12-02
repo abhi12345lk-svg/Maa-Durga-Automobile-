@@ -519,13 +519,18 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                         )}
                       </td>
                       <td className="py-3 px-3.5 text-center">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold ${
-                          (p.documentsPending === 'None' || !p.documentsPending) 
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
-                            : 'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}>
-                          {(p.documentsPending === 'None' || !p.documentsPending) ? 'Docs Complete' : 'Docs Pending'}
-                        </span>
+                        {(() => {
+                          const isDocsComplete = ['none', 'nil', 'no', 'n/a', 'na', '-', ''].includes((p.documentsPending || '').trim().toLowerCase());
+                          return (
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold ${
+                              isDocsComplete
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}>
+                              {isDocsComplete ? 'Docs Complete' : 'Docs Pending'}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="py-3 px-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -873,7 +878,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                     </div>
 
                     {formData.vehicleImages?.length > 0 ? (
-                      <div className="grid grid-cols-4 gap-2 pt-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
                         {formData.vehicleImages.map((img, idx) => (
                           <div key={idx} className="relative group rounded border border-slate-200 overflow-hidden h-16 bg-slate-100">
                             <img 

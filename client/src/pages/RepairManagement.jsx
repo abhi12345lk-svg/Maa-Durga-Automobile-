@@ -12,6 +12,7 @@ import JobCardPrintModal from '../components/modals/JobCardPrintModal';
 export default function RepairManagement({ currentUser }) {
   const [repairs, setRepairs] = useState([]);
   const [partsList, setPartsList] = useState([]);
+  const [vehiclesList, setVehiclesList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -101,6 +102,11 @@ export default function RepairManagement({ currentUser }) {
       const pRes = await api.get('/parts');
       const parts = pRes?.data || (Array.isArray(pRes) ? pRes : []);
       setPartsList(parts);
+
+      // Load vehicles for quick fleet selection
+      const vRes = await api.get('/vehicles');
+      const vehicles = vRes?.data || (Array.isArray(vRes) ? vRes : []);
+      setVehiclesList(vehicles);
     } catch (err) {
       console.error('Failed to load repairs:', err);
       showNotification('Failed to load workshop repair records: ' + (err.message || 'Network error'), 'error');
@@ -1180,6 +1186,43 @@ export default function RepairManagement({ currentUser }) {
               )}
 
               {/* 2. Vehicle & Repair Details */}
+              {!selectedRepair && vehiclesList.length > 0 && (
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">
+                    Quick Select Vehicle from Showroom Fleet (Optional)
+                  </label>
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      const reg = e.target.value;
+                      if (!reg) return;
+                      const found = vehiclesList.find(v => (v.registrationNumber || v.registrationNo) === reg);
+                      if (found) {
+                        setFormData(prev => ({
+                          ...prev,
+                          registrationNumber: (found.registrationNumber || found.registrationNo || '').toUpperCase(),
+                          vehicleName: `${found.make || found.brand || ''} ${found.model || ''} ${found.variant || ''}`.trim()
+                        }));
+                      }
+                    }}
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#c81e1e]"
+                  >
+                    <option value="">-- Select a Showroom Vehicle (Auto-fills Reg No &amp; Model) --</option>
+                    {vehiclesList
+                      .filter(v => v.status !== 'Sold' && v.lifecycle_stage !== 'SOLD')
+                      .map((v, idx) => {
+                        const reg = v.registrationNumber || v.registrationNo || 'N/A';
+                        const name = `${v.make || v.brand || ''} ${v.model || ''}`.trim();
+                        return (
+                          <option key={v._id || idx} value={reg}>
+                            {reg} — {name} ({v.status || 'In Stock'})
+                          </option>
+                        );
+                      })}
+                  </select>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Registration No. *</label>

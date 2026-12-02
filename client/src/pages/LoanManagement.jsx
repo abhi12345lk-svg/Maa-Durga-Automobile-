@@ -516,7 +516,7 @@ export default function LoanManagement() {
             </div>
 
             {/* Quick Metrics */}
-            <div className="p-3 bg-[#f5f4ef] border-b border-[#e6e5e1] grid grid-cols-4 gap-2 text-center text-xs">
+            <div className="p-3 bg-[#f5f4ef] border-b border-[#e6e5e1] grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
               <div>
                 <span className="text-[#8a8882] text-[0.65rem] uppercase block">Principal</span>
                 <span className="font-semibold text-[#141413]">₹{selectedLoan.loanAmount.toLocaleString('en-IN')}</span>
@@ -945,7 +945,7 @@ export default function LoanManagement() {
                 <label className="block text-xs font-medium text-[#141413] mb-1.5">
                   Select Loan Classification *
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className={`p-3 rounded-lg border text-xs cursor-pointer flex items-center gap-2.5 ${
                     newLoan.loanType === 'Cash Loan' ? 'border-[#141413] bg-[#fbfbfa] font-semibold text-[#141413]' : 'border-[#e6e5e1] text-[#7a7872]'
                   }`}>

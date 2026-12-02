@@ -20,15 +20,14 @@ const Expense           = require('../models/Expense');
 const VehicleDocument   = require('../models/VehicleDocument');
 const Staff             = require('../models/Staff');
 const AppSetting        = require('../models/AppSetting');
-
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_jwt_key_change_me_in_production';
+const { getJwtSecret } = require('../middleware/auth');
 
 // ---- Auth Middleware ----
 const requireAuth = (req, res, next) => {
   const token = req.headers.authorization?.split(' ')[1];
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
   try {
-    req.user = jwt.verify(token, JWT_SECRET);
+    req.user = jwt.verify(token, getJwtSecret());
     next();
   } catch {
     res.status(401).json({ error: 'Invalid token' });
@@ -93,7 +92,7 @@ router.post('/auth/login', async (req, res) => {
       user.name = 'Maa Durga Auto Admin';
       await user.save().catch(() => {});
     }
-    const token = jwt.sign({ id: user._id, username: user.username, role: trustedRole }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user._id, username: user.username, role: trustedRole }, getJwtSecret(), { expiresIn: '7d' });
     res.json({ token, user: { id: user._id, username: user.username, name: user.name, role: trustedRole } });
   } catch (err) {
     res.status(500).json({ error: err.message });

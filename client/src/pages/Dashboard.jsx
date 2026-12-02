@@ -94,12 +94,12 @@ export default function Dashboard({
       {/* Dealership Executive Command Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#7a7872] mb-1">
-            <span>Maa Durga Automobile</span>
-            <ChevronRight size={13} className="text-[#8a8882]" />
-            <span className="text-[#c81e1e]">Executive Command Center</span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[0.7rem] font-bold bg-[#f0efe9] text-[#15803d] border border-[#e0dfd8]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#15803d] animate-pulse"></span>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[0.7rem] sm:text-xs font-bold uppercase tracking-wider text-[#7a7872] mb-1">
+            <span className="whitespace-nowrap">Maa Durga Automobile</span>
+            <ChevronRight size={13} className="text-[#8a8882] shrink-0" />
+            <span className="text-[#c81e1e] whitespace-nowrap">Executive Command Center</span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[0.68rem] font-bold bg-[#f0efe9] text-[#15803d] border border-[#e0dfd8] whitespace-nowrap shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#15803d] animate-pulse shrink-0"></span>
               Live Atlas Sync
             </span>
           </div>
@@ -150,16 +150,16 @@ export default function Dashboard({
 
       {/* SECTION 1: VEHICLE FLEET & INVENTORY (4 KPIs) */}
       <div>
-        <div className="flex items-center justify-between mb-3.5 px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#1d4ed8]"></span>
-            <h2 className="text-[0.82rem] font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 px-3.5 sm:px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#1d4ed8] shrink-0"></span>
+            <h2 className="text-[0.8rem] sm:text-[0.82rem] font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">
               1. Fleet Stock &amp; Inventory Volume
             </h2>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('inventory')}
-            className="text-xs font-bold text-[#1d4ed8] dark:text-blue-400 hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#1d4ed8] dark:text-blue-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
           >
             <span>View Fleet Register</span>
             <span>&rarr;</span>
@@ -218,16 +218,16 @@ export default function Dashboard({
 
       {/* SECTION 2: SALES, INVESTMENT & PROFIT/LOSS (4 KPIs) */}
       <div>
-        <div className="flex items-center justify-between mb-3.5 px-4 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#15803d]"></span>
-            <h2 className="text-[0.82rem] font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 px-3.5 sm:px-4 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl shadow-2xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#15803d] shrink-0"></span>
+            <h2 className="text-[0.8rem] sm:text-[0.82rem] font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
               2. Financial Performance &amp; Realized Margins
             </h2>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('reports')}
-            className="text-xs font-bold text-[#15803d] dark:text-emerald-400 hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#15803d] dark:text-emerald-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
           >
             <span>P&amp;L Statements</span>
             <span>&rarr;</span>
@@ -283,16 +283,16 @@ export default function Dashboard({
 
       {/* SECTION 3: FINANCE, LOANS & DELINQUENCY (4 KPIs) */}
       <div>
-        <div className="flex items-center justify-between mb-3.5 px-4 py-3 bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-900/40 rounded-xl shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#7e22ce]"></span>
-            <h2 className="text-[0.82rem] font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wider">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 px-3.5 sm:px-4 py-3 bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-900/40 rounded-xl shadow-2xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#7e22ce] shrink-0"></span>
+            <h2 className="text-[0.8rem] sm:text-[0.82rem] font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wider">
               3. Institutional Finance &amp; Loan Book
             </h2>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('finance-accounts')}
-            className="text-xs font-bold text-[#7e22ce] dark:text-purple-400 hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#7e22ce] dark:text-purple-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
           >
             <span>View Finance Book</span>
             <span>&rarr;</span>
@@ -363,16 +363,16 @@ export default function Dashboard({
 
       {/* SECTION 4: TRANSFERS, RTO & INVENTORY ALERTS (4 KPIs) */}
       <div>
-        <div className="flex items-center justify-between mb-3.5 px-4 py-3 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/40 rounded-xl shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#c2410c]"></span>
-            <h2 className="text-[0.82rem] font-bold text-amber-950 dark:text-amber-200 uppercase tracking-wider">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 px-3.5 sm:px-4 py-3 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/40 rounded-xl shadow-2xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#c2410c] shrink-0"></span>
+            <h2 className="text-[0.8rem] sm:text-[0.82rem] font-bold text-amber-950 dark:text-amber-200 uppercase tracking-wider">
               4. Operational Compliance &amp; Spare Stock Alerts
             </h2>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('transfers')}
-            className="text-xs font-bold text-[#c2410c] dark:text-amber-400 hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#c2410c] dark:text-amber-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
           >
             <span>RTO Dashboard</span>
             <span>&rarr;</span>
@@ -436,27 +436,27 @@ export default function Dashboard({
       {/* SECTION 5: LIVE COMPLIANCE & CUSTOMER WARRANTY RADAR (2-Column Grid) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* WIDGET 1: 30-Day After-Sale Warranty Watchlist */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 shadow-xs p-5">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-blue-100 dark:border-blue-900/40">
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 shadow-xs p-4 sm:p-5">
+          <div className="flex flex-wrap items-start sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-blue-100 dark:border-blue-900/40">
+            <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+              <span className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 shrink-0">
                 <ShieldCheck size={17} />
               </span>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <span>1-Month Warranty Watchlist</span>
-                  <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-extrabold bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+                  <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-extrabold bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300 whitespace-nowrap shrink-0">
                     {warrantyWatchlist.length} Active
                   </span>
                 </h3>
-                <p className="text-[0.72rem] text-slate-500 dark:text-slate-400 font-medium">
+                <p className="text-[0.72rem] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                   Recently sold vehicles in 30-day showroom warranty window
                 </p>
               </div>
             </div>
             <button
               onClick={() => onNavigate && onNavigate('sales')}
-              className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
             >
               <span>Sales Book</span>
               <span>&rarr;</span>
@@ -518,27 +518,27 @@ export default function Dashboard({
         </div>
 
         {/* WIDGET 2: RTO PUC & Road Tax Compliance Radar */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-200/80 dark:border-amber-900/60 shadow-xs p-5">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-amber-100 dark:border-amber-900/40">
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-200/80 dark:border-amber-900/60 shadow-xs p-4 sm:p-5">
+          <div className="flex flex-wrap items-start sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-100 dark:border-amber-900/40">
+            <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+              <span className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 shrink-0">
                 <BellRing size={17} />
               </span>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <span>RTO PUC &amp; Tax Compliance Radar</span>
-                  <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
+                  <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 whitespace-nowrap shrink-0">
                     {pucAlerts.length} Pending
                   </span>
                 </h3>
-                <p className="text-[0.72rem] text-slate-500 dark:text-slate-400 font-medium">
+                <p className="text-[0.72rem] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                   Pollution Under Control &amp; Road Tax renewals currently with RTO
                 </p>
               </div>
             </div>
             <button
               onClick={() => onNavigate && onNavigate('rto')}
-              className="text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
             >
               <span>RTO Section</span>
               <span>&rarr;</span>
@@ -590,15 +590,15 @@ export default function Dashboard({
       </div>
 
       {/* Recent Sales Orders Feed */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-[#e6e5e1] dark:border-slate-800 shadow-xs p-5">
-        <div className="flex items-center justify-between mb-4 px-4 py-3 bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 rounded-xl">
-          <div>
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-[#e6e5e1] dark:border-slate-800 shadow-xs p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 px-3.5 sm:px-4 py-3 bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 rounded-xl">
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Recent Vehicle Sales Deals</h3>
             <p className="text-xs text-[#4b5563] dark:text-slate-400 font-medium">Executed showroom sales &amp; deal profits</p>
           </div>
           <button
             onClick={() => onNavigate && onNavigate('sales')}
-            className="text-xs font-bold text-[#1d4ed8] dark:text-blue-400 hover:underline"
+            className="text-xs font-bold text-[#1d4ed8] dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
           >
             View All Deals &rarr;
           </button>

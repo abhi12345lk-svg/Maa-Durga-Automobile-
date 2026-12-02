@@ -688,6 +688,37 @@ exports.deleteSale = async (req, res) => {
   }
 };
 
+const SHOWROOM_TIMEZONE = 'Asia/Kolkata';
+
+const toShowroomCalendarDayMs = (input) => {
+  if (input === null || input === undefined || input === '') return null;
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    if (!trimmed) return null;
+    const dateOnlyMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnlyMatch) {
+      const y = Number(dateOnlyMatch[1]);
+      const m = Number(dateOnlyMatch[2]);
+      const d = Number(dateOnlyMatch[3]);
+      const check = new Date(Date.UTC(y, m - 1, d));
+      if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) {
+        return null;
+      }
+      return Date.UTC(y, m - 1, d);
+    }
+  }
+  const parsed = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const istDateStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone: SHOWROOM_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(parsed);
+  const [y, m, d] = istDateStr.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+};
+
 // @desc Record an After-Sale 1-Month Warranty Claim (Complaint, repairs, parts deduction, profit reduction)
 exports.recordWarrantyClaim = async (req, res) => {
   try {
@@ -715,6 +746,34 @@ exports.recordWarrantyClaim = async (req, res) => {
 
     if (!sale) {
       return res.status(404).json({ error: 'Vehicle sale record not found' });
+    }
+
+    // Enforce configured 1-Month (30-day) warranty eligibility on backend using Asia/Kolkata calendar dates
+    const rawSaleDate = sale.saleDate || sale.createdAt;
+    const saleDayStart = toShowroomCalendarDayMs(rawSaleDate);
+    if (saleDayStart === null) {
+      return res.status(400).json({ error: 'Cannot verify warranty eligibility: sale date is invalid or missing.' });
+    }
+
+    if (req.body.complaintDate !== undefined && (req.body.complaintDate === null || String(req.body.complaintDate).trim() === '')) {
+      return res.status(400).json({ error: 'Invalid complaint date provided.' });
+    }
+    const claimInput = req.body.complaintDate !== undefined ? req.body.complaintDate : new Date();
+    const claimDayStart = toShowroomCalendarDayMs(claimInput);
+    if (claimDayStart === null) {
+      return res.status(400).json({ error: 'Invalid complaint date provided.' });
+    }
+
+    const elapsedDays = Math.floor((claimDayStart - saleDayStart) / (1000 * 60 * 60 * 24));
+    const periodDays = Number(sale.warrantyPeriodDays || 30);
+
+    if (elapsedDays < 0) {
+      return res.status(400).json({ error: 'Complaint date cannot be earlier than the vehicle sale date.' });
+    }
+    if (elapsedDays > periodDays) {
+      return res.status(400).json({
+        error: `Warranty period expired: ${periodDays}-day showroom warranty ended (${elapsedDays} days elapsed since sale).`
+      });
     }
 
     const claimCost = Number(partsCost || 0) + Number(labourCost || 0);
@@ -889,8 +948,9 @@ exports.getVehicleWorkProof = async (req, res) => {
       $or: [{ registrationNumber: regNo }, { vehicleId: vehicle?.vehicleId || '' }]
     }).sort({ repairDate: 1, createdAt: 1 });
 
-    const preDeliveryRepairs = repairs.filter(r => !r.isWarrantyClaim && r.repairType !== 'Warranty Claim (After-Sale Complaint)');
-    const warrantyRepairs = repairs.filter(r => r.isWarrantyClaim || r.repairType === 'Warranty Claim (After-Sale Complaint)');
+    const activeRepairs = repairs.filter(r => r.repairStatus !== 'Cancelled' && r.status !== 'Cancelled');
+    const preDeliveryRepairs = activeRepairs.filter(r => !r.isWarrantyClaim && r.repairType !== 'Warranty Claim (After-Sale Complaint)');
+    const warrantyRepairs = activeRepairs.filter(r => r.isWarrantyClaim || r.repairType === 'Warranty Claim (After-Sale Complaint)');
 
     // Pre-delivery parts and labour summary
     let preDeliveryPartsCost = 0;
@@ -944,16 +1004,18 @@ exports.getVehicleWorkProof = async (req, res) => {
       $or: [{ registrationNumber: regNo }, { registrationNo: regNo }]
     });
 
-    // Calculate Days since sale & Warranty validity
+    // Calculate Days since sale & Warranty validity in Asia/Kolkata calendar days
     let warrantyDaysRemaining = 0;
     let isWarrantyActive = false;
-    if (sale && sale.saleDate) {
-      const saleDate = new Date(sale.saleDate);
-      const now = new Date();
-      const periodDays = sale.warrantyPeriodDays || 30;
-      const elapsedDays = Math.floor((now - saleDate) / (1000 * 60 * 60 * 24));
-      warrantyDaysRemaining = Math.max(0, periodDays - elapsedDays);
-      isWarrantyActive = elapsedDays <= periodDays;
+    if (sale && (sale.saleDate || sale.createdAt)) {
+      const saleDayStart = toShowroomCalendarDayMs(sale.saleDate || sale.createdAt);
+      const todayDayStart = toShowroomCalendarDayMs(new Date());
+      if (saleDayStart !== null && todayDayStart !== null) {
+        const periodDays = Number(sale.warrantyPeriodDays || 30);
+        const elapsedDays = Math.floor((todayDayStart - saleDayStart) / (1000 * 60 * 60 * 24));
+        warrantyDaysRemaining = Math.max(0, periodDays - elapsedDays);
+        isWarrantyActive = elapsedDays >= 0 && elapsedDays <= periodDays;
+      }
     }
 
     const purchasePrice = Number(purchase?.purchasePrice || purchase?.purchase_cost || vehicle?.purchaseCost || 0);

@@ -453,7 +453,7 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
             </div>
 
             {/* Live Financial Summary Box */}
-            <div className="bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg p-4 grid grid-cols-3 gap-3 text-center">
+            <div className="bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
               <div>
                 <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Actual Landed Cost</div>
                 <div className="text-lg font-black text-red-600 dark:text-red-400 num-tabular mt-0.5">

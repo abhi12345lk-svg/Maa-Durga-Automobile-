@@ -1,5 +1,18 @@
 const jwt = require('jsonwebtoken');
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_jwt_key_change_me_in_production';
+
+const INSECURE_FALLBACK_SECRET = 'super_secret_jwt_key_change_me_in_production';
+
+const getJwtSecret = () => {
+  const isProdOrCloud = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const envSecret = (process.env.JWT_SECRET || '').trim();
+  if (isProdOrCloud) {
+    if (!envSecret || envSecret.length < 16 || envSecret === INSECURE_FALLBACK_SECRET) {
+      throw new Error('Authentication misconfigured: strong JWT_SECRET is required in production.');
+    }
+    return envSecret;
+  }
+  return envSecret || INSECURE_FALLBACK_SECRET;
+};
 
 // Verify JWT token
 const requireAuth = (req, res, next) => {
@@ -10,7 +23,7 @@ const requireAuth = (req, res, next) => {
 
   const token = authHeader.split(' ')[1];
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, getJwtSecret());
     req.user = decoded;
     next();
   } catch (err) {
@@ -45,5 +58,6 @@ const authorize = (...allowedRoles) => {
 
 module.exports = {
   requireAuth,
-  authorize
+  authorize,
+  getJwtSecret
 };

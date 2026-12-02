@@ -726,7 +726,7 @@ export default function Sales({
                   </div>
 
                   {/* Vehicle Identity */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
                     <div>
                       <span className="text-[0.68rem] text-slate-500 font-semibold block">Vehicle</span>
                       <span className="font-bold text-slate-900 text-sm block">
@@ -809,7 +809,7 @@ export default function Sales({
                       <CheckCircle2 size={14} className="text-emerald-600" />
                       <span>RTO Clearances &amp; Traffic Challan Verification</span>
                     </h4>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-800">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-slate-800">
                       <div>
                         <span className="text-[0.68rem] text-slate-500 block">Traffic Challan</span>
                         <span className="font-bold text-emerald-700 text-xs">
@@ -871,7 +871,7 @@ export default function Sales({
                   </div>
 
                   {/* Signatures */}
-                  <div className="pt-6 grid grid-cols-2 gap-8 text-center text-slate-600">
+                  <div className="pt-6 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 text-center text-slate-600">
                     <div className="border-t border-slate-300 pt-2">
                       <span className="text-[0.72rem] font-bold text-slate-800 block">Customer Signature</span>
                       <span className="text-[0.65rem] text-slate-500">I confirm delivery with full work proof verification</span>

@@ -280,7 +280,7 @@ export default function Settings({ settings = {}, onSaveSettings, currentUser })
   };
 
   return (
-    <div className="flex flex-col gap-6 max-w-5xl mx-auto pb-12">
+    <div className="flex flex-col gap-6 w-full pb-12">
       {/* Page Header Banner */}
       <div className="settings-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 md:p-6 rounded-2xl shadow-xs">
         <div>

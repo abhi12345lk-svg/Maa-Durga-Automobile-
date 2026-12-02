@@ -9,6 +9,14 @@ const rtoAgentPayoutSchema = new mongoose.Schema({
   paymentMode:    { type: String, enum: ['Cash', 'UPI / Online', 'Bank Transfer', 'Cheque'], default: 'Cash' },
   totalFiles:     { type: Number, default: 1 },
   vehicleRegNos:  [{ type: String, uppercase: true, trim: true }],
+  vehicleBreakdowns: [{
+    registrationNumber: { type: String, uppercase: true, trim: true, required: true },
+    pucFee:             { type: Number, default: 0, min: 0 },
+    taxFee:             { type: Number, default: 0, min: 0 },
+    otherFee:           { type: Number, default: 0, min: 0 },
+    total:              { type: Number, default: 0, min: 0 }
+  }],
+  breakdownTotal: { type: Number, default: 0, min: 0 },
   serviceType:    { type: String, default: 'Ownership Transfer & RTO Works' },
   receiptNo:      { type: String, default: '' },
   notes:          { type: String, default: '' },

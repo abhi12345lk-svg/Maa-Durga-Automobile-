@@ -44,6 +44,7 @@ export default function RTOManagement({ currentUser }) {
   const [payoutSearch, setPayoutSearch] = useState('');
   const [payoutAgentFilter, setPayoutAgentFilter] = useState('ALL');
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState(false);
+  const [selectedPayout, setSelectedPayout] = useState(null);
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
   const [payoutError, setPayoutError] = useState('');
 
@@ -73,7 +74,8 @@ export default function RTOManagement({ currentUser }) {
     vehicleRegNos: '',
     serviceType: 'Ownership Transfer Batch',
     receiptNo: '',
-    notes: ''
+    notes: '',
+    vehicleBreakdowns: []
   });
 
   const fetchRecords = async () => {
@@ -172,8 +174,25 @@ export default function RTOManagement({ currentUser }) {
 
   const handlePayoutSubmit = async (e) => {
     e.preventDefault();
-    if (!payoutFormData.agentName || !payoutFormData.amountPaid) {
-      setPayoutError('Please provide Agent Name and Amount Paid.');
+    const cleanBreakdowns = (payoutFormData.vehicleBreakdowns || [])
+      .filter(b => b.registrationNumber && b.registrationNumber.trim())
+      .map(b => {
+        const pucFee = Math.max(0, Number(b.pucFee || 0));
+        const taxFee = Math.max(0, Number(b.taxFee || 0));
+        const otherFee = Math.max(0, Number(b.otherFee || 0));
+        return {
+          registrationNumber: b.registrationNumber.trim().toUpperCase(),
+          pucFee,
+          taxFee,
+          otherFee,
+          total: pucFee + taxFee + otherFee
+        };
+      });
+    const breakdownSum = cleanBreakdowns.reduce((sum, b) => sum + b.total, 0);
+    const finalAmount = Number(payoutFormData.amountPaid) > 0 ? Number(payoutFormData.amountPaid) : breakdownSum;
+
+    if (!payoutFormData.agentName || finalAmount <= 0) {
+      setPayoutError('Please provide Agent Name and Amount Paid (or per-vehicle breakdown).');
       return;
     }
     setPayoutError('');
@@ -183,14 +202,22 @@ export default function RTOManagement({ currentUser }) {
         ? payoutFormData.vehicleRegNos.split(',').map(s => s.trim().toUpperCase()).filter(Boolean)
         : [];
 
-      await api.createRtoAgentPayout({
+      const payload = {
         ...payoutFormData,
-        amountPaid: Number(payoutFormData.amountPaid),
-        totalFiles: Number(payoutFormData.totalFiles || regList.length || 1),
-        vehicleRegNos: regList
-      });
+        amountPaid: finalAmount,
+        totalFiles: Number(payoutFormData.totalFiles || regList.length || cleanBreakdowns.length || 1),
+        vehicleRegNos: regList,
+        vehicleBreakdowns: cleanBreakdowns
+      };
+
+      if (selectedPayout && (selectedPayout._id || selectedPayout.payoutId)) {
+        await api.updateRtoAgentPayout(selectedPayout._id || selectedPayout.payoutId, payload);
+      } else {
+        await api.createRtoAgentPayout(payload);
+      }
 
       setIsPayoutModalOpen(false);
+      setSelectedPayout(null);
       setPayoutFormData({
         agentName: '',
         agentPhone: '',
@@ -201,7 +228,8 @@ export default function RTOManagement({ currentUser }) {
         vehicleRegNos: '',
         serviceType: 'Ownership Transfer Batch',
         receiptNo: '',
-        notes: ''
+        notes: '',
+        vehicleBreakdowns: []
       });
       await fetchPayouts();
     } catch (err) {
@@ -311,6 +339,7 @@ export default function RTOManagement({ currentUser }) {
           ) : (
             <button
               onClick={() => {
+                setSelectedPayout(null);
                 setPayoutFormData({
                   agentName: '',
                   agentPhone: '',
@@ -321,7 +350,8 @@ export default function RTOManagement({ currentUser }) {
                   vehicleRegNos: '',
                   serviceType: 'Ownership Transfer Batch',
                   receiptNo: '',
-                  notes: ''
+                  notes: '',
+                  vehicleBreakdowns: []
                 });
                 setIsPayoutModalOpen(true);
               }}
@@ -730,6 +760,18 @@ export default function RTOManagement({ currentUser }) {
                               </span>
                             ))}
                           </div>
+                          {Array.isArray(p.vehicleBreakdowns) && p.vehicleBreakdowns.length > 0 && (
+                            <div className="mt-1.5 text-[0.65rem] text-slate-600 space-y-0.5">
+                              {p.vehicleBreakdowns.slice(0, 3).map((b, bIdx) => (
+                                <div key={bIdx} className="font-mono">
+                                  {b.registrationNumber}: PUC ₹{b.pucFee || 0} · Tax ₹{b.taxFee || 0} · Other ₹{b.otherFee || 0} = <strong>₹{b.total || 0}</strong>
+                                </div>
+                              ))}
+                              {p.vehicleBreakdowns.length > 3 && (
+                                <div className="text-slate-400">+{p.vehicleBreakdowns.length - 3} more vehicles (Breakdown Total: ₹{Number(p.breakdownTotal || 0).toLocaleString('en-IN')})</div>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 px-3.5 font-medium text-slate-800">
                           {p.serviceType || 'Ownership Transfer Batch'}
@@ -739,15 +781,40 @@ export default function RTOManagement({ currentUser }) {
                           <div className="text-[0.68rem] text-slate-500">{p.notes || '—'}</div>
                         </td>
                         <td className="py-3 px-3.5 text-right">
-                          {canDeleteRecord(currentUser?.role) && (
+                          <div className="flex items-center justify-end gap-1.5">
                             <button
-                              onClick={() => handleDeletePayout(p._id || p.payoutId)}
-                              title="Delete Payout (Admin Only)"
-                              className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                              onClick={() => {
+                                setSelectedPayout(p);
+                                setPayoutFormData({
+                                  agentName: p.agentName || '',
+                                  agentPhone: p.agentPhone || '',
+                                  payoutDate: p.payoutDate ? new Date(p.payoutDate).toISOString().substring(0, 10) : new Date().toISOString().substring(0, 10),
+                                  amountPaid: p.amountPaid || 0,
+                                  paymentMode: p.paymentMode || 'Cash',
+                                  totalFiles: p.totalFiles || 1,
+                                  vehicleRegNos: (p.vehicleRegNos || []).join(', '),
+                                  serviceType: p.serviceType || 'Ownership Transfer Batch',
+                                  receiptNo: p.receiptNo || '',
+                                  notes: p.notes || '',
+                                  vehicleBreakdowns: Array.isArray(p.vehicleBreakdowns) ? p.vehicleBreakdowns : []
+                                });
+                                setIsPayoutModalOpen(true);
+                              }}
+                              title="Edit Batch / Per-Vehicle Breakdown"
+                              className="p-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                             >
-                              <Trash2 size={13} />
+                              <Edit size={13} />
                             </button>
-                          )}
+                            {canDeleteRecord(currentUser?.role) && (
+                              <button
+                                onClick={() => handleDeletePayout(p._id || p.payoutId)}
+                                title="Delete Payout (Admin Only)"
+                                className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -1031,9 +1098,23 @@ export default function RTOManagement({ currentUser }) {
               </div>
 
               <div>
-                <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">
-                  Vehicle Registration Numbers in this Batch
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[0.72rem] font-bold text-slate-700">
+                    Vehicle Registration Numbers in this Batch
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const regs = (payoutFormData.vehicleRegNos || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+                      const existingMap = new Map((payoutFormData.vehicleBreakdowns || []).map(b => [b.registrationNumber, b]));
+                      const synced = regs.map(r => existingMap.get(r) || { registrationNumber: r, pucFee: 0, taxFee: 0, otherFee: 0, total: 0 });
+                      setPayoutFormData({ ...payoutFormData, vehicleBreakdowns: synced, totalFiles: synced.length || payoutFormData.totalFiles });
+                    }}
+                    className="text-[0.68rem] font-bold text-blue-700 hover:underline"
+                  >
+                    + Sync Per-Vehicle Breakdown
+                  </button>
+                </div>
                 <input
                   type="text"
                   placeholder="e.g. CG-04-HA-1234, CG-04-MC-8899, CG-04-JA-0011"
@@ -1043,6 +1124,66 @@ export default function RTOManagement({ currentUser }) {
                 />
                 <span className="text-[0.65rem] text-slate-400 mt-0.5 block">Separate multiple vehicle plate numbers with commas</span>
               </div>
+
+              {(payoutFormData.vehicleBreakdowns || []).length > 0 && (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 max-h-48 overflow-y-auto">
+                  <div className="flex items-center justify-between text-[0.7rem] font-bold text-slate-700">
+                    <span>Per-Vehicle PUC / Tax / Other Breakdown ({payoutFormData.vehicleBreakdowns.length} Vehicles)</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const sum = payoutFormData.vehicleBreakdowns.reduce((s, b) => s + Number(b.pucFee || 0) + Number(b.taxFee || 0) + Number(b.otherFee || 0), 0);
+                        setPayoutFormData({ ...payoutFormData, amountPaid: sum });
+                      }}
+                      className="text-emerald-700 hover:underline"
+                    >
+                      Set Total (₹{payoutFormData.vehicleBreakdowns.reduce((s, b) => s + Number(b.pucFee || 0) + Number(b.taxFee || 0) + Number(b.otherFee || 0), 0).toLocaleString('en-IN')})
+                    </button>
+                  </div>
+                  {payoutFormData.vehicleBreakdowns.map((b, idx) => (
+                    <div key={idx} className="grid grid-cols-5 gap-1.5 items-center text-[0.68rem]">
+                      <span className="font-mono font-bold text-slate-800 truncate">{b.registrationNumber}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="PUC ₹"
+                        value={b.pucFee}
+                        onChange={(e) => {
+                          const next = [...payoutFormData.vehicleBreakdowns];
+                          next[idx] = { ...next[idx], pucFee: Number(e.target.value), total: Number(e.target.value) + Number(next[idx].taxFee || 0) + Number(next[idx].otherFee || 0) };
+                          setPayoutFormData({ ...payoutFormData, vehicleBreakdowns: next });
+                        }}
+                        className="px-2 py-1 bg-white border border-slate-200 rounded"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="Tax ₹"
+                        value={b.taxFee}
+                        onChange={(e) => {
+                          const next = [...payoutFormData.vehicleBreakdowns];
+                          next[idx] = { ...next[idx], taxFee: Number(e.target.value), total: Number(next[idx].pucFee || 0) + Number(e.target.value) + Number(next[idx].otherFee || 0) };
+                          setPayoutFormData({ ...payoutFormData, vehicleBreakdowns: next });
+                        }}
+                        className="px-2 py-1 bg-white border border-slate-200 rounded"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="Other ₹"
+                        value={b.otherFee}
+                        onChange={(e) => {
+                          const next = [...payoutFormData.vehicleBreakdowns];
+                          next[idx] = { ...next[idx], otherFee: Number(e.target.value), total: Number(next[idx].pucFee || 0) + Number(next[idx].taxFee || 0) + Number(e.target.value) };
+                          setPayoutFormData({ ...payoutFormData, vehicleBreakdowns: next });
+                        }}
+                        className="px-2 py-1 bg-white border border-slate-200 rounded"
+                      />
+                      <span className="text-right font-bold text-emerald-700">₹{(Number(b.pucFee || 0) + Number(b.taxFee || 0) + Number(b.otherFee || 0)).toLocaleString('en-IN')}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

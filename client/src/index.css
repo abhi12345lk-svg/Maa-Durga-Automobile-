@@ -2872,3 +2872,26 @@ label.text-\[0\.75rem\],
 }
 
 
+
+/* ================= GLOBAL MOBILE & TABLET RESPONSIVE POLISH ================= */
+html, body, #root {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .fixed.inset-0 > div {
+    max-width: 96vw !important;
+    max-height: 92vh !important;
+  }
+
+  /* Prevent status dots and badges from squishing on narrow mobile screens */
+  span.rounded-full.w-2\.5,
+  span.rounded-full.w-1\.5 {
+    flex-shrink: 0 !important;
+  }
+}

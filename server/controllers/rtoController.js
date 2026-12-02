@@ -259,6 +259,23 @@ exports.getAgentPayouts = async (req, res) => {
   }
 };
 
+const normalizeBreakdowns = (vehicleBreakdowns = []) => {
+  if (!Array.isArray(vehicleBreakdowns)) return [];
+  const seen = new Set();
+  const list = [];
+  for (const item of vehicleBreakdowns) {
+    const reg = (item?.registrationNumber || '').trim().toUpperCase();
+    if (!reg || seen.has(reg)) continue;
+    seen.add(reg);
+    const pucFee = Math.max(0, Number(item.pucFee || 0));
+    const taxFee = Math.max(0, Number(item.taxFee || 0));
+    const otherFee = Math.max(0, Number(item.otherFee || 0));
+    const total = pucFee + taxFee + otherFee;
+    list.push({ registrationNumber: reg, pucFee, taxFee, otherFee, total });
+  }
+  return list;
+};
+
 // @desc Record batch payment to RTO Agent
 exports.createAgentPayout = async (req, res) => {
   try {
@@ -270,33 +287,43 @@ exports.createAgentPayout = async (req, res) => {
       paymentMode = 'Cash',
       totalFiles = 1,
       vehicleRegNos = [],
+      vehicleBreakdowns = [],
       serviceType = 'Ownership Transfer & RTO Works',
       receiptNo = '',
       notes = '',
       status = 'Completed'
     } = req.body;
 
-    if (!agentName || !amountPaid) {
-      return res.status(400).json({ error: 'Agent Name and Amount Paid are required' });
+    const cleanBreakdowns = normalizeBreakdowns(vehicleBreakdowns);
+    const breakdownTotal = cleanBreakdowns.reduce((sum, b) => sum + b.total, 0);
+    const finalAmount = (amountPaid !== undefined && amountPaid !== null && Number(amountPaid) > 0)
+      ? Number(amountPaid)
+      : breakdownTotal;
+
+    if (!agentName || finalAmount <= 0) {
+      return res.status(400).json({ error: 'Agent Name and valid Amount Paid (or vehicle breakdown) are required' });
     }
 
     const count = await RtoAgentPayout.countDocuments();
     const payoutId = `MDA-AP-${(count + 1).toString().padStart(4, '0')}-${Date.now().toString().slice(-4)}`;
 
-    // Clean vehicle registration numbers array
-    const regList = Array.isArray(vehicleRegNos)
+    // Clean & deduplicate vehicle registration numbers array
+    const rawRegList = Array.isArray(vehicleRegNos)
       ? vehicleRegNos.map(v => (typeof v === 'string' ? v.trim().toUpperCase() : '')).filter(Boolean)
       : (typeof vehicleRegNos === 'string' ? vehicleRegNos.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : []);
+    const regList = Array.from(new Set([...rawRegList, ...cleanBreakdowns.map(b => b.registrationNumber)]));
 
     const newPayout = await RtoAgentPayout.create({
       payoutId,
       agentName: agentName.trim(),
       agentPhone: agentPhone.trim(),
       payoutDate: new Date(payoutDate),
-      amountPaid: Number(amountPaid),
+      amountPaid: finalAmount,
       paymentMode,
       totalFiles: Number(totalFiles || regList.length || 1),
       vehicleRegNos: regList,
+      vehicleBreakdowns: cleanBreakdowns,
+      breakdownTotal,
       serviceType,
       receiptNo: receiptNo.trim(),
       notes: notes.trim(),
@@ -312,7 +339,7 @@ exports.createAgentPayout = async (req, res) => {
         direction: 'OUT',
         paymentType: 'RTO Agent Batch Payout',
         category: 'RTO_SERVICE',
-        amount: Number(amountPaid),
+        amount: finalAmount,
         paymentMode: ['Cash', 'UPI', 'Bank', 'Cheque'].includes(paymentMode) ? paymentMode : 'Cash',
         partyName: agentName.trim(),
         partyType: 'Vendor',
@@ -330,21 +357,64 @@ exports.createAgentPayout = async (req, res) => {
     logActivity({
       action: 'PAYMENT',
       module: 'RTO',
-      description: `Recorded RTO Agent Payout #${payoutId} of ₹${Number(amountPaid).toLocaleString('en-IN')} to agent "${agentName.trim()}" for ${newPayout.totalFiles} vehicle files (${regList.slice(0, 3).join(', ')}${regList.length > 3 ? '...' : ''}).`,
+      description: `Recorded RTO Agent Payout #${payoutId} of ₹${finalAmount.toLocaleString('en-IN')} to agent "${agentName.trim()}" for ${newPayout.totalFiles} vehicle files (${regList.slice(0, 3).join(', ')}${regList.length > 3 ? '...' : ''}).`,
       entityId: payoutId,
       entityType: 'RtoAgentPayout',
       severity: 'INFO',
-      metadata: { payoutId, agentName, amountPaid, totalFiles: newPayout.totalFiles, vehicleRegNos: regList },
+      metadata: { payoutId, agentName, amountPaid: finalAmount, totalFiles: newPayout.totalFiles, vehicleRegNos: regList },
       req
     });
 
     res.status(201).json({
       success: true,
-      message: `RTO Agent payout of ₹${Number(amountPaid).toLocaleString('en-IN')} recorded successfully!`,
+      message: `RTO Agent payout of ₹${finalAmount.toLocaleString('en-IN')} recorded successfully!`,
       data: newPayout
     });
   } catch (err) {
     console.error('createAgentPayout error:', err);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// @desc Update RTO Agent batch payout & per-vehicle breakdown
+exports.updateAgentPayout = async (req, res) => {
+  try {
+    const { id } = req.params;
+    let payout = null;
+    if (id.match(/^[0-9a-fA-F]{24}$/)) payout = await RtoAgentPayout.findById(id);
+    if (!payout) payout = await RtoAgentPayout.findOne({ payoutId: id });
+    if (!payout) return res.status(404).json({ error: 'Payout record not found' });
+
+    if (req.body.agentName !== undefined) payout.agentName = req.body.agentName.trim();
+    if (req.body.agentPhone !== undefined) payout.agentPhone = req.body.agentPhone.trim();
+    if (req.body.paymentMode !== undefined) payout.paymentMode = req.body.paymentMode;
+    if (req.body.serviceType !== undefined) payout.serviceType = req.body.serviceType;
+    if (req.body.receiptNo !== undefined) payout.receiptNo = req.body.receiptNo.trim();
+    if (req.body.notes !== undefined) payout.notes = req.body.notes.trim();
+    if (req.body.status !== undefined) payout.status = req.body.status;
+
+    if (Array.isArray(req.body.vehicleBreakdowns)) {
+      const cleanBreakdowns = normalizeBreakdowns(req.body.vehicleBreakdowns);
+      const breakdownTotal = cleanBreakdowns.reduce((sum, b) => sum + b.total, 0);
+      payout.vehicleBreakdowns = cleanBreakdowns;
+      payout.breakdownTotal = breakdownTotal;
+      if (cleanBreakdowns.length > 0) {
+        payout.vehicleRegNos = Array.from(new Set([...(payout.vehicleRegNos || []), ...cleanBreakdowns.map(b => b.registrationNumber)]));
+        payout.totalFiles = Math.max(payout.totalFiles || 1, payout.vehicleRegNos.length);
+      }
+      if (req.body.amountPaid !== undefined) {
+        payout.amountPaid = Number(req.body.amountPaid);
+      } else if (breakdownTotal > 0) {
+        payout.amountPaid = breakdownTotal;
+      }
+    } else if (req.body.amountPaid !== undefined) {
+      payout.amountPaid = Number(req.body.amountPaid);
+    }
+
+    await payout.save();
+    res.json({ success: true, data: payout });
+  } catch (err) {
+    console.error('updateAgentPayout error:', err);
     res.status(500).json({ error: err.message });
   }
 };

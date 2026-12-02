@@ -527,7 +527,7 @@ export default function FinanceManagement() {
             </div>
 
             {/* Quick Summary Pill Bar */}
-            <div className="p-3 bg-[#f5f4ef] border-b border-[#e6e5e1] grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="p-3 bg-[#f5f4ef] border-b border-[#e6e5e1] grid grid-cols-1 sm:grid-cols-3 gap-2 text-center text-xs">
               <div>
                 <span className="text-[#8a8882] text-[0.65rem] uppercase block">Principal</span>
                 <span className="font-semibold text-[#141413]">₹{selectedAccount.financeAmount.toLocaleString('en-IN')}</span>

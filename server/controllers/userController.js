@@ -1,8 +1,7 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
-
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_jwt_key_change_me_in_production';
+const { getJwtSecret } = require('../middleware/auth');
 
 // @desc Authenticate user & get token
 exports.login = async (req, res) => {
@@ -50,7 +49,7 @@ exports.login = async (req, res) => {
     const role = (user.role || 'STAFF').toUpperCase();
     const token = jwt.sign(
       { id: user._id, username: user.username, role, name: user.name },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '7d' }
     );
 
