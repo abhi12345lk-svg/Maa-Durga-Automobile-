@@ -174,6 +174,7 @@ export default function App() {
   const [payments, setPayments] = useState([]);
   const [notificationsList, setNotificationsList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dbError, setDbError] = useState(null);
 
   // Modals state
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
@@ -247,33 +248,49 @@ export default function App() {
     try {
       // Only show full-screen spinner on first cold initialization
       setLoading(prev => (prev && !dashboardData ? true : false));
-      const [
-        dash, vehs, custs, sls, pays,
-        srvs, stf, stgs, prts, notifs
-      ] = await Promise.all([
-        api.getDashboard().catch(() => null),
-        api.getVehicles().catch(() => []),
-        api.getCustomers().catch(() => []),
-        api.getSales().catch(() => []),
-        api.getPayments().catch(() => []),
-        api.getRepairs().catch(() => ({ data: [] })),
-        api.getStaff().catch(() => []),
-        api.getSettings().catch(() => ({})),
-        api.getParts().catch(() => []),
-        api.getDealershipNotifications().catch(() => ({ alerts: [] }))
+      const results = await Promise.allSettled([
+        api.getDashboard(),
+        api.getVehicles(),
+        api.getCustomers(),
+        api.getSales(),
+        api.getPayments(),
+        api.getRepairs(),
+        api.getStaff(),
+        api.getSettings(),
+        api.getParts(),
+        api.getDealershipNotifications()
       ]);
 
+      const firstCoreFailure = results.slice(0, 4).find(r => r.status === 'rejected');
+      if (firstCoreFailure) {
+        setDbError(firstCoreFailure.reason?.message || 'Unable to connect to database. Please retry.');
+      } else {
+        setDbError(null);
+      }
+
+      const getVal = (idx, fallback) => results[idx].status === 'fulfilled' ? results[idx].value : null;
       const toArr = (val) => Array.isArray(val) ? val : (Array.isArray(val?.data) ? val.data : []);
 
+      const dash = getVal(0);
+      const vehs = getVal(1);
+      const custs = getVal(2);
+      const sls = getVal(3);
+      const pays = getVal(4);
+      const srvs = getVal(5);
+      const stf = getVal(6);
+      const stgs = getVal(7);
+      const prts = getVal(8);
+      const notifs = getVal(9);
+
       if (dash) setDashboardData(dash?.data || dash);
-      setVehicles(toArr(vehs));
-      setCustomers(toArr(custs));
-      setSales(toArr(sls));
-      setPayments(toArr(pays));
-      setServices(toArr(srvs));
-      setStaff(toArr(stf));
-      setSettings(stgs?.data || stgs || {});
-      setParts(toArr(prts));
+      if (vehs !== null) setVehicles(toArr(vehs));
+      if (custs !== null) setCustomers(toArr(custs));
+      if (sls !== null) setSales(toArr(sls));
+      if (pays !== null) setPayments(toArr(pays));
+      if (srvs !== null) setServices(toArr(srvs));
+      if (stf !== null) setStaff(toArr(stf));
+      if (stgs !== null) setSettings(stgs?.data || stgs || {});
+      if (prts !== null) setParts(toArr(prts));
       if (notifs?.alerts || notifs?.data?.alerts) setNotificationsList(notifs?.alerts || notifs?.data?.alerts || []);
     } catch (err) {
       console.error('Failed to load showroom datasets:', err);
@@ -551,6 +568,20 @@ export default function App() {
         />
 
         <main className="flex-1 overflow-y-auto w-full p-3 sm:p-4 md:p-6 lg:p-8 custom-scrollbar">
+          {dbError && (
+            <div className="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold">
+              <div className="flex items-center gap-2">
+                <AlertCircle size={16} className="text-red-600 shrink-0" />
+                <span>Database Sync Error: {dbError}</span>
+              </div>
+              <button
+                onClick={() => loadAllData()}
+                className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold transition-colors cursor-pointer"
+              >
+                Retry Connection
+              </button>
+            </div>
+          )}
           {loading && !dashboardData && vehicles.length === 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', gap: '14px' }}>
               <div className="spinner" />

@@ -24,8 +24,8 @@ const connectDB = async () => {
     const opts = {
       bufferCommands: false,
       maxPoolSize: isServerless ? 10 : 50,
-      serverSelectionTimeoutMS: 6000,
-      connectTimeoutMS: 6000,
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
       socketTimeoutMS: 30000,
     };
 
