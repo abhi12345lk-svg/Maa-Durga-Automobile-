@@ -299,10 +299,10 @@ export default function App() {
     }
   }, [currentUser]);
 
-  // Always refresh live data on mount and whenever navigating between tabs
+  // Load live data once on login/mount (instant reactive sync handles updates on CRUD)
   useEffect(() => {
     loadAllData();
-  }, [loadAllData, activeTab]);
+  }, [loadAllData]);
 
   // Instant reactive sync: refresh all module datasets whenever ANY CRUD occurs
   useEffect(() => {
