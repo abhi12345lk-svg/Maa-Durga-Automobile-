@@ -1714,4 +1714,55 @@ safeEmpty.forEach(ep => {
   router.delete(`/${ep}/:id`, (req, res) => res.json({ success: true }));
 });
 
+// One round trip for the first screen. Ten separate /api calls each cold-start
+// their own US-region function and each open a new Atlas socket.
+router.get('/bootstrap', requireAuth, async (req, res) => {
+  const capture = (handler) => new Promise((resolve, reject) => {
+    const fakeRes = {
+      status(code) { this.statusCode = code; return this; },
+      json(body) { resolve(body); }
+    };
+    Promise.resolve(handler(req, fakeRes)).catch(reject);
+  });
+
+  try {
+    const dashboardController = require('../controllers/dashboardController');
+    const customerController = require('../controllers/customerController');
+    const salesController = require('../controllers/salesController');
+    const paymentController = require('../controllers/paymentController');
+    const repairController = require('../controllers/repairController');
+    const partsController = require('../controllers/partsController');
+    const notificationController = require('../controllers/notificationController');
+
+    const [dashboard, customers, sales, payments, repairs, parts, notifications, vehicles, staffList, settings] = await Promise.all([
+      capture(dashboardController.getDashboardStats),
+      capture(customerController.getCustomers),
+      capture(salesController.getSales),
+      capture(paymentController.getPayments),
+      capture(repairController.getRepairs),
+      capture(partsController.getParts),
+      capture(notificationController.getNotifications),
+      Vehicle.find().sort({ createdAt: -1 }).then((list) => list.map(formatVehicle)),
+      Staff.find().sort({ createdAt: -1 }).then((list) => list.map(formatStaff)),
+      AppSetting.findOne().then((doc) => doc || AppSetting.create({}))
+    ]);
+
+    res.json({
+      dashboard,
+      vehicles,
+      customers,
+      sales,
+      payments,
+      repairs,
+      staff: staffList,
+      settings,
+      parts,
+      notifications
+    });
+  } catch (err) {
+    console.error('Bootstrap load error:', err.message);
+    res.status(500).json({ error: err.message || 'Failed to load showroom data' });
+  }
+});
+
 module.exports = router;

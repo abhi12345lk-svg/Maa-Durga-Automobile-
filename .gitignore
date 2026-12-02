@@ -46,3 +46,4 @@ server/data/safeguards/*
 !server/data/safeguards/.gitkeep
 *.zip
 *.exe
+.env*

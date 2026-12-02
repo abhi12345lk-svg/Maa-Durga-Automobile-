@@ -248,6 +248,32 @@ export default function App() {
     try {
       // Only show full-screen spinner on first cold initialization
       setLoading(prev => (prev && !dashboardData ? true : false));
+
+      try {
+        const bundle = await api.getBootstrap();
+        if (bundle && (bundle.dashboard || bundle.vehicles || bundle.customers)) {
+          const toArr = (val) => Array.isArray(val) ? val : (Array.isArray(val?.data) ? val.data : []);
+          if (bundle.dashboard) setDashboardData(bundle.dashboard?.data || bundle.dashboard);
+          if (bundle.vehicles) setVehicles(toArr(bundle.vehicles));
+          if (bundle.customers) setCustomers(toArr(bundle.customers));
+          if (bundle.sales) setSales(toArr(bundle.sales));
+          if (bundle.payments) setPayments(toArr(bundle.payments));
+          if (bundle.repairs) setServices(toArr(bundle.repairs));
+          if (bundle.staff) setStaff(toArr(bundle.staff));
+          if (bundle.settings) setSettings(bundle.settings?.data || bundle.settings || {});
+          if (bundle.parts) setParts(toArr(bundle.parts));
+          const notifs = bundle.notifications;
+          if (notifs?.alerts || notifs?.data?.alerts) setNotificationsList(notifs?.alerts || notifs?.data?.alerts || []);
+          setDbError(null);
+          return;
+        }
+      } catch (bundleErr) {
+        if (bundleErr?.status && bundleErr.status !== 404) {
+          setDbError(bundleErr.message || 'Unable to connect to database. Please retry.');
+          return;
+        }
+      }
+
       const results = await Promise.allSettled([
         api.getDashboard(),
         api.getVehicles(),

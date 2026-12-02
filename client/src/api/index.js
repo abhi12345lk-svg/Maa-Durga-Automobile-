@@ -224,6 +224,7 @@ export const api = {
   },
 
   // Dashboard & Metrics
+  getBootstrap: () => request('/bootstrap'),
   getDashboard: () => request('/dashboard', {}, () => {
     const veh = getLocal('vehicles', []);
     const cust = getLocal('customers', []);
