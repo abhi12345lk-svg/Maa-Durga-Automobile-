@@ -1549,13 +1549,13 @@ export default function RTOManagement({ currentUser }) {
       {/* Modal 2: Record Batch Agent Payout */}
       {isPayoutModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg my-8 overflow-hidden animate-in fade-in duration-150">
-            <div className="flex items-center justify-between px-5 py-4 bg-[#141413] text-white">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-4xl my-6 overflow-hidden animate-in fade-in duration-150">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#141413] text-white">
               <div className="flex items-center gap-2.5">
-                <BookOpen size={18} className="text-amber-400" />
+                <BookOpen size={20} className="text-amber-400" />
                 <div>
-                  <h2 className="text-sm font-bold tracking-wide">Record RTO Agent Batch Payout</h2>
-                  <p className="text-[0.7rem] text-slate-400">
+                  <h2 className="text-base font-bold tracking-wide">Record RTO Agent Batch Payout</h2>
+                  <p className="text-sm text-slate-200">
                     Log lump sum disbursements and file transfers to RTO agents
                   </p>
                 </div>
@@ -1568,7 +1568,7 @@ export default function RTOManagement({ currentUser }) {
               </button>
             </div>
 
-            <form onSubmit={handlePayoutSubmit} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+            <form onSubmit={handlePayoutSubmit} className="p-6 space-y-4 max-h-[82vh] overflow-y-auto text-sm text-[#141413]">
               {payoutError && (
                 <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl">
                   {payoutError}
@@ -1577,31 +1577,31 @@ export default function RTOManagement({ currentUser }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Agent Name *</label>
+                  <label className="block text-sm font-bold text-[#141413] mb-1.5">Agent Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Ramesh Sharma RTO"
                     value={payoutFormData.agentName}
                     onChange={(e) => setPayoutFormData({ ...payoutFormData, agentName: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-semibold text-[#141413] placeholder:text-slate-500 focus:outline-none focus:border-[#141413]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Agent Phone</label>
+                  <label className="block text-sm font-bold text-[#141413] mb-1.5">Agent Phone</label>
                   <input
                     type="tel"
                     placeholder="e.g. 9827011223"
                     value={payoutFormData.agentPhone}
                     onChange={(e) => setPayoutFormData({ ...payoutFormData, agentPhone: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-semibold text-[#141413] placeholder:text-slate-500 focus:outline-none focus:border-[#141413]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Amount Paid (₹) *</label>
+                  <label className="block text-sm font-bold text-[#141413] mb-1.5">Amount Paid (₹) *</label>
                   <input
                     type="number"
                     required
@@ -1609,15 +1609,15 @@ export default function RTOManagement({ currentUser }) {
                     placeholder="e.g. 15000"
                     value={payoutFormData.amountPaid}
                     onChange={(e) => setPayoutFormData({ ...payoutFormData, amountPaid: Number(e.target.value) })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-black text-emerald-700 focus:bg-white focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-black text-emerald-800 focus:outline-none focus:border-[#141413]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Payment Mode</label>
+                  <label className="block text-sm font-bold text-[#141413] mb-1.5">Payment Mode</label>
                   <select
                     value={payoutFormData.paymentMode}
                     onChange={(e) => setPayoutFormData({ ...payoutFormData, paymentMode: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold focus:bg-white focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-semibold text-[#141413] focus:outline-none focus:border-[#141413]"
                   >
                     <option value="Cash">Cash Handover</option>
                     <option value="UPI / Online">UPI / PhonePe / GPay</option>
@@ -1629,29 +1629,29 @@ export default function RTOManagement({ currentUser }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Payout Date</label>
+                  <label className="block text-sm font-bold text-[#141413] mb-1.5">Payout Date</label>
                   <input
                     type="date"
                     value={payoutFormData.payoutDate}
                     onChange={(e) => setPayoutFormData({ ...payoutFormData, payoutDate: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-semibold text-[#141413] focus:outline-none focus:border-[#141413]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Total Files Dispatched</label>
+                  <label className="block text-sm font-bold text-[#141413] mb-1.5">Total Files Dispatched</label>
                   <input
                     type="number"
                     min={1}
                     value={payoutFormData.totalFiles}
                     onChange={(e) => setPayoutFormData({ ...payoutFormData, totalFiles: Number(e.target.value) })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:bg-white focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-bold text-[#141413] focus:outline-none focus:border-[#141413]"
                   />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-[0.72rem] font-bold text-slate-700">Is payment ki gaadiyan</label>
+                  <label className="block text-sm font-bold text-[#141413]">Is payment ki gaadiyan</label>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                   <input
@@ -1659,12 +1659,12 @@ export default function RTOManagement({ currentUser }) {
                     placeholder="CG04AB1234, CG04CD5678"
                     value={batchPlates}
                     onChange={(e) => setBatchPlates(e.target.value.toUpperCase())}
-                    className="sm:col-span-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase font-mono font-semibold"
+                    className="sm:col-span-2 px-3 py-2.5 bg-white border border-slate-400 rounded-xl uppercase font-mono text-base font-bold text-[#141413] placeholder:text-slate-500"
                   />
                   <select
                     value={batchService}
                     onChange={(e) => setBatchService(e.target.value)}
-                    className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                    className="px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-semibold text-[#141413]"
                   >
                     {PAYMENT_SERVICES.map((service) => (
                       <option key={service} value={service}>{service === 'Aadhaar / Name Correction' ? 'Name Correction' : service}</option>
@@ -1677,17 +1677,17 @@ export default function RTOManagement({ currentUser }) {
                       placeholder="₹ har gaadi"
                       value={batchAmount}
                       onChange={(e) => setBatchAmount(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                      className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-semibold text-[#141413] placeholder:text-slate-500"
                     />
                     <button type="button" onClick={addBatchLines} className="px-3 py-2 bg-[#141413] text-white rounded-xl font-bold whitespace-nowrap">Add</button>
                   </div>
                 </div>
-                <span className="text-[0.65rem] text-slate-400 mt-0.5 block">Ek din ki 10 gaadiyan ek saath. Alag kaam (HP, PUC) ke liye service badal kar dubara Add karo.</span>
+                <span className="text-sm font-medium text-slate-700 mt-1 block">Ek din ki 10 gaadiyan ek saath. Alag kaam (HP, PUC) ke liye service badal kar dubara Add karo.</span>
               </div>
 
               {(payoutFormData.vehicleBreakdowns || []).length > 0 && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 max-h-64 overflow-y-auto">
-                  <div className="flex items-center justify-between text-[0.7rem] font-bold text-slate-700">
+                <div className="bg-slate-50 border border-slate-300 rounded-xl p-4 space-y-3 max-h-80 overflow-y-auto">
+                  <div className="flex items-center justify-between text-sm font-bold text-[#141413]">
                     <span>{payoutFormData.vehicleBreakdowns.length} lines · ₹{payoutFormData.vehicleBreakdowns.reduce((sum, line) => sum + lineAmount(line), 0).toLocaleString('en-IN')}</span>
                     <button
                       type="button"
@@ -1701,27 +1701,27 @@ export default function RTOManagement({ currentUser }) {
                     </button>
                   </div>
                   {payoutFormData.vehicleBreakdowns.map((b, idx) => (
-                    <div key={`${b.registrationNumber}-${b.serviceType || 'old'}-${idx}`} className="grid grid-cols-1 sm:grid-cols-6 gap-1.5 items-center text-[0.68rem]">
-                      <span className="font-mono font-bold text-slate-800 truncate">{b.registrationNumber}</span>
+                    <div key={`${b.registrationNumber}-${b.serviceType || 'old'}-${idx}`} className="grid grid-cols-1 sm:grid-cols-6 gap-2 items-center text-sm">
+                      <span className="font-mono font-bold text-[#141413]">{b.registrationNumber}</span>
                       {b.serviceType ? (
                         <>
-                          <span className="font-semibold">{b.serviceType === 'Aadhaar / Name Correction' ? 'Name Correction' : b.serviceType}</span>
+                          <span className="font-bold text-[#141413]">{b.serviceType === 'Aadhaar / Name Correction' ? 'Name Correction' : b.serviceType}</span>
                           <input type="number" min={0} value={b.amount} onChange={(e) => {
                             const next = [...payoutFormData.vehicleBreakdowns];
                             next[idx] = { ...next[idx], amount: Number(e.target.value) };
                             setPayoutFormData({ ...payoutFormData, vehicleBreakdowns: next, amountPaid: next.reduce((sum, line) => sum + lineAmount(line), 0) });
-                          }} className="px-2 py-1 bg-white border border-slate-200 rounded" />
+                          }} className="px-2.5 py-2 bg-white border border-slate-400 rounded-lg text-sm font-semibold text-[#141413]" />
                           <input type="date" value={b.agentPaidRtoOn ? String(b.agentPaidRtoOn).substring(0, 10) : ''} onChange={(e) => {
                             const next = [...payoutFormData.vehicleBreakdowns];
                             next[idx] = { ...next[idx], agentPaidRtoOn: e.target.value };
                             setPayoutFormData({ ...payoutFormData, vehicleBreakdowns: next });
-                          }} className="px-2 py-1 bg-white border border-slate-200 rounded" title="Agent ne RTO ko kab diya" />
+                          }} className="px-2.5 py-2 bg-white border border-slate-400 rounded-lg text-sm font-semibold text-[#141413]" title="Agent ne RTO ko kab diya" />
                           <div className="flex flex-col gap-1">
                             <input type="text" placeholder="Challan no." value={b.challanNumber || ''} onChange={(e) => {
                               const next = [...payoutFormData.vehicleBreakdowns];
                               next[idx] = { ...next[idx], challanNumber: e.target.value };
                               setPayoutFormData({ ...payoutFormData, vehicleBreakdowns: next });
-                            }} className="px-2 py-1 bg-white border border-slate-200 rounded" />
+                            }} className="px-2.5 py-2 bg-white border border-slate-400 rounded-lg text-sm font-semibold text-[#141413] placeholder:text-slate-500" />
                             <input type="file" accept="image/*" onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (!file) return;
@@ -1736,7 +1736,7 @@ export default function RTOManagement({ currentUser }) {
                                 setPayoutFormData({ ...payoutFormData, vehicleBreakdowns: next });
                               };
                               reader.readAsDataURL(file);
-                            }} className="text-[0.6rem]" />
+                            }} className="text-sm font-medium text-[#141413]" />
                           </div>
                         </>
                       ) : (
@@ -1770,34 +1770,34 @@ export default function RTOManagement({ currentUser }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Service Batch Category</label>
+                  <label className="block text-sm font-bold text-[#141413] mb-1.5">Service Batch Category</label>
                   <input
                     type="text"
                     value={payoutFormData.serviceType}
                     onChange={(e) => setPayoutFormData({ ...payoutFormData, serviceType: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-semibold text-[#141413] focus:outline-none focus:border-[#141413]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Voucher / Receipt Ref #</label>
+                  <label className="block text-sm font-bold text-[#141413] mb-1.5">Voucher / Receipt Ref #</label>
                   <input
                     type="text"
                     placeholder="e.g. VCH-9921"
                     value={payoutFormData.receiptNo}
                     onChange={(e) => setPayoutFormData({ ...payoutFormData, receiptNo: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:bg-white focus:outline-none"
+                    className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-mono font-semibold text-[#141413] placeholder:text-slate-500 focus:outline-none focus:border-[#141413]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[0.72rem] font-bold text-slate-700 mb-1">Diary Notes / Settlement Remarks</label>
+                <label className="block text-sm font-bold text-[#141413] mb-1.5">Diary Notes / Settlement Remarks</label>
                 <textarea
                   rows={2}
                   placeholder="e.g. Paid advance for 15 files ownership transfer at RTO Raipur"
                   value={payoutFormData.notes}
                   onChange={(e) => setPayoutFormData({ ...payoutFormData, notes: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                  className="w-full px-3 py-2.5 bg-white border border-slate-400 rounded-xl text-base font-semibold text-[#141413] placeholder:text-slate-500 focus:outline-none focus:border-[#141413]"
                 />
               </div>
 
@@ -1805,7 +1805,7 @@ export default function RTOManagement({ currentUser }) {
                 <button
                   type="button"
                   onClick={() => { setIsPayoutModalOpen(false); setConfirmDuplicate(false); }}
-                  className="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 transition-colors font-semibold"
+                  className="px-4 py-2.5 border border-slate-400 rounded-xl text-[#141413] hover:bg-slate-50 transition-colors font-bold"
                 >
                   Cancel
                 </button>
