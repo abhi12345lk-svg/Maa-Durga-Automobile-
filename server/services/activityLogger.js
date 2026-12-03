@@ -82,22 +82,7 @@ async function seedInitialActivityLogs() {
     const existing = await ActivityLog.countDocuments();
     if (existing > 0) return;
 
-    console.log('Seeding initial showroom audit trail activity logs...');
     const seedLogs = [];
-
-    // 1. Initial System Setup
-    seedLogs.push({
-      logId: `MDA-LOG-${Date.now() - 86400000 * 5}-1001`,
-      action: 'SETTINGS_CHANGE',
-      module: 'SETTINGS',
-      description: 'Configured Dealership Profile, GSTIN (22AAAAA0000A1Z5) & SBI Bank settlement account.',
-      entityId: 'MDA-PROFILE',
-      entityType: 'ShowroomSettings',
-      performedBy: 'Maa Durga Auto Admin',
-      userRole: 'ADMIN',
-      severity: 'SUCCESS',
-      timestamp: new Date(Date.now() - 86400000 * 5)
-    });
 
     // 2. Fetch purchases and log
     const purchases = await VehiclePurchase.find().limit(5);
