@@ -1,4 +1,5 @@
 const RtoRecord = require('../models/RtoRecord');
+const OwnershipTransfer = require('../models/OwnershipTransfer');
 const RtoAgentPayout = require('../models/RtoAgentPayout');
 const Vehicle = require('../models/Vehicle');
 const Payment = require('../models/Payment');
@@ -6,6 +7,46 @@ const { logActivity } = require('../services/activityLogger');
 const { sumRtoSpend, syncMany } = require('../services/rtoCostService');
 const { stampCertificate, pucCertificateError, pucFileBlock, certificatesFor } = require('../services/pucService');
 const { clearHpOnCompletedDrc } = require('../services/hpClearService');
+const {
+  PAYMENT_STATUSES,
+  normalizeBreakdowns,
+  findDuplicatePayments,
+  duplicateMessage,
+  writePayoutServiceRecords,
+  removePayoutRecords,
+  buildVehicleRegister,
+  buildAgentStatement,
+  buildColourBoard
+} = require('../services/rtoPaymentSync');
+
+const syncPayoutCashbook = async (payout, regList = []) => {
+  const plates = (regList.length ? regList : (payout.vehicleRegNos || [])).filter(Boolean);
+  const payload = {
+    direction: 'OUT',
+    paymentType: 'RTO Agent Payment',
+    category: 'RTO_AGENT_FEE',
+    amount: Number(payout.amountPaid),
+    paymentMode: payout.paymentMode || 'Cash',
+    partyName: payout.agentName,
+    partyType: 'Agent',
+    referenceId: payout.payoutId,
+    transactionRef: payout.payoutId,
+    paymentDate: payout.payoutDate || new Date(),
+    status: 'Cleared',
+    receiptNo: payout.receiptNo || `RCP-AP-${payout.payoutId}`,
+    notes: `Agent ${payout.agentName} ko ₹${Number(payout.amountPaid).toLocaleString('en-IN')} diye. ${plates.length} gaadi: ${plates.join(', ')}`,
+    recordedBy: payout.createdBy || 'Admin'
+  };
+  const existing = await Payment.findOne({ referenceId: payout.payoutId, direction: 'OUT' });
+  if (existing) {
+    Object.assign(existing, payload);
+    return existing.save();
+  }
+  return Payment.create({
+    paymentId: `MDA-PAY-${Date.now().toString().slice(-6)}`,
+    ...payload
+  });
+};
 
 const generateRtoId = async () => {
   const count = await RtoRecord.countDocuments();
@@ -62,7 +103,7 @@ exports.getRtoRecords = async (req, res) => {
       pages: Math.ceil(total / limit)
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 };
 
@@ -76,7 +117,7 @@ exports.getRtoRecordById = async (req, res) => {
     if (!record) return res.status(404).json({ error: 'RTO record not found' });
     res.json(record);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 };
 
@@ -104,6 +145,19 @@ exports.createRtoRecord = async (req, res) => {
     const regNo = (registrationNumber || '').trim().toUpperCase();
     if (!regNo || !serviceType) {
       return res.status(400).json({ error: 'Registration Number and Service Type are required' });
+    }
+
+    const paymentAmount = Number(amountPaidToAgent || 0);
+    const paymentStatus = PAYMENT_STATUSES.includes(req.body.paymentStatus) ? req.body.paymentStatus : 'Pending';
+    if (!req.body.confirmDuplicate && paymentAmount > 0 && paymentStatus === 'Paid') {
+      const hits = await findDuplicatePayments([{
+        registrationNumber: regNo,
+        serviceType,
+        amount: paymentAmount
+      }], req.body.dealerPaidAgentOn || applicationDate || new Date());
+      if (hits.length) {
+        return res.status(409).json({ error: duplicateMessage(hits), code: 'DUPLICATE_RTO_PAYMENT', duplicates: hits });
+      }
     }
 
     // Link vehicle if exists
@@ -136,7 +190,13 @@ exports.createRtoRecord = async (req, res) => {
       pucIssueDate: req.body.pucIssueDate || undefined,
       remarks: remarks || '',
       documents,
-      linkedVehicleId: v?._id
+      linkedVehicleId: v?._id,
+      paymentStatus: PAYMENT_STATUSES.includes(req.body.paymentStatus) ? req.body.paymentStatus : 'Pending',
+      dealerPaidAgentOn: req.body.dealerPaidAgentOn || undefined,
+      agentPaidRtoOn: req.body.agentPaidRtoOn || undefined,
+      paymentMode: req.body.paymentMode || '',
+      transactionRef: req.body.transactionRef || '',
+      payoutId: ''
     });
 
     stampCertificate(newRecord, req.body);
@@ -162,7 +222,7 @@ exports.createRtoRecord = async (req, res) => {
       data
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 };
 
@@ -179,7 +239,8 @@ exports.updateRtoRecord = async (req, res) => {
     const fields = [
       'serviceType', 'applicationDate', 'documentSubmissionDetails', 'agentName',
       'amountPaidToAgent', 'govtFee', 'serviceStatus', 'status', 'challanPaidBy', 'challanNumber',
-      'applicationNumber', 'pucCertificateNo', 'pucIssueDate', 'completionDate', 'remarks', 'documents'
+      'applicationNumber', 'pucCertificateNo', 'pucIssueDate', 'completionDate', 'remarks', 'documents',
+      'paymentStatus', 'dealerPaidAgentOn', 'agentPaidRtoOn', 'paymentMode', 'transactionRef'
     ];
 
     fields.forEach(f => {
@@ -204,7 +265,7 @@ exports.updateRtoRecord = async (req, res) => {
     saved.hpCleared = hpCleared.length;
     res.json(saved);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 };
 
@@ -222,7 +283,7 @@ exports.deleteRtoRecord = async (req, res) => {
     await syncMany([regNo]);
     res.json({ success: true, message: 'RTO record deleted' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 };
 
@@ -311,25 +372,72 @@ exports.getAgentPayouts = async (req, res) => {
     });
   } catch (err) {
     console.error('getAgentPayouts error:', err);
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 };
 
-const normalizeBreakdowns = (vehicleBreakdowns = []) => {
-  if (!Array.isArray(vehicleBreakdowns)) return [];
-  const seen = new Set();
-  const list = [];
-  for (const item of vehicleBreakdowns) {
-    const reg = (item?.registrationNumber || '').trim().toUpperCase();
-    if (!reg || seen.has(reg)) continue;
-    seen.add(reg);
-    const pucFee = Math.max(0, Number(item.pucFee || 0));
-    const taxFee = Math.max(0, Number(item.taxFee || 0));
-    const otherFee = Math.max(0, Number(item.otherFee || 0));
-    const total = pucFee + taxFee + otherFee;
-    list.push({ registrationNumber: reg, pucFee, taxFee, otherFee, total });
+// @desc One colour row per vehicle: HP termination and ownership, side by side
+exports.getColourBoard = async (req, res) => {
+  try {
+    const [vehicles, hpRecords, transfers, ownershipFiles] = await Promise.all([
+      Vehicle.find().select('registrationNumber registration_no make model vehicleName status lifecycle_stage'),
+      RtoRecord.find({ serviceType: 'HP Termination' }).select('registrationNumber vehicleName serviceStatus status'),
+      OwnershipTransfer.find().select('registrationNumber vehicleName transferStatus status currentOwner newOwner'),
+      RtoRecord.find({ serviceType: 'Ownership Transfer' }).select('registrationNumber vehicleName serviceStatus status')
+    ]);
+    res.json(buildColourBoard({ vehicles, hpRecords, transfers, ownershipFiles }));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
   }
-  return list;
+};
+
+// @desc What was given to each agent, what reached the RTO, and what is still with the agent
+exports.getAgentStatement = async (req, res) => {
+  try {
+    const { agentName, fromDate, toDate } = req.query;
+    const filter = {};
+    if (agentName && agentName !== 'ALL') filter.agentName = agentName;
+    if (fromDate || toDate) {
+      filter.payoutDate = {};
+      if (fromDate) filter.payoutDate.$gte = new Date(fromDate);
+      if (toDate) {
+        const end = new Date(toDate);
+        end.setHours(23, 59, 59, 999);
+        filter.payoutDate.$lte = end;
+      }
+    }
+    const payouts = await RtoAgentPayout.find(filter).sort({ payoutDate: -1 });
+    const payoutIds = payouts.map((payout) => payout.payoutId).filter(Boolean);
+    const records = payoutIds.length
+      ? await RtoRecord.find({ payoutId: { $in: payoutIds } })
+      : [];
+    res.json(buildAgentStatement(payouts, records));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
+  }
+};
+
+// @desc Vehicle-number payment register: each RTO service and the agent payment behind it
+exports.getRtoByVehicle = async (req, res) => {
+  try {
+    const reg = String(req.query.registrationNumber || '').trim().toUpperCase();
+    if (!reg) return res.status(400).json({ error: 'Vehicle number is required' });
+
+    const [records, payouts, transfers] = await Promise.all([
+      RtoRecord.find({ registrationNumber: reg }).sort({ dealerPaidAgentOn: -1, createdAt: -1 }),
+      RtoAgentPayout.find({
+        $or: [
+          { vehicleRegNos: reg },
+          { 'vehicleBreakdowns.registrationNumber': reg }
+        ]
+      }).sort({ payoutDate: -1 }),
+      OwnershipTransfer.find({ registrationNumber: reg }).sort({ rtoSubmissionDate: -1, createdAt: -1 })
+    ]);
+
+    res.json(buildVehicleRegister(reg, records, payouts, transfers));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
+  }
 };
 
 // @desc Record batch payment to RTO Agent
@@ -360,6 +468,17 @@ exports.createAgentPayout = async (req, res) => {
       return res.status(400).json({ error: 'Agent Name and valid Amount Paid (or vehicle breakdown) are required' });
     }
 
+    if (!req.body.confirmDuplicate) {
+      const hits = await findDuplicatePayments(cleanBreakdowns, payoutDate);
+      if (hits.length) {
+        return res.status(409).json({
+          error: duplicateMessage(hits),
+          code: 'DUPLICATE_RTO_PAYMENT',
+          duplicates: hits
+        });
+      }
+    }
+
     const count = await RtoAgentPayout.countDocuments();
     const payoutId = `MDA-AP-${(count + 1).toString().padStart(4, '0')}-${Date.now().toString().slice(-4)}`;
 
@@ -387,30 +506,10 @@ exports.createAgentPayout = async (req, res) => {
       createdBy: req.user?.name || 'Admin'
     });
 
-    await syncMany(regList);
+    await writePayoutServiceRecords(newPayout, cleanBreakdowns);
+    if (!cleanBreakdowns.some((line) => line.serviceType)) await syncMany(regList);
 
-    // Record OUT transaction in Cashbook Payment model
-    try {
-      await Payment.create({
-        paymentId: `MDA-PAY-${Date.now().toString().slice(-6)}`,
-        receiptNo: receiptNo || `RCP-AP-${payoutId}`,
-        direction: 'OUT',
-        paymentType: 'RTO Agent Batch Payout',
-        category: 'RTO_SERVICE',
-        amount: finalAmount,
-        paymentMode: ['Cash', 'UPI', 'Bank', 'Cheque'].includes(paymentMode) ? paymentMode : 'Cash',
-        partyName: agentName.trim(),
-        partyType: 'Vendor',
-        referenceId: payoutId,
-        transactionRef: payoutId,
-        paymentDate: new Date(payoutDate),
-        status: 'Cleared',
-        notes: `Batch RTO payment to agent ${agentName.trim()} for ${newPayout.totalFiles} files: ${regList.join(', ')}`,
-        recordedBy: req.user?.name || 'Admin'
-      });
-    } catch (e) {
-      console.warn('Could not post to Cashbook Payment (non-fatal):', e.message);
-    }
+    await syncPayoutCashbook(newPayout, regList);
 
     logActivity({
       action: 'PAYMENT',
@@ -430,7 +529,7 @@ exports.createAgentPayout = async (req, res) => {
     });
   } catch (err) {
     console.error('createAgentPayout error:', err);
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 };
 
@@ -455,15 +554,26 @@ exports.updateAgentPayout = async (req, res) => {
     if (req.body.receiptNo !== undefined) payout.receiptNo = req.body.receiptNo.trim();
     if (req.body.notes !== undefined) payout.notes = req.body.notes.trim();
     if (req.body.status !== undefined) payout.status = req.body.status;
+    if (req.body.payoutDate !== undefined) payout.payoutDate = new Date(req.body.payoutDate);
 
     if (Array.isArray(req.body.vehicleBreakdowns)) {
       const cleanBreakdowns = normalizeBreakdowns(req.body.vehicleBreakdowns);
+      if (!req.body.confirmDuplicate) {
+        const hits = await findDuplicatePayments(cleanBreakdowns, req.body.payoutDate || payout.payoutDate, payout.payoutId);
+        if (hits.length) {
+          return res.status(409).json({
+            error: duplicateMessage(hits),
+            code: 'DUPLICATE_RTO_PAYMENT',
+            duplicates: hits
+          });
+        }
+      }
       const breakdownTotal = cleanBreakdowns.reduce((sum, b) => sum + b.total, 0);
       payout.vehicleBreakdowns = cleanBreakdowns;
       payout.breakdownTotal = breakdownTotal;
       if (cleanBreakdowns.length > 0) {
-        payout.vehicleRegNos = Array.from(new Set([...(payout.vehicleRegNos || []), ...cleanBreakdowns.map(b => b.registrationNumber)]));
-        payout.totalFiles = Math.max(payout.totalFiles || 1, payout.vehicleRegNos.length);
+        payout.vehicleRegNos = Array.from(new Set(cleanBreakdowns.map(b => b.registrationNumber)));
+        payout.totalFiles = Math.max(1, payout.vehicleRegNos.length);
       }
       if (req.body.amountPaid !== undefined) {
         payout.amountPaid = Number(req.body.amountPaid);
@@ -475,15 +585,19 @@ exports.updateAgentPayout = async (req, res) => {
     }
 
     await payout.save();
+    if (Array.isArray(req.body.vehicleBreakdowns)) {
+      await writePayoutServiceRecords(payout, payout.vehicleBreakdowns);
+    }
     await syncMany([
       ...previousRegs,
       ...(payout.vehicleRegNos || []),
       ...(payout.vehicleBreakdowns || []).map((line) => line.registrationNumber)
     ]);
+    await syncPayoutCashbook(payout);
     res.json({ success: true, data: payout });
   } catch (err) {
     console.error('updateAgentPayout error:', err);
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 };
 
@@ -502,6 +616,8 @@ exports.deleteAgentPayout = async (req, res) => {
       ...(payout.vehicleBreakdowns || []).map((line) => line.registrationNumber)
     ];
     await RtoAgentPayout.deleteOne({ _id: payout._id });
+    await Payment.deleteMany({ referenceId: payout.payoutId, direction: 'OUT', category: 'RTO_AGENT_FEE' });
+    await removePayoutRecords(payout.payoutId);
     await syncMany(payoutRegs);
 
     logActivity({
@@ -516,6 +632,6 @@ exports.deleteAgentPayout = async (req, res) => {
 
     res.json({ success: true, message: 'Agent payout record deleted successfully' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 };

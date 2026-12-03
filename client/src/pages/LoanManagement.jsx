@@ -124,7 +124,7 @@ export default function LoanManagement() {
   const handleOpenBounceModal = (inst) => {
     setSelectedInst(inst);
     setBounceData({
-      bounceCharge: 500,
+      bounceCharge: Number(selectedLoan?.latePenalty ?? 500),
       bounceReason: 'Cheque Return (Insufficient Balance)'
     });
     setIsBounceModalOpen(true);
@@ -426,7 +426,12 @@ export default function LoanManagement() {
                       <td className="py-3.5 px-4 num-tabular">
                         <div className="font-bold text-[#141413]">₹{(l.emiAmount || 0).toLocaleString('en-IN')}</div>
                         <div className="text-xs text-[#8a8882]">Due Day: {l.emiDueDate}th ({l.totalEMI} Mo)</div>
-                        <div className="text-[0.65rem] text-[#8a8882]">Grace {l.graceDays || 30} days{l.overdueCharges > 0 ? ` · Penalty ₹${Number(l.overdueCharges).toLocaleString('en-IN')}` : ''}</div>
+                        <div className="text-[0.65rem] text-[#8a8882]">
+                          {(l.emiSchedule || []).some(i => i.status === 'Overdue')
+                            ? `${l.graceDays || 30} din ho gaye · bounce mark karo`
+                            : `Notice ${l.graceDays || 30} din baad`}
+                          {l.overdueCharges > 0 ? ` · Bounce ₹${Number(l.overdueCharges).toLocaleString('en-IN')}` : ''}
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 num-tabular">
                         <div className="font-black text-sm text-[#c81e1e] dark:text-red-400">₹{(l.outstandingAmount || 0).toLocaleString('en-IN')}</div>
@@ -539,7 +544,7 @@ export default function LoanManagement() {
                 <option value={50}>50 days</option>
                 <option value={90}>90 days</option>
               </select>
-              <span className="text-[#7a7872]">then penalty ₹</span>
+              <span className="text-[#7a7872]">bounce par ₹</span>
               <input
                 type="number"
                 min="0"
@@ -621,7 +626,7 @@ export default function LoanManagement() {
                             </span>
                           ) : isOverdue ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-red-100 text-red-700">
-                              Overdue{inst.penaltyApplied ? ` +₹${Number(inst.penaltyApplied).toLocaleString('en-IN')}` : ''}
+                              Grace khatam
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-medium bg-[#f0efe9] text-[#55534e]">
@@ -1151,7 +1156,7 @@ export default function LoanManagement() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">Grace before penalty</label>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">Kitne din baad pata chale</label>
                   <select
                     value={newLoan.graceDays || 30}
                     onChange={(e) => setNewLoan({ ...newLoan, graceDays: Number(e.target.value) })}
@@ -1163,7 +1168,7 @@ export default function LoanManagement() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">Penalty after grace (₹)</label>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">Bounce charge (₹)</label>
                   <input
                     type="number"
                     min="0"
@@ -1173,6 +1178,7 @@ export default function LoanManagement() {
                   />
                 </div>
               </div>
+              <p className="text-[0.65rem] text-[#7a7872] -mt-1">Due date par charge nahi banta. 30, 50 ya 90 din baad notice aata hai. Paisa tab katega jab bounce mark karoge.</p>
 
               <div>
                 <label className="block text-xs font-medium text-[#141413] mb-1">

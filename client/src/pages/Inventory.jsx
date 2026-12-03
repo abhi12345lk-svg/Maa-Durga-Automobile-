@@ -467,6 +467,7 @@ export default function Inventory({
                       </div>
                       <span className="font-semibold text-slate-700 dark:text-slate-200 num-tabular">
                         Landed: {totalCost >= 100000 ? `₹${(totalCost / 100000).toFixed(1)}L` : `₹${totalCost.toLocaleString('en-IN')}`}
+                        {Number(vehicle.warrantyCost || 0) > 0 ? ' · warranty' : ''}
                       </span>
                     </div>
                   </div>
@@ -707,7 +708,11 @@ export default function Inventory({
                   const partsCost = Number(v.partsCost ?? v.parts_cost ?? 0);
                   const labourCost = Number(v.labourCost ?? v.labour_cost ?? 0);
                   const rtoOther = Number(v.rtoCost ?? v.rto_cost ?? 0) + Number(v.otherCost ?? v.other_cost ?? 0);
-                  const totalLanded = Number(v.totalCost ?? v.total_cost ?? (purchase + repair + partsCost + labourCost + rtoOther));
+                  const warrantyCost = Number(v.warrantyCost || 0);
+                  const storedLanded = v.totalCost ?? v.total_cost;
+                  const totalLanded = storedLanded != null
+                    ? Number(storedLanded)
+                    : purchase + repair + partsCost + labourCost + rtoOther + warrantyCost;
                   const selling = Number(v.sellingPrice ?? v.price ?? v.selling_price ?? 0);
                   const profit = Number(v.expected_profit !== undefined && v.expected_profit !== null ? v.expected_profit : (selling - totalLanded));
                   const marginPct = totalLanded > 0 ? Math.round((profit / totalLanded) * 100) : 0;
@@ -731,6 +736,9 @@ export default function Inventory({
                       <td className="font-semibold text-slate-600 dark:text-slate-300 num-tabular">₹{rtoOther.toLocaleString('en-IN')}</td>
                       <td className="font-black text-rose-600 dark:text-rose-400 num-tabular">
                         ₹{totalLanded.toLocaleString('en-IN')}
+                        {warrantyCost > 0 && (
+                          <div className="text-[0.65rem] font-semibold text-amber-700">warranty ₹{warrantyCost.toLocaleString('en-IN')}</div>
+                        )}
                       </td>
                       <td className="font-black text-blue-600 dark:text-blue-400 num-tabular">
                         ₹{selling.toLocaleString('en-IN')}

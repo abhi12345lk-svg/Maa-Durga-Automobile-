@@ -108,6 +108,7 @@ export default function RepairManagement({ currentUser }) {
       const vehicles = vRes?.data || (Array.isArray(vRes) ? vRes : []);
       setVehiclesList(vehicles);
     } catch (err) {
+      if (err?.isAuthError || err?.status === 401) return;
       console.error('Failed to load repairs:', err);
       showNotification('Failed to load workshop repair records: ' + (err.message || 'Network error'), 'error');
     } finally {

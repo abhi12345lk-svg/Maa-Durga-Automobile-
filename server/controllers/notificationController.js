@@ -78,7 +78,7 @@ exports.getNotifications = async (req, res) => {
       });
     });
 
-    // 4. EMI grace has ended: overdue plus the penalty already written on the account
+    // 4. EMI grace has ended: tell the shop. The charge is not written until a bounce is marked.
     const activeFinance = await FinanceAccount.find({ accountClosedStatus: { $nin: ['Closed', 'Settled'] } }).limit(100);
     const activeLoans = await LoanRecord.find({ accountClosedStatus: { $nin: ['Closed', 'Settled'] } }).limit(100);
     await financialService.sweepGracePenalties(activeFinance);
@@ -94,12 +94,12 @@ exports.getNotifications = async (req, res) => {
           const dueAmt = Number(inst.amount || inst.installmentAmount || 0) - Number(inst.paidAmount || 0);
           const instNo = inst.emiNumber || inst.installmentNo;
 
-          if (inst.status === 'Overdue' || Number(inst.penaltyApplied) > 0) {
+          if (inst.status === 'Overdue') {
             alerts.push({
               id: `ovd-${acc._id}-${instNo}`,
               type: 'EMI_OVERDUE',
-              title: `Penalty added: ${name}`,
-              desc: `EMI #${instNo} for ${acc.registrationNumber} crossed the ${acc.graceDays || 30}-day grace. Penalty ₹${Number(inst.penaltyApplied || 0).toLocaleString('en-IN')} is on the account.`,
+              title: `${acc.graceDays || 30} din ho gaye: ${name}`,
+              desc: `EMI #${instNo} (${acc.registrationNumber}) abhi bhi pending hai. Charge nahi kata. Bounce mark karoge tab ₹${Number(acc.latePenalty || 0).toLocaleString('en-IN')} lagega.`,
               severity: 'critical',
               tab,
               date: inst.dueDate

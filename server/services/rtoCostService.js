@@ -10,6 +10,7 @@ const shopPaidFile = (record) => {
   if (record.serviceType === 'Challan' && (record.challanPaidBy === 'Seller' || record.challanPaidBy === 'Buyer')) {
     return false;
   }
+  if (record.paymentStatus === 'Rejected' || record.paymentStatus === 'Refunded') return false;
   return true;
 };
 
@@ -38,8 +39,10 @@ const sumRtoSpend = async (registrationNumber) => {
     transferFees += Number(transfer.agentFee || 0) + Number(transfer.rtoGovtFee || 0);
   });
 
+  const linkedPayoutIds = new Set(records.map((record) => record.payoutId).filter(Boolean));
   let diary = 0;
   payouts.forEach((payout) => {
+    if (linkedPayoutIds.has(payout.payoutId)) return;
     (payout.vehicleBreakdowns || []).forEach((line) => {
       if (cleanReg(line.registrationNumber) === reg) diary += Number(line.total || 0);
     });

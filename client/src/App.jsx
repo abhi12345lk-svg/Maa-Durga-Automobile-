@@ -207,6 +207,15 @@ export default function App() {
     setTimeout(() => setToast(null), 3500);
   };
 
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setCurrentUser(null);
+      setDbError(null);
+    };
+    window.addEventListener('mda_session_expired', onSessionExpired);
+    return () => window.removeEventListener('mda_session_expired', onSessionExpired);
+  }, []);
+
   const handleLogin = (user, token) => {
     setCurrentUser(user);
     try {
@@ -268,6 +277,10 @@ export default function App() {
           return;
         }
       } catch (bundleErr) {
+        if (bundleErr?.isAuthError || bundleErr?.status === 401) {
+          setDbError(null);
+          return;
+        }
         if (bundleErr?.status && bundleErr.status !== 404) {
           setDbError(bundleErr.message || 'Unable to connect to database. Please retry.');
           return;
@@ -288,7 +301,7 @@ export default function App() {
       ]);
 
       const firstCoreFailure = results.slice(0, 4).find(r => r.status === 'rejected');
-      if (firstCoreFailure) {
+      if (firstCoreFailure && !firstCoreFailure.reason?.isAuthError && firstCoreFailure.reason?.status !== 401) {
         setDbError(firstCoreFailure.reason?.message || 'Unable to connect to database. Please retry.');
       } else {
         setDbError(null);

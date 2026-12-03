@@ -448,6 +448,7 @@ exports.createRepair = async (req, res) => {
           status: repair.repairStatus === 'Completed' ? 'Resolved' : 'In Progress'
         });
         await sale.save();
+        await financialService.applyWarrantyToSoldVehicle(sale);
       }
     }
 

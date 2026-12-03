@@ -261,12 +261,16 @@ exports.releaseLoanDocuments = async (req, res) => {
 exports.markInstallmentBounced = async (req, res) => {
   try {
     const { id } = req.params;
-    const { installmentNo, bounceCharge = 500, bounceReason = 'Cheque Return / Cash Loan Default' } = req.body;
+    const { installmentNo, bounceReason = 'Cheque Return / Cash Loan Default' } = req.body;
 
     let loan = null;
     if (id.match(/^[0-9a-fA-F]{24}$/)) loan = await LoanRecord.findById(id);
     if (!loan) loan = await LoanRecord.findOne({ loanId: id });
     if (!loan) return res.status(404).json({ error: 'Loan record not found' });
+
+    const bounceCharge = req.body.bounceCharge === undefined || req.body.bounceCharge === ''
+      ? Number(loan.latePenalty ?? 500)
+      : Number(req.body.bounceCharge);
 
     const num = Number(installmentNo);
     const schedule = (loan.emiSchedule && loan.emiSchedule.length) ? loan.emiSchedule : (loan.installments || []);

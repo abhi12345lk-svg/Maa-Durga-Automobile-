@@ -87,7 +87,7 @@ export default function Sales({
   });
 
   const totalGross = safeSales.reduce((sum, s) => sum + Number(s.sellingPrice || s.totalAmount || s.total_amount || 0), 0);
-  const totalInvestment = safeSales.reduce((sum, s) => sum + Number(s.totalInvestment || s.totalCost || s.total_cost || 0), 0);
+  const totalInvestment = safeSales.reduce((sum, s) => sum + Number(s.totalInvestment || s.totalCost || s.total_cost || 0) + Number(s.warrantyClaimsCost || 0), 0);
   const totalCollected = safeSales.reduce((sum, s) => sum + Number(s.paidAmount || s.paid_amount || s.downPayment || 0), 0);
   const totalOutstanding = safeSales.reduce((sum, s) => sum + Math.max(0, Number(s.balanceDue ?? (Number(s.sellingPrice || s.totalAmount || 0) - Number(s.paidAmount || 0)))), 0);
   const totalWarrantyClaims = safeSales.reduce((sum, s) => sum + Number(s.warrantyClaimsCost || 0), 0);
@@ -208,7 +208,7 @@ export default function Sales({
         <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
           <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Total Landed Investment</span>
           <span className="text-2xl font-black text-[#475569] dark:text-slate-300 mt-2 block">₹{totalInvestment.toLocaleString('en-IN')}</span>
-          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Purchase, Spares, RTO, Labour</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Purchase, repair, aur warranty</span>
         </div>
 
         <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
@@ -312,9 +312,10 @@ export default function Sales({
               ) : (
                 filtered.map((sale) => {
                   const sPrice = Number(sale.sellingPrice || sale.totalAmount || sale.final_price || 0);
-                  const inv = Number(sale.totalInvestment || sale.totalCost || sale.total_cost || (sPrice * 0.85));
-                  const origProfit = Number(sale.netProfit !== undefined ? sale.netProfit : (sale.profit !== undefined ? sale.profit : (sPrice - inv)));
+                  const baseInv = Number(sale.totalInvestment || sale.totalCost || sale.total_cost || (sPrice * 0.85));
                   const wCost = Number(sale.warrantyClaimsCost || 0);
+                  const inv = baseInv + wCost;
+                  const origProfit = Number(sale.netProfit !== undefined ? sale.netProfit : (sale.profit !== undefined ? sale.profit : (sPrice - baseInv)));
                   const profit = Number(sale.adjustedNetProfit !== undefined ? sale.adjustedNetProfit : (origProfit - wCost));
                   const paid = Number(sale.paidAmount || sale.paid_amount || sale.downPayment || 0);
                   const balance = Math.max(0, Number(sale.balanceDue ?? (sPrice - paid)));
@@ -355,8 +356,8 @@ export default function Sales({
                       </td>
                       <td className="py-3.5 px-4 text-right num-tabular">
                         <div className="font-semibold text-[#141413]">₹{inv.toLocaleString('en-IN')}</div>
-                        <div className="text-xs text-[#8a8882]" title="Includes Purchase, Repairs, RTO & Expenses">
-                          Landed Cost
+                        <div className="text-xs text-[#8a8882]" title="Purchase price stays. Warranty complaint is added into what was spent.">
+                          {wCost > 0 ? `Kharcha · warranty ₹${wCost.toLocaleString('en-IN')}` : 'Landed Cost'}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-right num-tabular">

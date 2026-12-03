@@ -250,12 +250,16 @@ exports.updateFinanceStatus = async (req, res) => {
 exports.markInstallmentBounced = async (req, res) => {
   try {
     const { id } = req.params;
-    const { installmentNo, bounceCharge = 500, bounceReason = 'Cheque Return / ECS Return' } = req.body;
+    const { installmentNo, bounceReason = 'Cheque Return / ECS Return' } = req.body;
 
     let account = null;
     if (id.match(/^[0-9a-fA-F]{24}$/)) account = await FinanceAccount.findById(id);
     if (!account) account = await FinanceAccount.findOne({ financeId: id });
     if (!account) return res.status(404).json({ error: 'Finance account not found' });
+
+    const bounceCharge = req.body.bounceCharge === undefined || req.body.bounceCharge === ''
+      ? Number(account.latePenalty ?? 500)
+      : Number(req.body.bounceCharge);
 
     const num = Number(installmentNo);
     const schedule = (account.emiSchedule && account.emiSchedule.length) ? account.emiSchedule : (account.installments || []);

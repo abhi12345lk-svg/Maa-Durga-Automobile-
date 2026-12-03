@@ -17,6 +17,17 @@ export function getToken() {
   }
 }
 
+function clearStoredSession() {
+  setToken(null);
+  try {
+    localStorage.removeItem('apex_user');
+    sessionStorage.removeItem('drivesync_user');
+  } catch {}
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('mda_session_expired'));
+  }
+}
+
 export function setToken(token) {
   try {
     if (token) {
@@ -78,23 +89,21 @@ async function request(endpoint, options = {}, fallbackAction) {
       throw new Error(err.error || 'Access denied: Requires ADMIN privileges');
     }
 
-    // 401 Unauthorized: Session invalid / expired
-    if (res.status === 401) {
-      if (endpoint === '/auth/me') {
-        console.warn('Session expired on /auth/me');
-        setToken(null);
-        localStorage.removeItem('apex_user');
-        sessionStorage.removeItem('drivesync_user');
-        sessionStorage.removeItem('drivesync_token');
-      }
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Authentication required');
+    // 401 Unauthorized: the saved login no longer matches the server
+    if (res.status === 401 && endpoint !== '/auth/logout') {
+      const errBody = await res.json().catch(() => ({}));
+      clearStoredSession();
+      const err = new Error(errBody.error || 'Authentication required');
+      err.status = 401;
+      err.isAuthError = true;
+      throw err;
     }
 
     const err = await res.json().catch(() => ({}));
     const customErr = new Error(err.error || `HTTP error ${res.status}`);
     customErr.isHttpError = true;
     customErr.status = res.status;
+    customErr.details = err;
     throw customErr;
   } catch (e) {
     const method = (options.method || 'GET').toUpperCase();
@@ -851,10 +860,13 @@ export const api = {
 
   // Core Business Module 7: RTO Management & Agent Payout Diary
   getRtoRecords: (params = '') => request(`/rto${params ? '?' + new URLSearchParams(params) : ''}`),
+  getRtoByVehicle: (registrationNumber) => request(`/rto/by-vehicle?registrationNumber=${encodeURIComponent(registrationNumber)}`),
   createRtoRecord: (data) => request('/rto', { method: 'POST', body: JSON.stringify(data) }),
   updateRtoRecord: (id, data) => request(`/rto/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteRtoRecord: (id) => request(`/rto/${id}`, { method: 'DELETE' }),
   getRtoAgentPayouts: (params = '') => request(`/rto/agent-payouts${params ? '?' + (typeof params === 'string' ? params : new URLSearchParams(params)) : ''}`),
+  getRtoAgentStatement: (params = '') => request(`/rto/agent-statement${params ? '?' + (typeof params === 'string' ? params : new URLSearchParams(params)) : ''}`),
+  getRtoColourBoard: () => request('/rto/colour-board'),
   createRtoAgentPayout: (data) => request('/rto/agent-payouts', { method: 'POST', body: JSON.stringify(data) }),
   updateRtoAgentPayout: (id, data) => request(`/rto/agent-payouts/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteRtoAgentPayout: (id) => request(`/rto/agent-payouts/${id}`, { method: 'DELETE' }),

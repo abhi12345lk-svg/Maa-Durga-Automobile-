@@ -323,7 +323,7 @@ exports.createPurchase = async (req, res) => {
       vehicle.refurbishment_cost = repCost;
       vehicle.challanCost = challanCost;
       const otherCosts = (Number(vehicle.documentationCost) || 0) + (Number(vehicle.transportationCost) || 0) + (Number(vehicle.otherCost) || 0) + (Number(vehicle.rtoCost) || 0);
-      vehicle.totalCost = totalCost + otherCosts;
+      vehicle.totalCost = totalCost + otherCosts + Number(vehicle.warrantyCost || 0);
       vehicle.total_cost = vehicle.totalCost;
       
       const currentPrice = Number(vehicle.sellingPrice || vehicle.price || vehicle.selling_price || 0);

@@ -118,14 +118,14 @@ export default function FinanceManagement() {
   const totalFinanced = useMemo(() => accounts.reduce((acc, curr) => acc + (curr.financeAmount || 0), 0), [accounts]);
   const totalOutstanding = useMemo(() => accounts.reduce((acc, curr) => acc + (curr.outstandingAmount || 0), 0), [accounts]);
   const activeCount = useMemo(() => accounts.filter(a => !a.isAccountClosed).length, [accounts]);
-  const overdueCount = useMemo(() => accounts.filter(a => a.overdueCharges > 0 || a.vehicleSeizedStatus !== 'Normal').length, [accounts]);
+  const overdueCount = useMemo(() => accounts.filter(a => a.overdueCharges > 0 || a.vehicleSeizedStatus !== 'Normal' || (a.emiSchedule || a.installments || []).some(i => i.status === 'Overdue')).length, [accounts]);
   const bouncedCount = useMemo(() => accounts.filter(a => (a.installments || a.emiSchedule || []).some(i => i.status === 'Bounced')).length, [accounts]);
 
   // Handle Mark Installment as Bounced
   const handleOpenBounceModal = (inst) => {
     setSelectedInst(inst);
     setBounceData({
-      bounceCharge: 500,
+      bounceCharge: Number(selectedAccount?.latePenalty ?? 500),
       bounceReason: 'Cheque Return (Insufficient Balance)'
     });
     setIsBounceModalOpen(true);
@@ -434,7 +434,11 @@ export default function FinanceManagement() {
                             Penalty: ₹{acc.overdueCharges.toLocaleString('en-IN')}
                           </div>
                         )}
-                        <div className="text-[0.65rem] text-[#8a8882]">Grace {acc.graceDays || 30} days</div>
+                        <div className="text-[0.65rem] text-[#8a8882]">
+                          {(acc.emiSchedule || acc.installments || []).some(i => i.status === 'Overdue')
+                            ? `${acc.graceDays || 30} din ho gaye · bounce mark karo`
+                            : `Notice ${acc.graceDays || 30} din baad`}
+                        </div>
                       </td>
                       <td className="py-3.5 px-4">
                         {acc.isAccountClosed ? (
@@ -550,7 +554,7 @@ export default function FinanceManagement() {
                 <option value={50}>50 days</option>
                 <option value={90}>90 days</option>
               </select>
-              <span className="text-[#7a7872]">then penalty ₹</span>
+              <span className="text-[#7a7872]">bounce par ₹</span>
               <input
                 type="number"
                 min="0"
@@ -628,7 +632,7 @@ export default function FinanceManagement() {
                             </span>
                           ) : isOverdue ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-red-100 text-red-700">
-                              Overdue{inst.penaltyApplied ? ` +₹${Number(inst.penaltyApplied).toLocaleString('en-IN')}` : ''}
+                              Grace khatam
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-medium bg-[#f0efe9] text-[#55534e]">
@@ -1121,7 +1125,7 @@ export default function FinanceManagement() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Grace before penalty
+                    Kitne din baad pata chale
                   </label>
                   <select
                     value={newAccount.graceDays || 30}
@@ -1135,7 +1139,7 @@ export default function FinanceManagement() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Penalty after grace (₹)
+                    Bounce charge (₹)
                   </label>
                   <input
                     type="number"
@@ -1146,7 +1150,7 @@ export default function FinanceManagement() {
                   />
                 </div>
               </div>
-              <p className="text-[0.65rem] text-[#7a7872] -mt-1">An unpaid EMI becomes overdue and this penalty is added by itself when the grace ends. A cheque bounce is still marked separately.</p>
+              <p className="text-[0.65rem] text-[#7a7872] -mt-1">Due date par charge nahi banta. 30, 50 ya 90 din baad notice aata hai. Paisa tab katega jab bounce mark karoge.</p>
 
               <div>
                 <label className="block text-xs font-medium text-[#141413] mb-1">

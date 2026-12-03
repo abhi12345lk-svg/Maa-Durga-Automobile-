@@ -52,27 +52,22 @@ const daysPastDue = (dueDate, today = new Date()) => {
   return Math.floor((now.getTime() - due.getTime()) / 86400000);
 };
 
-// After the account's own grace (30, 50 or 90 days), an unpaid EMI becomes
-// Overdue and its penalty is written once. A cheque bounce stays a separate charge.
+// After the account's own grace (30, 50 or 90 days) an unpaid EMI is marked
+// Overdue so a notice can be raised. No money is written here. The charge is
+// added only when someone marks that EMI as bounced.
 exports.applyGracePenalty = (account) => {
   if (!account || account.accountClosedStatus === 'Closed' || account.accountClosedStatus === 'Settled') {
     return false;
   }
   const grace = ALLOWED_GRACE.includes(Number(account.graceDays)) ? Number(account.graceDays) : 30;
-  const charge = Math.max(0, Number(account.latePenalty ?? 500));
   const schedule = Array.isArray(account.emiSchedule) ? account.emiSchedule : [];
   let changed = false;
 
   schedule.forEach((inst) => {
-    if (!inst || inst.status === 'Paid') return;
+    if (!inst || inst.status === 'Paid' || inst.status === 'Bounced' || inst.status === 'Overdue') return;
     if (daysPastDue(inst.dueDate) < grace) return;
     if (inst.status === 'Pending' || inst.status === 'Partial') {
       inst.status = 'Overdue';
-      changed = true;
-    }
-    if (!Number(inst.penaltyApplied) && charge > 0) {
-      inst.penaltyApplied = charge;
-      account.overdueCharges = Number(account.overdueCharges || 0) + charge;
       changed = true;
     }
   });
@@ -261,6 +256,52 @@ exports.processEmiCollection = async ({
     paymentRecord,
     account: accountDoc
   };
+};
+
+// Folds after-sale warranty into what was spent. The original purchase price stays as paid to the seller.
+const foldWarrantyCost = (vehicle, warrantyCost) => {
+  const previous = Number(vehicle?.warrantyCost || 0);
+  const next = Math.max(0, Number(warrantyCost || 0));
+  const purchaseCost = Number(vehicle?.purchaseCost || vehicle?.purchase_price || vehicle?.purchase_cost || 0);
+  const components = purchaseCost
+    + Number(vehicle?.repairCost || 0)
+    + Number(vehicle?.challanCost || 0)
+    + Number(vehicle?.documentationCost || 0)
+    + Number(vehicle?.transportationCost || 0)
+    + Number(vehicle?.labourCost || 0)
+    + Number(vehicle?.otherCost || 0)
+    + Number(vehicle?.rtoCost || vehicle?.rto_cost || 0);
+  const stored = Number(vehicle?.totalCost || 0);
+  const base = stored > 0 ? stored - previous : components;
+  const totalCost = Math.max(0, base + next);
+  return { purchaseCost, warrantyCost: next, totalCost };
+};
+
+exports.foldWarrantyCost = foldWarrantyCost;
+
+exports.applyWarrantyToSoldVehicle = async (sale, session = null) => {
+  if (!sale) return null;
+  const reg = String(sale.registrationNumber || sale.registrationNo || '').toUpperCase().trim();
+  if (!reg && !sale.vehicleId) return null;
+
+  const vehicle = await Vehicle.findOne({
+    $or: [
+      ...(reg ? [{ registrationNumber: reg }, { registration_no: reg }] : []),
+      ...(sale.vehicleId ? [{ vehicleId: sale.vehicleId }] : [])
+    ]
+  }).session(session);
+  if (!vehicle) return null;
+
+  const folded = foldWarrantyCost(vehicle, sale.warrantyClaimsCost);
+  vehicle.warrantyCost = folded.warrantyCost;
+  vehicle.totalCost = folded.totalCost;
+  vehicle.total_cost = folded.totalCost;
+  const selling = Number(sale.sellingPrice || sale.totalAmount || vehicle.sellingPrice || 0);
+  const profit = Number(sale.adjustedNetProfit !== undefined ? sale.adjustedNetProfit : (selling - folded.totalCost));
+  vehicle.expected_profit = profit;
+  vehicle.profit = profit;
+  await vehicle.save({ session });
+  return vehicle;
 };
 
 // 4. Vehicle Repair Cost Reconciliation Helper
@@ -781,6 +822,7 @@ exports.reverseWarrantyClaim = async (repairDoc, session = null) => {
       sale.adjustedNetProfit = baseProfit - sale.warrantyClaimsCost;
 
       await sale.save({ session });
+      await exports.applyWarrantyToSoldVehicle(sale, session);
     }
   }
 

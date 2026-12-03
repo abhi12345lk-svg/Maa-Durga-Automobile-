@@ -506,7 +506,7 @@ export default function Payments({
                           <div className="text-[0.68rem] text-[#7a7872]">{p.partyType || 'Party'}</div>
                         </td>
                         <td className="py-3 px-4 max-w-xs truncate">
-                          <span className="font-medium text-[#141413]">{p.category}</span>
+                          <span className="font-medium text-[#141413]">{p.category === 'RTO_AGENT_FEE' ? 'RTO Agent Payment' : p.category}</span>
                           {p.notes && <span className="text-[#7a7872]"> · {p.notes}</span>}
                         </td>
                         <td className="py-3 px-4 font-mono text-[#7a7872]">
@@ -913,7 +913,7 @@ export default function Payments({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#7a7872]">NATURE OF TRANSACTION:</span>
-                  <span className="font-semibold text-[#141413]">{selectedReceipt.category}</span>
+                  <span className="font-semibold text-[#141413]">{selectedReceipt.category === 'RTO_AGENT_FEE' ? 'RTO Agent Payment' : selectedReceipt.category}</span>
                 </div>
                 {selectedReceipt.vehicleRegNo && (
                   <div className="flex justify-between">

@@ -125,6 +125,7 @@ exports.getVehicleLandedCost = async (req, res) => {
         rtoDiaryCost: rtoSpend.diary,
         otherExpenses,
         totalInvestment,
+        spentWithWarranty: totalInvestment + warrantyClaimsCost,
         suggestedSellingPrice: Number(vehicle?.sellingPrice || vehicle?.price || (totalInvestment * 1.15)),
         status: vehicle?.status || 'Available',
         warrantyClaimsCost,
@@ -209,7 +210,7 @@ exports.getSales = async (req, res) => {
       const adjProf = Number(s.adjustedNetProfit !== undefined ? s.adjustedNetProfit : (prof - wCost));
       
       totalSalesRevenue += sPrice;
-      totalInvestmentCost += inv;
+      totalInvestmentCost += inv + wCost;
       totalNetProfit += prof;
       totalWarrantyClaimsCost += wCost;
       totalAdjustedNetProfit += adjProf;
@@ -882,13 +883,8 @@ exports.recordWarrantyClaim = async (req, res) => {
     sale.adjustedNetProfit = (Number(sale.netProfit) || 0) - sale.warrantyClaimsCost;
     await sale.save();
 
-    // 5. Update Vehicle profit field
-    if (regNo) {
-      await Vehicle.updateOne(
-        { registrationNumber: regNo },
-        { profit: sale.adjustedNetProfit }
-      );
-    }
+    // Purchase price stays. Warranty is added into what was spent, and the car's profit follows.
+    await financialService.applyWarrantyToSoldVehicle(sale);
 
     // 6. Log in ActivityLog
     logActivity({
@@ -1088,6 +1084,8 @@ exports.getVehicleWorkProof = async (req, res) => {
           purchasePrice,
           preDeliveryRefurbishmentCost: preDeliveryTotalCost,
           totalLandedCost: purchasePrice + preDeliveryTotalCost,
+          warrantyClaimsCost,
+          spentWithWarranty: purchasePrice + preDeliveryTotalCost + warrantyClaimsCost,
           sellingPrice,
           originalNetProfit,
           warrantyClaimsCost,

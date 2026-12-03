@@ -43,6 +43,18 @@ const rtoRecordSchema = new mongoose.Schema({
     default: 'Pending'
   },
   status:                     { type: String, default: 'Pending' },
+
+  // Money the shop paid the agent, separate from whether the RTO file is finished.
+  paymentStatus: {
+    type: String,
+    enum: ['Paid', 'Pending', 'In Process', 'Rejected', 'Refunded'],
+    default: 'Pending'
+  },
+  dealerPaidAgentOn:          { type: Date },
+  agentPaidRtoOn:             { type: Date },
+  paymentMode:                { type: String, default: '' },
+  transactionRef:             { type: String, default: '' },
+  payoutId:                   { type: String, default: '' },
   
   challanNumber:              { type: String, default: '' },
   applicationNumber:          { type: String, default: '' },

@@ -32,6 +32,7 @@ const vehicleSchema = new mongoose.Schema({
   rtoCost:            { type: Number, default: 0 },
   transportationCost: { type: Number, default: 0 },
   otherCost:          { type: Number, default: 0 },
+  warrantyCost:       { type: Number, default: 0 },
   totalCost:          { type: Number, default: 0 },
   targetMargin:       { type: Number, default: 10 },
   sellingPrice:       { type: Number, default: 0 },
