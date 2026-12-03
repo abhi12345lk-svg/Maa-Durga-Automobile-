@@ -34,6 +34,7 @@ exports.getLoans = async (req, res) => {
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
+    await financialService.sweepGracePenalties(loans);
 
     // Stats
     const activeCount = await LoanRecord.countDocuments({ accountClosedStatus: 'Active' });
@@ -73,6 +74,7 @@ exports.getLoanById = async (req, res) => {
     if (id.match(/^[0-9a-fA-F]{24}$/)) loan = await LoanRecord.findById(id);
     if (!loan) loan = await LoanRecord.findOne({ loanId: id });
     if (!loan) return res.status(404).json({ error: 'Loan record not found' });
+    await financialService.sweepGracePenalties([loan]);
     res.json(loan);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -97,6 +99,8 @@ exports.createLoan = async (req, res) => {
       emiDueDate = 10,
       emiSource = 'Showroom Cash Finance Desk',
       documentsHeld = 'Original RC Smart Card, Signed Form 29/30',
+      graceDays = 30,
+      latePenalty = 500,
       remarks
     } = req.body;
 
@@ -104,6 +108,7 @@ exports.createLoan = async (req, res) => {
     const custName = (customer || req.body.customerName || '').trim();
     const lAmount = Number(loanAmount || 0);
     const tenure = Number(totalEMI || 6);
+    const chosenGrace = [30, 50, 90].includes(Number(graceDays)) ? Number(graceDays) : 30;
 
     if (!regNo || !custName || !lAmount) {
       return res.status(400).json({ error: 'Registration Number, Customer Name, and Loan Amount are required' });
@@ -146,6 +151,8 @@ exports.createLoan = async (req, res) => {
       emiDueDate: Number(emiDueDate || 10),
       emiAmount,
       emiSource,
+      graceDays: chosenGrace,
+      latePenalty: Math.max(0, Number(latePenalty ?? 500)),
       totalPayable,
       totalPaid: 0,
       penalty: 0,
@@ -159,6 +166,7 @@ exports.createLoan = async (req, res) => {
       remarks: remarks || '',
       linkedVehicleId: v?._id
     });
+    await financialService.sweepGracePenalties([loan]);
 
     // Debit customer ledger
     if (customerId) {
@@ -311,12 +319,17 @@ exports.updateLoan = async (req, res) => {
 
     const fields = [
       'vehicleSeizedStatus', 'seizureRemarks', 'accountClosedStatus', 'overdueCharges',
-      'remarks', 'releaseNotes', 'collateral'
+      'graceDays', 'latePenalty', 'remarks', 'releaseNotes', 'collateral'
     ];
     fields.forEach(f => {
       if (req.body[f] !== undefined) loan[f] = req.body[f];
     });
+    if (req.body.graceDays !== undefined && ![30, 50, 90].includes(Number(loan.graceDays))) {
+      loan.graceDays = 30;
+    }
+    if (req.body.latePenalty !== undefined) loan.latePenalty = Math.max(0, Number(loan.latePenalty));
 
+    financialService.applyGracePenalty(loan);
     await loan.save();
     res.json(loan);
   } catch (err) {

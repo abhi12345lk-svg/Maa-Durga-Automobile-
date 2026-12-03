@@ -39,6 +39,8 @@ const financeAccountSchema = new mongoose.Schema({
   totalPaid:          { type: Number, default: 0 },
   penalty:            { type: Number, default: 0 },
   overdueCharges:     { type: Number, default: 0 },
+  graceDays:          { type: Number, enum: [30, 50, 90], default: 30 },
+  latePenalty:        { type: Number, default: 500 },
   outstandingAmount:  { type: Number, default: 0 },
   
   accountClosedStatus:{ type: String, enum: ['Active', 'Closed', 'Settled'], default: 'Active' },

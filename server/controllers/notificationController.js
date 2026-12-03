@@ -3,6 +3,8 @@ const OwnershipTransfer = require('../models/OwnershipTransfer');
 const RtoRecord = require('../models/RtoRecord');
 const FinanceAccount = require('../models/FinanceAccount');
 const LoanRecord = require('../models/LoanRecord');
+const financialService = require('../services/financialService');
+const { fleetPucAlerts } = require('../services/pucService');
 const Part = require('../models/Part');
 const VehicleSale = require('../models/VehicleSale');
 
@@ -51,6 +53,19 @@ exports.getNotifications = async (req, res) => {
       serviceStatus: { $in: ['Pending', 'In Process'] }
     }).limit(10);
 
+    const pucAlerts = await fleetPucAlerts();
+    pucAlerts.slice(0, 10).forEach((alert) => {
+      alerts.push({
+        id: `puc-${alert.registrationNumber}`,
+        type: alert.kind === 'expired' ? 'PUC_EXPIRED' : 'PUC_MISSING',
+        title: alert.kind === 'expired' ? `PUC expired: ${alert.registrationNumber}` : `PUC missing: ${alert.registrationNumber}`,
+        desc: alert.detail,
+        severity: 'critical',
+        tab: 'rto',
+        date: new Date()
+      });
+    });
+
     pendingRto.forEach(r => {
       alerts.push({
         id: `rto-${r._id}`,
@@ -63,40 +78,48 @@ exports.getNotifications = async (req, res) => {
       });
     });
 
-    // 4. EMI Due & 5. EMI Overdue
-    const activeFinance = await FinanceAccount.find({ isAccountClosed: false }).limit(20);
-    activeFinance.forEach(acc => {
-      (acc.installments || []).forEach(inst => {
-        if (inst.status !== 'Paid') {
-          const dueD = new Date(inst.dueDate);
-          const isOverdue = dueD < today;
-          const dueDays = Math.ceil((dueD - today) / (1000 * 60 * 60 * 24));
-          const dueAmt = inst.installmentAmount - (inst.paidAmount || 0);
+    // 4. EMI grace has ended: overdue plus the penalty already written on the account
+    const activeFinance = await FinanceAccount.find({ accountClosedStatus: { $nin: ['Closed', 'Settled'] } }).limit(100);
+    const activeLoans = await LoanRecord.find({ accountClosedStatus: { $nin: ['Closed', 'Settled'] } }).limit(100);
+    await financialService.sweepGracePenalties(activeFinance);
+    await financialService.sweepGracePenalties(activeLoans);
 
-          if (isOverdue) {
+    const pushEmiAlerts = (rows, tab) => {
+      rows.forEach((acc) => {
+        const name = acc.customerName || acc.customer;
+        (acc.emiSchedule || []).forEach((inst) => {
+          if (inst.status === 'Paid') return;
+          const dueD = new Date(inst.dueDate);
+          const dueDays = Math.ceil((dueD - today) / 86400000);
+          const dueAmt = Number(inst.amount || inst.installmentAmount || 0) - Number(inst.paidAmount || 0);
+          const instNo = inst.emiNumber || inst.installmentNo;
+
+          if (inst.status === 'Overdue' || Number(inst.penaltyApplied) > 0) {
             alerts.push({
-              id: `ovd-${acc._id}-${inst.installmentNo}`,
+              id: `ovd-${acc._id}-${instNo}`,
               type: 'EMI_OVERDUE',
-              title: `Overdue EMI: ${acc.customerName}`,
-              desc: `₹${dueAmt.toLocaleString('en-IN')} overdue for ${acc.registrationNumber} (Instalment #${inst.installmentNo})`,
+              title: `Penalty added: ${name}`,
+              desc: `EMI #${instNo} for ${acc.registrationNumber} crossed the ${acc.graceDays || 30}-day grace. Penalty ₹${Number(inst.penaltyApplied || 0).toLocaleString('en-IN')} is on the account.`,
               severity: 'critical',
-              tab: 'finance-accounts',
+              tab,
               date: inst.dueDate
             });
           } else if (dueDays >= 0 && dueDays <= 7) {
             alerts.push({
-              id: `due-${acc._id}-${inst.installmentNo}`,
+              id: `due-${acc._id}-${instNo}`,
               type: 'EMI_DUE',
-              title: `EMI Due in ${dueDays} days: ${acc.customerName}`,
-              desc: `₹${dueAmt.toLocaleString('en-IN')} due on ${new Date(inst.dueDate).toLocaleDateString('en-IN')}`,
+              title: `EMI Due in ${dueDays} days: ${name}`,
+              desc: `₹${dueAmt.toLocaleString('en-IN')} due on ${dueD.toLocaleDateString('en-IN')}`,
               severity: 'warning',
-              tab: 'finance-accounts',
+              tab,
               date: inst.dueDate
             });
           }
-        }
+        });
       });
-    });
+    };
+    pushEmiAlerts(activeFinance, 'finance-accounts');
+    pushEmiAlerts(activeLoans, 'loans');
 
     // 6. Low Stock Spare Parts
     const lowParts = await Part.find().limit(50);

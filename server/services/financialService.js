@@ -41,6 +41,51 @@ exports.generateEmiSchedule = (loanAmount, tenureMonths, ratePercent = 12, start
   };
 };
 
+const ALLOWED_GRACE = [30, 50, 90];
+
+const daysPastDue = (dueDate, today = new Date()) => {
+  const due = new Date(dueDate);
+  const now = new Date(today);
+  if (Number.isNaN(due.getTime())) return 0;
+  due.setHours(0, 0, 0, 0);
+  now.setHours(0, 0, 0, 0);
+  return Math.floor((now.getTime() - due.getTime()) / 86400000);
+};
+
+// After the account's own grace (30, 50 or 90 days), an unpaid EMI becomes
+// Overdue and its penalty is written once. A cheque bounce stays a separate charge.
+exports.applyGracePenalty = (account) => {
+  if (!account || account.accountClosedStatus === 'Closed' || account.accountClosedStatus === 'Settled') {
+    return false;
+  }
+  const grace = ALLOWED_GRACE.includes(Number(account.graceDays)) ? Number(account.graceDays) : 30;
+  const charge = Math.max(0, Number(account.latePenalty ?? 500));
+  const schedule = Array.isArray(account.emiSchedule) ? account.emiSchedule : [];
+  let changed = false;
+
+  schedule.forEach((inst) => {
+    if (!inst || inst.status === 'Paid') return;
+    if (daysPastDue(inst.dueDate) < grace) return;
+    if (inst.status === 'Pending' || inst.status === 'Partial') {
+      inst.status = 'Overdue';
+      changed = true;
+    }
+    if (!Number(inst.penaltyApplied) && charge > 0) {
+      inst.penaltyApplied = charge;
+      account.overdueCharges = Number(account.overdueCharges || 0) + charge;
+      changed = true;
+    }
+  });
+
+  return changed;
+};
+
+exports.sweepGracePenalties = async (accounts) => {
+  for (const account of accounts || []) {
+    if (exports.applyGracePenalty(account)) await account.save();
+  }
+};
+
 // 2. Customer Ledger Recording Helper (Atomic running balance calculation)
 exports.recordLedgerTransaction = async ({
   customerId,
@@ -290,8 +335,9 @@ exports.reconcileVehicleRepairCost = async (registrationNumber, vehicleId, sessi
   const transCost = Number(vehicle.transportationCost || 0);
   const labCost = Number(vehicle.labourCost || 0);
   const othCost = Number(vehicle.otherCost || 0);
+  const rtoCost = Number(vehicle.rtoCost || vehicle.rto_cost || 0);
 
-  vehicle.totalCost = pCost + rCost + chCost + docCost + transCost + labCost + othCost;
+  vehicle.totalCost = pCost + rCost + chCost + docCost + transCost + labCost + othCost + rtoCost;
   vehicle.total_cost = vehicle.totalCost;
 
   // Preserve dealer selling price and update expected profit

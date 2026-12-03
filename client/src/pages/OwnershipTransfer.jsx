@@ -28,6 +28,8 @@ export default function OwnershipTransfer({ currentUser }) {
     applicationNo: '',
     documentsSentToRTO: 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC',
     documentsPending: 'None',
+    sellerOtp: '',
+    buyerOtp: '',
     sellerOtpStatus: 'Pending',
     buyerOtpStatus: 'Pending',
     rtoSubmissionDate: new Date().toISOString().substring(0, 10),
@@ -80,6 +82,12 @@ export default function OwnershipTransfer({ currentUser }) {
       setError('Please fill in Registration Number, Current Owner, and New Owner.');
       return;
     }
+    const sellerReady = formData.sellerOtpStatus === 'Exempted' || /^\d{4,8}$/.test(formData.sellerOtp || '');
+    const buyerReady = formData.buyerOtpStatus === 'Exempted' || /^\d{4,8}$/.test(formData.buyerOtp || '');
+    if (['In Process', 'Completed'].includes(formData.transferStatus) && (!sellerReady || !buyerReady)) {
+      setError('Enter the seller OTP and the buyer OTP before this file can go to RTO or be marked complete.');
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
@@ -111,6 +119,8 @@ export default function OwnershipTransfer({ currentUser }) {
       applicationNo: t.applicationNo || '',
       documentsSentToRTO: t.documentsSentToRTO || 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC',
       documentsPending: t.documentsPending || 'None',
+      sellerOtp: t.sellerOtp || '',
+      buyerOtp: t.buyerOtp || '',
       sellerOtpStatus: t.sellerOtpStatus || 'Pending',
       buyerOtpStatus: t.buyerOtpStatus || 'Pending',
       rtoSubmissionDate: t.rtoSubmissionDate ? new Date(t.rtoSubmissionDate).toISOString().substring(0, 10) : new Date().toISOString().substring(0, 10),
@@ -122,16 +132,6 @@ export default function OwnershipTransfer({ currentUser }) {
       remarks: t.remarks || ''
     });
     setIsModalOpen(true);
-  };
-
-  const handleToggleOtp = async (transferId, party, currentStatus) => {
-    const nextStatus = currentStatus === 'Verified' ? 'Pending' : 'Verified';
-    try {
-      await api.updateTransferOtp(transferId, { party, status: nextStatus });
-      await fetchTransfers();
-    } catch (err) {
-      alert(err.message || 'Failed to update OTP status');
-    }
   };
 
   const handleDelete = async (id) => {
@@ -148,7 +148,9 @@ export default function OwnershipTransfer({ currentUser }) {
   const pendingAlertCount = transfers.filter(t => (t.transferStatus || t.status) !== 'Completed').length;
   const inProcessCount = transfers.filter(t => (t.transferStatus || t.status) === 'In Process').length;
   const completedCount = transfers.filter(t => (t.transferStatus || t.status) === 'Completed').length;
-  const pendingOtpCount = transfers.filter(t => (t.sellerOtpStatus !== 'Verified' || t.buyerOtpStatus !== 'Verified') && (t.transferStatus || t.status) !== 'Completed').length;
+  const pendingOtpCount = transfers.filter(t => (t.sellerOtpStatus !== 'Verified' && t.sellerOtpStatus !== 'Exempted' || t.buyerOtpStatus !== 'Verified' && t.buyerOtpStatus !== 'Exempted') && (t.transferStatus || t.status) !== 'Completed').length;
+  const sellerReady = formData.sellerOtpStatus === 'Exempted' || /^\d{4,8}$/.test(formData.sellerOtp || '');
+  const buyerReady = formData.buyerOtpStatus === 'Exempted' || /^\d{4,8}$/.test(formData.buyerOtp || '');
 
   return (
     <div className="space-y-6">
@@ -182,6 +184,8 @@ export default function OwnershipTransfer({ currentUser }) {
               applicationNo: '',
               documentsSentToRTO: 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC',
               documentsPending: 'None',
+              sellerOtp: '',
+              buyerOtp: '',
               sellerOtpStatus: 'Pending',
               buyerOtpStatus: 'Pending',
               rtoSubmissionDate: new Date().toISOString().substring(0, 10),
@@ -348,39 +352,27 @@ export default function OwnershipTransfer({ currentUser }) {
                         {t.rtoSubmissionDate ? new Date(t.rtoSubmissionDate).toLocaleDateString('en-IN') : 'N/A'}
                       </td>
                       <td className="py-3 px-3.5">
-                        <div className="flex flex-col gap-1 items-start min-w-[130px]">
-                          <div className="flex items-center gap-1.5 w-full justify-between">
-                            <span className="text-[0.66rem] text-[#75736d] font-semibold">Seller:</span>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleOtp(t._id || t.transferId, 'seller', t.sellerOtpStatus)}
-                              title="Click to toggle Seller OTP status"
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-bold border transition-colors ${
-                                t.sellerOtpStatus === 'Verified'
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
-                                  : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                              }`}
-                            >
-                              {t.sellerOtpStatus === 'Verified' ? <CheckCircle2 size={10} className="text-emerald-600" /> : <Clock size={10} className="text-amber-600" />}
-                              <span>{t.sellerOtpStatus === 'Verified' ? 'Verified' : 'Pending'}</span>
-                            </button>
-                          </div>
-                          <div className="flex items-center gap-1.5 w-full justify-between">
-                            <span className="text-[0.66rem] text-[#75736d] font-semibold">Buyer:</span>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleOtp(t._id || t.transferId, 'buyer', t.buyerOtpStatus)}
-                              title="Click to toggle Buyer OTP status"
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-bold border transition-colors ${
-                                t.buyerOtpStatus === 'Verified'
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
-                                  : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                              }`}
-                            >
-                              {t.buyerOtpStatus === 'Verified' ? <CheckCircle2 size={10} className="text-emerald-600" /> : <Clock size={10} className="text-amber-600" />}
-                              <span>{t.buyerOtpStatus === 'Verified' ? 'Verified' : 'Pending'}</span>
-                            </button>
-                          </div>
+                        <div className="flex flex-col gap-1 items-start min-w-[140px]">
+                          {[
+                            ['Seller', t.sellerOtpStatus, t.sellerOtp],
+                            ['Buyer', t.buyerOtpStatus, t.buyerOtp]
+                          ].map(([label, otpStatus, code]) => {
+                            const done = otpStatus === 'Verified' || otpStatus === 'Exempted';
+                            const text = otpStatus === 'Exempted' ? 'NOC' : (code || 'Pending');
+                            return (
+                              <div key={label} className="flex items-center gap-1.5 w-full justify-between">
+                                <span className="text-[0.66rem] text-[#75736d] font-semibold">{label}:</span>
+                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-bold border ${
+                                  done
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                    : 'bg-amber-50 text-amber-800 border-amber-300'
+                                }`}>
+                                  {done ? <CheckCircle2 size={10} className="text-emerald-600" /> : <Clock size={10} className="text-amber-600" />}
+                                  <span className="font-mono">{text}</span>
+                                </span>
+                              </div>
+                            );
+                          })}
                         </div>
                       </td>
                       <td className="py-3 px-3.5 text-center">
@@ -532,10 +524,14 @@ export default function OwnershipTransfer({ currentUser }) {
                     className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded font-semibold focus:outline-none"
                   >
                     <option value="Pending">Pending Submission</option>
-                    <option value="In Process">In Process at RTO</option>
-                    <option value="Completed">Completed (RC Handed Over)</option>
+                    <option value="In Process" disabled={!(sellerReady && buyerReady)}>In Process at RTO</option>
+                    <option value="Completed" disabled={!(sellerReady && buyerReady)}>Completed (RC Handed Over)</option>
                     <option value="Rejected">Rejected / Objections</option>
                   </select>
+                  {!(sellerReady && buyerReady) && (
+                    <p className="mt-1 text-[0.65rem] text-amber-800">RTO and completion stay locked until both OTP codes are saved.</p>
+                  )}
+                  <p className="mt-1 text-[0.65rem] text-amber-800">A PUC certificate less than 6 months old is also required before this file can go to RTO.</p>
                 </div>
               </div>
 
@@ -559,34 +555,49 @@ export default function OwnershipTransfer({ currentUser }) {
                   <span className="text-[0.65rem] text-[#75736d]">Both OTPs required for transfer</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label className="block text-[0.7rem] font-semibold text-[#141413] mb-1">Seller Parivahan OTP Status</label>
-                    <select
-                      value={formData.sellerOtpStatus || 'Pending'}
-                      onChange={(e) => setFormData({ ...formData, sellerOtpStatus: e.target.value })}
-                      className={`w-full px-2.5 py-1.5 rounded font-semibold text-xs border focus:outline-none ${
-                        formData.sellerOtpStatus === 'Verified' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-amber-800 border-amber-300'
-                      }`}
-                    >
-                      <option value="Pending">⏳ Pending (Seller OTP Awaited)</option>
-                      <option value="Verified">✅ Verified (OTP Submitted)</option>
-                      <option value="Exempted">Exempted / Offline Physical NOC</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[0.7rem] font-semibold text-[#141413] mb-1">Buyer Parivahan OTP Status</label>
-                    <select
-                      value={formData.buyerOtpStatus || 'Pending'}
-                      onChange={(e) => setFormData({ ...formData, buyerOtpStatus: e.target.value })}
-                      className={`w-full px-2.5 py-1.5 rounded font-semibold text-xs border focus:outline-none ${
-                        formData.buyerOtpStatus === 'Verified' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-amber-800 border-amber-300'
-                      }`}
-                    >
-                      <option value="Pending">⏳ Pending (Buyer OTP Awaited)</option>
-                      <option value="Verified">✅ Verified (OTP Submitted)</option>
-                      <option value="Exempted">Exempted / Offline Physical NOC</option>
-                    </select>
-                  </div>
+                  {[
+                    ['seller', 'Seller', 'sellerOtp', 'sellerOtpStatus'],
+                    ['buyer', 'Buyer', 'buyerOtp', 'buyerOtpStatus']
+                  ].map(([party, label, codeKey, statusKey]) => (
+                    <div key={party}>
+                      <label className="block text-[0.7rem] font-semibold text-[#141413] mb-1">{label} Parivahan OTP</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={8}
+                        placeholder="4 to 8 digit code"
+                        value={formData[codeKey] || ''}
+                        disabled={formData[statusKey] === 'Exempted'}
+                        onChange={(e) => {
+                          const code = e.target.value.replace(/\D/g, '').slice(0, 8);
+                          setFormData({
+                            ...formData,
+                            [codeKey]: code,
+                            [statusKey]: code.length >= 4 ? 'Verified' : 'Pending'
+                          });
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded font-mono text-xs border border-amber-300 bg-white focus:outline-none disabled:bg-slate-100"
+                      />
+                      <select
+                        value={formData[statusKey] === 'Exempted' ? 'Exempted' : (String(formData[codeKey] || '').length >= 4 ? 'Verified' : 'Pending')}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setFormData({
+                            ...formData,
+                            [statusKey]: next,
+                            [codeKey]: next === 'Exempted' ? '' : formData[codeKey]
+                          });
+                        }}
+                        className={`mt-1 w-full px-2.5 py-1.5 rounded font-semibold text-xs border focus:outline-none ${
+                          formData[statusKey] === 'Pending' ? 'bg-white text-amber-800 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        }`}
+                      >
+                        <option value="Pending">Pending</option>
+                        <option value="Verified" disabled={String(formData[codeKey] || '').length < 4}>Verified from this code</option>
+                        <option value="Exempted">Exempted / physical NOC</option>
+                      </select>
+                    </div>
+                  ))}
                 </div>
               </div>
 

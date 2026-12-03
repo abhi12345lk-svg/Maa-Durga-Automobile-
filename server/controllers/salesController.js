@@ -10,6 +10,7 @@ const Payment = require('../models/Payment');
 const OwnershipTransfer = require('../models/OwnershipTransfer');
 const LoanRecord = require('../models/LoanRecord');
 const financialService = require('../services/financialService');
+const { sumRtoSpend, syncVehicleRtoCost } = require('../services/rtoCostService');
 const { logActivity } = require('../services/activityLogger');
 
 const generateSaleId = async (prefix = 'MDA-SALE') => {
@@ -72,17 +73,14 @@ exports.getVehicleLandedCost = async (req, res) => {
       repairCost = Number(vehicle.repairCost);
     }
 
-    // 4. RTO Expenses
+    // 4. RTO Expenses already sitting on this car (files, transfer fees, agent diary)
+    const rtoSpend = await sumRtoSpend(regNo);
+    const rtoExpenses = rtoSpend.total;
     const rtoRecords = await RtoRecord.find({
       $or: [
         { registrationNumber: regNo },
         { vehicleId: vehicle?.vehicleId || '' }
       ]
-    });
-
-    let rtoExpenses = 0;
-    rtoRecords.forEach(r => {
-      rtoExpenses += Number(r.totalCost || (Number(r.amountPaidToAgent || 0) + Number(r.govtFee || 0)));
     });
 
     // 5. Other Specific Vehicle Expenses (Avoid duplicating repairs/parts/RTO)
@@ -122,6 +120,9 @@ exports.getVehicleLandedCost = async (req, res) => {
         labourCharges,
         otherRepairExpenses,
         rtoExpenses,
+        rtoFileCost: rtoSpend.files,
+        rtoTransferCost: rtoSpend.transferFees,
+        rtoDiaryCost: rtoSpend.diary,
         otherExpenses,
         totalInvestment,
         suggestedSellingPrice: Number(vehicle?.sellingPrice || vehicle?.price || (totalInvestment * 1.15)),
@@ -301,6 +302,7 @@ exports.createSale = async (req, res) => {
     }
 
     // 2. Fetch Landed Cost from original modules (Zero duplication)
+    await syncVehicleRtoCost(regNo);
     const vehicle = await Vehicle.findOne({
       $or: [
         { registrationNumber: regNo },
@@ -341,17 +343,9 @@ exports.createSale = async (req, res) => {
     if (repairCost === 0 && Number(vehicle?.repairCost || 0) > 0) repairCost = Number(vehicle.repairCost);
     if (repairCost === 0 && req.body.repairCost) repairCost = Number(req.body.repairCost);
 
-    // RTO
-    const rtoRecords = await RtoRecord.find({
-      $or: [
-        { registrationNumber: regNo },
-        { vehicleId: vehicle?.vehicleId || '' }
-      ]
-    });
-    let rtoExpenses = 0;
-    rtoRecords.forEach(r => {
-      rtoExpenses += Number(r.totalCost || (Number(r.amountPaidToAgent || 0) + Number(r.govtFee || 0)));
-    });
+    // RTO already written onto the car. Kept as its own line so the sale shows the split.
+    const saleRto = await sumRtoSpend(regNo);
+    let rtoExpenses = saleRto.total;
     if (rtoExpenses === 0 && req.body.rtoExpenses) rtoExpenses = Number(req.body.rtoExpenses);
 
     // Other Expenses

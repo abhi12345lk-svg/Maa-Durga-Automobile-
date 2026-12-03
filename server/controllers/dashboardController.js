@@ -169,7 +169,11 @@ exports.getDashboardStats = async (req, res) => {
       serviceStatus: { $in: ['Pending', 'In Process'] }
     }).sort({ applicationDate: -1 }).limit(10);
 
-    const formattedPucAlerts = pendingPucTaxRecords.map(r => ({
+    const { fleetPucAlerts } = require('../services/pucService');
+    const certificateAlerts = await fleetPucAlerts();
+    const formattedPucAlerts = [
+      ...certificateAlerts,
+      ...pendingPucTaxRecords.map(r => ({
       rtoRecordId: r.rtoRecordId,
       serviceType: r.serviceType,
       registrationNumber: r.registrationNumber,
@@ -177,8 +181,10 @@ exports.getDashboardStats = async (req, res) => {
       agentName: r.agentName,
       serviceStatus: r.serviceStatus,
       applicationDate: r.applicationDate,
-      daysPending: Math.max(0, Math.ceil((now - new Date(r.applicationDate || now)) / (1000 * 60 * 60 * 24)))
-    }));
+      daysPending: Math.max(0, Math.ceil((now - new Date(r.applicationDate || now)) / (1000 * 60 * 60 * 24))),
+      kind: 'pending'
+    }))
+    ];
 
     res.json({
       success: true,

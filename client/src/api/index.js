@@ -878,6 +878,7 @@ export const api = {
   collectLoanEmi: (id, data) => request(`/loans/${id}/collect-emi`, { method: 'POST', body: JSON.stringify(data) }),
   markLoanBounced: (id, data) => request(`/loans/${id}/bounce`, { method: 'POST', body: JSON.stringify(data) }),
   releaseLoanDocuments: (id, data) => request(`/loans/${id}/release-documents`, { method: 'PUT', body: JSON.stringify(data) }),
+  updateLoan: (id, data) => request(`/loans/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
 
   // Step 3 Module 4: Customer Ledger
   getAllLedgerEntries: (params = '') => request(`/ledger${params ? '?' + new URLSearchParams(params) : ''}`),

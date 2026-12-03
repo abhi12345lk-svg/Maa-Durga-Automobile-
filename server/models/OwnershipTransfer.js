@@ -19,6 +19,8 @@ const ownershipTransferSchema = new mongoose.Schema({
   documentsPending:     { type: String, default: 'None' },
   
   // Parivahan Vahan 4.0 OTP Verification
+  sellerOtp:            { type: String, default: '' },
+  buyerOtp:             { type: String, default: '' },
   sellerOtpStatus:      { type: String, enum: ['Pending', 'Verified', 'Exempted'], default: 'Pending' },
   buyerOtpStatus:       { type: String, enum: ['Pending', 'Verified', 'Exempted'], default: 'Pending' },
   sellerOtpDate:        { type: Date },

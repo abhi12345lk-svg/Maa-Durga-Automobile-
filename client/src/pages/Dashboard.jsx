@@ -566,13 +566,13 @@ export default function Dashboard({
                       </span>
                     </div>
                     <div className="text-[0.7rem] text-slate-500 dark:text-slate-400 mt-0.5">
-                      <span>Assigned: {r.agentName || 'RTO Agent'}</span>
+                      <span>{r.detail || `Assigned: ${r.agentName || 'RTO Agent'}`}</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 pl-3">
                     <span className="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300">
-                      {r.daysPending || 1}d in RTO
+                      {r.kind === 'expired' ? 'Expired' : r.kind === 'missing' ? 'No PUC' : `${r.daysPending || 1}d in RTO`}
                     </span>
                     <button
                       onClick={() => onNavigate && onNavigate('rto')}

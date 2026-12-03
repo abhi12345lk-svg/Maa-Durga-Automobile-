@@ -36,6 +36,7 @@ export default function RTOManagement({ currentUser }) {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   // Agent Batch Payout Diary State
   const [payouts, setPayouts] = useState([]);
@@ -154,14 +155,29 @@ export default function RTOManagement({ currentUser }) {
       setError('Please provide Vehicle Registration Number and Service Type.');
       return;
     }
+    if (['In Process', 'Completed'].includes(formData.serviceStatus)) {
+      if (formData.serviceType === 'PUC' && (!String(formData.pucCertificateNo || '').trim() || !formData.pucIssueDate)) {
+        setError('Enter the PUC certificate number and issue date before this file can move ahead.');
+        return;
+      }
+      const known = records.find((row) => row.registrationNumber === formData.registrationNumber)?.puc;
+      if (formData.serviceType !== 'PUC' && known?.state !== 'valid') {
+        setError(known?.state === 'expired'
+          ? 'This PUC certificate is older than 6 months. Renew it before the file can move ahead.'
+          : 'Save a PUC certificate before this file can move ahead. A certificate lasts 6 months.');
+        return;
+      }
+    }
     setError('');
     setSubmitting(true);
     try {
-      if (selectedRecord && selectedRecord._id) {
-        await api.updateRtoRecord(selectedRecord._id, formData);
-      } else {
-        await api.createRtoRecord(formData);
-      }
+      const saved = selectedRecord && selectedRecord._id
+        ? await api.updateRtoRecord(selectedRecord._id, formData)
+        : await api.createRtoRecord(formData);
+      const closed = Number(saved?.hpCleared ?? saved?.data?.hpCleared ?? 0);
+      setNotice(closed > 0
+        ? `DRC completed. ${closed} open HP termination ${closed === 1 ? 'file was' : 'files were'} closed on this plate.`
+        : '');
       setIsModalOpen(false);
       setSelectedRecord(null);
       await fetchRecords();
@@ -254,6 +270,11 @@ export default function RTOManagement({ currentUser }) {
       challanPaidBy: r.challanPaidBy || 'Business',
       challanNumber: r.challanNumber || '',
       applicationNumber: r.applicationNumber || '',
+      pucCertificateNo: r.pucCertificateNo || '',
+      pucIssueDate: r.pucIssueDate ? (() => {
+        const issued = new Date(r.pucIssueDate);
+        return `${issued.getFullYear()}-${String(issued.getMonth() + 1).padStart(2, '0')}-${String(issued.getDate()).padStart(2, '0')}`;
+      })() : '',
       remarks: r.remarks || ''
     });
     setIsModalOpen(true);
@@ -290,6 +311,18 @@ export default function RTOManagement({ currentUser }) {
   const totalPayoutsAmount = payouts.reduce((sum, p) => sum + Number(p.amountPaid || 0), 0);
   const totalFilesDispatched = payouts.reduce((sum, p) => sum + Number(p.totalFiles || 1), 0);
   const uniqueAgents = Array.from(new Set(payouts.map(p => p.agentName).filter(Boolean)));
+  const pucExpiry = (iso) => {
+    if (!iso) return null;
+    const [year, month, day] = String(iso).split('-').map(Number);
+    if (!year || !month || !day) return null;
+    return new Date(year, month - 1 + 6, day);
+  };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const ownExpiry = pucExpiry(formData.pucIssueDate);
+  const ownCertificateValid = Boolean(String(formData.pucCertificateNo || '').trim() && ownExpiry && ownExpiry >= today);
+  const knownPuc = records.find((row) => row.registrationNumber === String(formData.registrationNumber || '').toUpperCase())?.puc;
+  const pucCanMove = formData.serviceType === 'PUC' ? ownCertificateValid : knownPuc?.state === 'valid';
 
   return (
     <div className="space-y-6">
@@ -327,6 +360,8 @@ export default function RTOManagement({ currentUser }) {
                   challanPaidBy: 'Business',
                   challanNumber: '',
                   applicationNumber: '',
+                  pucCertificateNo: '',
+                  pucIssueDate: '',
                   remarks: ''
                 });
                 setIsModalOpen(true);
@@ -435,6 +470,10 @@ export default function RTOManagement({ currentUser }) {
             </div>
           </div>
 
+          {notice && (
+            <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">{notice}</div>
+          )}
+
           {/* Filter and Search Bar */}
           <div className="settings-card panel-card rounded-2xl p-4 sm:p-5 shadow-xs border flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="relative w-full sm:w-80">
@@ -537,12 +576,23 @@ export default function RTOManagement({ currentUser }) {
                           <td className="py-3 px-3.5">
                             <span className="vehicle-plate-badge">{r.registrationNumber}</span>
                             <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">{r.vehicleName || 'Vehicle'}</div>
+                            <div className={`text-[0.68rem] font-bold mt-1 ${r.puc?.state === 'valid' ? 'text-emerald-700' : 'text-[#c81e1e]'}`}>
+                              {r.puc?.state === 'valid'
+                                ? `PUC till ${new Date(r.puc.expiry).toLocaleDateString('en-IN')}`
+                                : r.puc?.state === 'expired' ? 'PUC expired' : 'No PUC certificate'}
+                            </div>
+                            <div className="text-[0.68rem] font-bold text-[#7e22ce] mt-1 num-tabular">This car so far ₹{Number(r.carRtoCost || 0).toLocaleString('en-IN')}</div>
                           </td>
                           <td className="py-3 px-3.5 font-semibold text-[#141413]">
                             <div>{r.serviceType}</div>
                             {r.serviceType === 'Challan' && r.challanPaidBy && (
                               <span className="inline-block mt-0.5 text-[0.62rem] font-medium text-slate-500">
                                 Paid By: {r.challanPaidBy}
+                              </span>
+                            )}
+                            {r.serviceType === 'HP Termination' && r.clearedByDrc && (
+                              <span className="inline-block mt-0.5 text-[0.62rem] font-semibold text-emerald-700">
+                                Closed when DRC {r.clearedByDrc} completed
                               </span>
                             )}
                           </td>
@@ -765,6 +815,7 @@ export default function RTOManagement({ currentUser }) {
                               {p.vehicleBreakdowns.slice(0, 3).map((b, bIdx) => (
                                 <div key={bIdx} className="font-mono">
                                   {b.registrationNumber}: PUC ₹{b.pucFee || 0} · Tax ₹{b.taxFee || 0} · Other ₹{b.otherFee || 0} = <strong>₹{b.total || 0}</strong>
+                                  <span className="text-[#7e22ce]"> · this car so far ₹{Number(b.carRtoCost || 0).toLocaleString('en-IN')}</span>
                                 </div>
                               ))}
                               {p.vehicleBreakdowns.length > 3 && (
@@ -896,8 +947,8 @@ export default function RTOManagement({ currentUser }) {
                     className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded font-semibold focus:outline-none"
                   >
                     <option value="Pending">Pending</option>
-                    <option value="In Process">In Process</option>
-                    <option value="Completed">Completed</option>
+                    <option value="In Process" disabled={!pucCanMove}>In Process</option>
+                    <option value="Completed" disabled={!pucCanMove}>Completed</option>
                     <option value="Rejected">Rejected</option>
                   </select>
                 </div>
@@ -945,6 +996,42 @@ export default function RTOManagement({ currentUser }) {
                   />
                 </div>
               </div>
+
+              {formData.serviceType === 'PUC' && (
+                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-md grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[0.72rem] font-semibold text-emerald-950 mb-1">PUC certificate number</label>
+                    <input
+                      type="text"
+                      value={formData.pucCertificateNo || ''}
+                      onChange={(e) => setFormData({ ...formData, pucCertificateNo: e.target.value.trimStart() })}
+                      placeholder="Certificate number"
+                      className="w-full px-2.5 py-1.5 bg-white border border-emerald-300 rounded font-mono focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[0.72rem] font-semibold text-emerald-950 mb-1">Issue date</label>
+                    <input
+                      type="date"
+                      value={formData.pucIssueDate || ''}
+                      onChange={(e) => setFormData({ ...formData, pucIssueDate: e.target.value })}
+                      className="w-full px-2.5 py-1.5 bg-white border border-emerald-300 rounded focus:outline-none"
+                    />
+                  </div>
+                  <p className="sm:col-span-2 text-[0.68rem] text-emerald-900">The certificate expires 6 months after the issue date. In Process and Completed stay locked until it is saved and still valid.</p>
+                </div>
+              )}
+              {formData.serviceType !== 'PUC' && !pucCanMove && (
+                <p className="text-[0.68rem] text-amber-800">This file stays on Pending until the car has a PUC certificate that is less than 6 months old.</p>
+              )}
+
+              {['DRC', 'DRC (Duplicate RC)'].includes(formData.serviceType) && (
+                <p className="text-[0.68rem] font-semibold text-emerald-800">
+                  {formData.serviceStatus === 'Completed'
+                    ? `Saving this DRC as Completed closes every open HP termination on ${formData.registrationNumber?.trim() || 'this plate'}. Pending and In Process HP files become Completed on their own.`
+                    : 'When this DRC is marked Completed, every open HP termination on the same plate closes on its own. A rejected HP file stays rejected.'}
+                </p>
+              )}
 
               {formData.serviceType === 'Challan' && (
                 <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-md">

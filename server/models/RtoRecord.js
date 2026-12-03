@@ -46,7 +46,11 @@ const rtoRecordSchema = new mongoose.Schema({
   
   challanNumber:              { type: String, default: '' },
   applicationNumber:          { type: String, default: '' },
+  pucCertificateNo:           { type: String, default: '' },
+  pucIssueDate:               { type: Date },
+  pucExpiryDate:              { type: Date },
   completionDate:             { type: Date },
+  clearedByDrc:               { type: String, default: '' },
   
   remarks:                    { type: String, default: '' },
   documents: [{

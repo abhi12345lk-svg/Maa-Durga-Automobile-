@@ -34,6 +34,7 @@ exports.getFinanceAccounts = async (req, res) => {
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
+    await financialService.sweepGracePenalties(accounts);
 
     // Stats
     const activeCount = await FinanceAccount.countDocuments({ accountClosedStatus: 'Active' });
@@ -71,6 +72,7 @@ exports.getFinanceAccountById = async (req, res) => {
     if (id.match(/^[0-9a-fA-F]{24}$/)) account = await FinanceAccount.findById(id);
     if (!account) account = await FinanceAccount.findOne({ financeId: id });
     if (!account) return res.status(404).json({ error: 'Finance account not found' });
+    await financialService.sweepGracePenalties([account]);
     res.json(account);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -93,13 +95,18 @@ exports.createFinanceAccount = async (req, res) => {
       totalEMI = 12,
       emiDueDate = 5,
       emiSource = 'HDFC Bank Auto Finance',
+      graceDays = 30,
+      latePenalty = 500,
       remarks
     } = req.body;
 
     const regNo = (registrationNumber || '').trim().toUpperCase();
     const custName = (customer || req.body.customerName || '').trim();
     const fAmount = Number(financeAmount || 0);
-    const tenure = Number(totalEMI || 12);
+    const tenure = Number(req.body.totalTenureMonths || totalEMI || 12);
+    const dueFromFirst = req.body.firstDueDate ? new Date(req.body.firstDueDate).getDate() : NaN;
+    const dueDay = Number.isFinite(dueFromFirst) && dueFromFirst > 0 ? dueFromFirst : Number(emiDueDate || 5);
+    const chosenGrace = [30, 50, 90].includes(Number(graceDays)) ? Number(graceDays) : 30;
 
     if (!regNo || !custName || !fAmount) {
       return res.status(400).json({ error: 'Registration Number, Customer Name, and Finance Amount are required' });
@@ -111,7 +118,7 @@ exports.createFinanceAccount = async (req, res) => {
       tenure,
       interestRate,
       financeDate ? new Date(financeDate) : new Date(),
-      emiDueDate
+      dueDay
     );
 
     // Link vehicle
@@ -131,14 +138,16 @@ exports.createFinanceAccount = async (req, res) => {
       customer: custName,
       customerName: custName,
       customerId: customerId || '',
-      customerPhone: customerPhone || '',
+      customerPhone: customerPhone || req.body.customerMobile || '',
       financeDate: financeDate ? new Date(financeDate) : new Date(),
       financeAmount: fAmount,
       interestRate: Number(interestRate),
       totalEMI: tenure,
-      emiDueDate: Number(emiDueDate || 5),
+      emiDueDate: dueDay,
       emiAmount,
-      emiSource,
+      emiSource: req.body.financeProvider || emiSource,
+      graceDays: chosenGrace,
+      latePenalty: Math.max(0, Number(latePenalty ?? 500)),
       totalPayable,
       totalPaid: 0,
       penalty: 0,
@@ -148,9 +157,10 @@ exports.createFinanceAccount = async (req, res) => {
       vehicleSeizedStatus: 'Normal',
       emiSchedule: schedule,
       paymentHistory: [],
-      remarks: remarks || '',
+      remarks: remarks || req.body.notes || '',
       linkedVehicleId: v?._id
     });
+    await financialService.sweepGracePenalties([account]);
 
     // Record Debit in Customer Ledger if customer ID exists
     if (customerId) {
@@ -224,8 +234,11 @@ exports.updateFinanceStatus = async (req, res) => {
     if (accountClosedStatus) account.accountClosedStatus = accountClosedStatus;
     if (penalty !== undefined) account.penalty = Number(penalty);
     if (overdueCharges !== undefined) account.overdueCharges = Number(overdueCharges);
+    if ([30, 50, 90].includes(Number(req.body.graceDays))) account.graceDays = Number(req.body.graceDays);
+    if (req.body.latePenalty !== undefined) account.latePenalty = Math.max(0, Number(req.body.latePenalty));
     if (remarks !== undefined) account.remarks = remarks;
 
+    financialService.applyGracePenalty(account);
     await account.save();
     res.json(account);
   } catch (err) {

@@ -63,9 +63,11 @@ export default function LoanManagement() {
     loanDate: new Date().toISOString().substring(0, 10),
     loanAmount: 150000,
     interestRate: 2, // 2% per month
-    totalEMI: 6,
-    emiDueDate: 10,
-    emiSource: 'Maa Durga Cash Finance Desk',
+        totalEMI: 6,
+        emiDueDate: 10,
+        graceDays: 30,
+        latePenalty: 500,
+        emiSource: 'Maa Durga Cash Finance Desk',
     documentsHeld: 'Original RC Smart Card, 2 Signed Blank Cheques, Form 29/30',
     remarks: ''
   });
@@ -240,6 +242,8 @@ export default function LoanManagement() {
         interestRate: 2,
         totalEMI: 6,
         emiDueDate: 10,
+        graceDays: 30,
+        latePenalty: 500,
         emiSource: 'Maa Durga Cash Finance Desk',
         documentsHeld: 'Original RC Smart Card, 2 Signed Blank Cheques, Form 29/30',
         remarks: ''
@@ -422,6 +426,7 @@ export default function LoanManagement() {
                       <td className="py-3.5 px-4 num-tabular">
                         <div className="font-bold text-[#141413]">₹{(l.emiAmount || 0).toLocaleString('en-IN')}</div>
                         <div className="text-xs text-[#8a8882]">Due Day: {l.emiDueDate}th ({l.totalEMI} Mo)</div>
+                        <div className="text-[0.65rem] text-[#8a8882]">Grace {l.graceDays || 30} days{l.overdueCharges > 0 ? ` · Penalty ₹${Number(l.overdueCharges).toLocaleString('en-IN')}` : ''}</div>
                       </td>
                       <td className="py-3.5 px-4 num-tabular">
                         <div className="font-black text-sm text-[#c81e1e] dark:text-red-400">₹{(l.outstandingAmount || 0).toLocaleString('en-IN')}</div>
@@ -516,6 +521,41 @@ export default function LoanManagement() {
             </div>
 
             {/* Quick Metrics */}
+            <div className="px-4 py-2 border-b border-[#e6e5e1] flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-[#7a7872]">Grace</span>
+              <select
+                value={selectedLoan.graceDays || 30}
+                onChange={async (e) => {
+                  const saved = await api.updateLoan(selectedLoan._id || selectedLoan.loanId, {
+                    graceDays: Number(e.target.value),
+                    latePenalty: selectedLoan.latePenalty ?? 500
+                  });
+                  setSelectedLoan(saved);
+                  await fetchLoans();
+                }}
+                className="bg-white border border-[#e6e5e1] rounded px-2 py-1"
+              >
+                <option value={30}>30 days</option>
+                <option value={50}>50 days</option>
+                <option value={90}>90 days</option>
+              </select>
+              <span className="text-[#7a7872]">then penalty ₹</span>
+              <input
+                type="number"
+                min="0"
+                defaultValue={selectedLoan.latePenalty ?? 500}
+                key={`pen-${selectedLoan.latePenalty ?? 500}`}
+                onBlur={async (e) => {
+                  const saved = await api.updateLoan(selectedLoan._id || selectedLoan.loanId, {
+                    graceDays: selectedLoan.graceDays || 30,
+                    latePenalty: Number(e.target.value || 0)
+                  });
+                  setSelectedLoan(saved);
+                  await fetchLoans();
+                }}
+                className="w-24 bg-white border border-[#e6e5e1] rounded px-2 py-1"
+              />
+            </div>
             <div className="p-3 bg-[#f5f4ef] border-b border-[#e6e5e1] grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
               <div>
                 <span className="text-[#8a8882] text-[0.65rem] uppercase block">Principal</span>
@@ -581,7 +621,7 @@ export default function LoanManagement() {
                             </span>
                           ) : isOverdue ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-red-100 text-red-700">
-                              Overdue
+                              Overdue{inst.penaltyApplied ? ` +₹${Number(inst.penaltyApplied).toLocaleString('en-IN')}` : ''}
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-medium bg-[#f0efe9] text-[#55534e]">
@@ -1104,6 +1144,31 @@ export default function LoanManagement() {
                     type="date"
                     value={newLoan.loanDate}
                     onChange={(e) => setNewLoan({ ...newLoan, loanDate: e.target.value })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">Grace before penalty</label>
+                  <select
+                    value={newLoan.graceDays || 30}
+                    onChange={(e) => setNewLoan({ ...newLoan, graceDays: Number(e.target.value) })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  >
+                    <option value={30}>30 days</option>
+                    <option value={50}>50 days</option>
+                    <option value={90}>90 days</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">Penalty after grace (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={newLoan.latePenalty ?? 500}
+                    onChange={(e) => setNewLoan({ ...newLoan, latePenalty: Number(e.target.value) })}
                     className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
                   />
                 </div>

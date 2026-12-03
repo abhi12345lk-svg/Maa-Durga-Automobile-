@@ -17,6 +17,35 @@ const isDealershipPaidChallan = (challanPaidBy) => {
          s === 'dealership paid';
 };
 
+// Keep each paper as its own row, and mirror the old text fields so alerts still work.
+const normalizePaperFiles = (input) => {
+  if (!Array.isArray(input)) return null;
+  const files = input.map((p, i) => {
+    const label = String(p?.label || '').trim().slice(0, 80);
+    if (!label) return null;
+    let photo = typeof p?.photo === 'string' ? p.photo : '';
+    const isImage = photo.startsWith('data:image/') || /^https?:\/\//i.test(photo);
+    if (!isImage || photo.length > 1800000) photo = '';
+    return {
+      key: String(p?.key || `paper-${i + 1}`).slice(0, 40),
+      label,
+      status: p?.status === 'Received' ? 'Received' : 'Pending',
+      photo,
+      note: String(p?.note || '').trim().slice(0, 200)
+    };
+  }).filter(Boolean);
+
+  const received = files.filter(p => p.status === 'Received').map(p => p.label);
+  const pending = files.filter(p => p.status === 'Pending').map(p => p.label);
+  const rc = files.find(p => p.key === 'rc' && p.photo);
+  return {
+    paperFiles: files,
+    documentsReceived: received.length ? received.join(', ') : 'None',
+    documentsPending: pending.length ? pending.join(', ') : 'None',
+    rcPhotoUrl: rc?.photo || ''
+  };
+};
+
 // Helper to synchronize vehicle purchase payment to the Centralized Cashbook
 const syncPurchasePayment = async (purchase, performedBy = 'Admin') => {
   const paidAmt = (purchase.amountPaid !== undefined && purchase.amountPaid !== null)
@@ -293,7 +322,7 @@ exports.createPurchase = async (req, res) => {
       vehicle.repairCost = repCost;
       vehicle.refurbishment_cost = repCost;
       vehicle.challanCost = challanCost;
-      const otherCosts = (Number(vehicle.documentationCost) || 0) + (Number(vehicle.transportationCost) || 0) + (Number(vehicle.otherCost) || 0);
+      const otherCosts = (Number(vehicle.documentationCost) || 0) + (Number(vehicle.transportationCost) || 0) + (Number(vehicle.otherCost) || 0) + (Number(vehicle.rtoCost) || 0);
       vehicle.totalCost = totalCost + otherCosts;
       vehicle.total_cost = vehicle.totalCost;
       
@@ -320,8 +349,14 @@ exports.createPurchase = async (req, res) => {
       await vehicle.save();
     }
 
-    const docRec = Array.isArray(documentsReceived) ? documentsReceived.join(', ') : (documentsReceived || 'None');
-    const docPend = Array.isArray(documentsPending) ? documentsPending.join(', ') : (documentsPending || 'None');
+    const paperPack = normalizePaperFiles(req.body.paperFiles);
+    const docRec = paperPack
+      ? paperPack.documentsReceived
+      : (Array.isArray(documentsReceived) ? documentsReceived.join(', ') : (documentsReceived || 'None'));
+    const docPend = paperPack
+      ? paperPack.documentsPending
+      : (Array.isArray(documentsPending) ? documentsPending.join(', ') : (documentsPending || 'None'));
+    const finalRcPhoto = paperPack?.rcPhotoUrl || rcPhotoUrl || '';
 
     const purchaseId = await generatePurchaseId();
     const purchase = await VehiclePurchase.create({
@@ -361,10 +396,11 @@ exports.createPurchase = async (req, res) => {
       challanPaidBy: challanPaidBy || 'Pending',
       challanNumber: challanNumber || '',
       challanReceiptUrl: challanReceiptUrl || '',
-      rcPhotoUrl: rcPhotoUrl || '',
+      rcPhotoUrl: finalRcPhoto,
       vehicleImages: Array.isArray(vehicleImages) ? vehicleImages : [],
       documentsReceived: docRec,
       documentsPending: docPend,
+      paperFiles: paperPack ? paperPack.paperFiles : [],
       documents,
       remarks: remarks || '',
       linkedVehicleId: vehicle._id
@@ -373,9 +409,12 @@ exports.createPurchase = async (req, res) => {
     // Synchronize payment and cashbook entry
     await syncPurchasePayment(purchase, req.user?.name || 'Admin');
 
-    if (Array.isArray(vehicleImages) && vehicleImages.length > 0 && vehicle) {
-      vehicle.image = vehicleImages[0];
-      vehicle.images = vehicleImages;
+    if (vehicle && (finalRcPhoto || (Array.isArray(vehicleImages) && vehicleImages.length > 0))) {
+      if (finalRcPhoto) vehicle.rcPhotoUrl = finalRcPhoto;
+      if (Array.isArray(vehicleImages) && vehicleImages.length > 0) {
+        vehicle.image = vehicleImages[0];
+        vehicle.images = vehicleImages;
+      }
       await vehicle.save().catch(() => {});
     }
 
@@ -428,7 +467,7 @@ exports.updatePurchase = async (req, res) => {
       'make', 'model', 'variant', 'year', 'fuel', 'odometer_km', 'vin', 'chassisNo',
       'engineNo', 'purchaseDate', 'purchasePrice', 'amountPaid', 'paymentMode',
       'requiredRepairs', 'requiredSpareParts', 'estimatedRepairCost',
-      'documentsReceived', 'documentsPending', 'documents', 'remarks', 'status',
+      'documentsReceived', 'documentsPending', 'documents', 'paperFiles', 'remarks', 'status',
       'pendingChallanAmount', 'challanStatus', 'challanPaidBy', 'challanNumber', 'challanReceiptUrl',
       'rcPhotoUrl', 'vehicleImages'
     ];
@@ -451,15 +490,23 @@ exports.updatePurchase = async (req, res) => {
       purchase.amount_paid = Number(req.body.amountPaid);
     }
 
-    if (req.body.documentsReceived !== undefined) {
-      purchase.documentsReceived = Array.isArray(req.body.documentsReceived)
-        ? req.body.documentsReceived.join(', ')
-        : req.body.documentsReceived;
-    }
-    if (req.body.documentsPending !== undefined) {
-      purchase.documentsPending = Array.isArray(req.body.documentsPending)
-        ? req.body.documentsPending.join(', ')
-        : req.body.documentsPending;
+    const paperPack = normalizePaperFiles(req.body.paperFiles);
+    if (paperPack) {
+      purchase.paperFiles = paperPack.paperFiles;
+      purchase.documentsReceived = paperPack.documentsReceived;
+      purchase.documentsPending = paperPack.documentsPending;
+      if (paperPack.rcPhotoUrl) purchase.rcPhotoUrl = paperPack.rcPhotoUrl;
+    } else {
+      if (req.body.documentsReceived !== undefined) {
+        purchase.documentsReceived = Array.isArray(req.body.documentsReceived)
+          ? req.body.documentsReceived.join(', ')
+          : req.body.documentsReceived;
+      }
+      if (req.body.documentsPending !== undefined) {
+        purchase.documentsPending = Array.isArray(req.body.documentsPending)
+          ? req.body.documentsPending.join(', ')
+          : req.body.documentsPending;
+      }
     }
 
     // Always synchronize vehicleName with make & model so old names don't persist
@@ -586,7 +633,8 @@ exports.updatePurchase = async (req, res) => {
         const otherVehicleCosts = (Number(v.documentationCost) || 0) +
                                   (Number(v.transportationCost) || 0) +
                                   (Number(v.labourCost) || 0) +
-                                  (Number(v.otherCost) || 0);
+                                  (Number(v.otherCost) || 0) +
+                                  (Number(v.rtoCost) || 0);
         v.totalCost = pPrice + effectiveRepairCost + challanCost + otherVehicleCosts;
         v.total_cost = v.totalCost;
 

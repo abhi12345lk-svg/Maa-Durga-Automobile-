@@ -68,6 +68,8 @@ export default function FinanceManagement() {
     interestRate: 12,
     totalTenureMonths: 18,
     firstDueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().substring(0, 10),
+    graceDays: 30,
+    latePenalty: 500,
     notes: ''
   });
 
@@ -255,6 +257,8 @@ export default function FinanceManagement() {
         interestRate: 12,
         totalTenureMonths: 18,
         firstDueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().substring(0, 10),
+        graceDays: 30,
+        latePenalty: 500,
         notes: ''
       });
       await fetchAccounts();
@@ -430,6 +434,7 @@ export default function FinanceManagement() {
                             Penalty: ₹{acc.overdueCharges.toLocaleString('en-IN')}
                           </div>
                         )}
+                        <div className="text-[0.65rem] text-[#8a8882]">Grace {acc.graceDays || 30} days</div>
                       </td>
                       <td className="py-3.5 px-4">
                         {acc.isAccountClosed ? (
@@ -527,6 +532,41 @@ export default function FinanceManagement() {
             </div>
 
             {/* Quick Summary Pill Bar */}
+            <div className="px-4 py-2 border-b border-[#e6e5e1] flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-[#7a7872]">Grace</span>
+              <select
+                value={selectedAccount.graceDays || 30}
+                onChange={async (e) => {
+                  const saved = await api.updateFinanceStatus(selectedAccount._id || selectedAccount.financeId, {
+                    graceDays: Number(e.target.value),
+                    latePenalty: selectedAccount.latePenalty ?? 500
+                  });
+                  setSelectedAccount(saved);
+                  await fetchAccounts();
+                }}
+                className="bg-white border border-[#e6e5e1] rounded px-2 py-1"
+              >
+                <option value={30}>30 days</option>
+                <option value={50}>50 days</option>
+                <option value={90}>90 days</option>
+              </select>
+              <span className="text-[#7a7872]">then penalty ₹</span>
+              <input
+                type="number"
+                min="0"
+                defaultValue={selectedAccount.latePenalty ?? 500}
+                key={selectedAccount.latePenalty ?? 500}
+                onBlur={async (e) => {
+                  const saved = await api.updateFinanceStatus(selectedAccount._id || selectedAccount.financeId, {
+                    graceDays: selectedAccount.graceDays || 30,
+                    latePenalty: Number(e.target.value || 0)
+                  });
+                  setSelectedAccount(saved);
+                  await fetchAccounts();
+                }}
+                className="w-24 bg-white border border-[#e6e5e1] rounded px-2 py-1"
+              />
+            </div>
             <div className="p-3 bg-[#f5f4ef] border-b border-[#e6e5e1] grid grid-cols-1 sm:grid-cols-3 gap-2 text-center text-xs">
               <div>
                 <span className="text-[#8a8882] text-[0.65rem] uppercase block">Principal</span>
@@ -588,7 +628,7 @@ export default function FinanceManagement() {
                             </span>
                           ) : isOverdue ? (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-semibold bg-red-100 text-red-700">
-                              Overdue
+                              Overdue{inst.penaltyApplied ? ` +₹${Number(inst.penaltyApplied).toLocaleString('en-IN')}` : ''}
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded-full text-[0.65rem] font-medium bg-[#f0efe9] text-[#55534e]">
@@ -1077,6 +1117,36 @@ export default function FinanceManagement() {
                   />
                 </div>
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Grace before penalty
+                  </label>
+                  <select
+                    value={newAccount.graceDays || 30}
+                    onChange={(e) => setNewAccount({ ...newAccount, graceDays: Number(e.target.value) })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  >
+                    <option value={30}>30 days</option>
+                    <option value={50}>50 days</option>
+                    <option value={90}>90 days</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Penalty after grace (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={newAccount.latePenalty ?? 500}
+                    onChange={(e) => setNewAccount({ ...newAccount, latePenalty: Number(e.target.value) })}
+                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                  />
+                </div>
+              </div>
+              <p className="text-[0.65rem] text-[#7a7872] -mt-1">An unpaid EMI becomes overdue and this penalty is added by itself when the grace ends. A cheque bounce is still marked separately.</p>
 
               <div>
                 <label className="block text-xs font-medium text-[#141413] mb-1">

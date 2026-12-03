@@ -1,10 +1,60 @@
 const OwnershipTransfer = require('../models/OwnershipTransfer');
 const Vehicle = require('../models/Vehicle');
+const { syncVehicleRtoCost } = require('../services/rtoCostService');
+const { pucFileBlock } = require('../services/pucService');
 
 const generateTransferId = async () => {
   const count = await OwnershipTransfer.countDocuments();
   const rand = Math.floor(1000 + Math.random() * 9000);
   return `MDA-TRF-${(count + 1).toString().padStart(4, '0')}-${rand}`;
+};
+
+const OTP_CODE = /^\d{4,8}$/;
+const partyReady = (status) => status === 'Verified' || status === 'Exempted';
+
+const cleanOtp = (value) => String(value || '').replace(/\D/g, '').slice(0, 8);
+
+// A typed code verifies that party. An empty code cannot stay Verified.
+const applyPartyOtp = (record, party, code, requestedStatus) => {
+  const otpKey = party === 'seller' ? 'sellerOtp' : 'buyerOtp';
+  const statusKey = party === 'seller' ? 'sellerOtpStatus' : 'buyerOtpStatus';
+  const dateKey = party === 'seller' ? 'sellerOtpDate' : 'buyerOtpDate';
+  const otp = cleanOtp(code);
+  const status = requestedStatus || record[statusKey] || 'Pending';
+
+  if (status === 'Exempted') {
+    record[otpKey] = '';
+    record[statusKey] = 'Exempted';
+    record[dateKey] = undefined;
+    return null;
+  }
+
+  if (status === 'Verified' && !OTP_CODE.test(otp)) {
+    return `${party === 'seller' ? 'Seller' : 'Buyer'} OTP must be 4 to 8 digits.`;
+  }
+
+  if (!otp) {
+    record[otpKey] = '';
+    record[statusKey] = 'Pending';
+    record[dateKey] = undefined;
+    return null;
+  }
+
+  if (!OTP_CODE.test(otp)) {
+    return `${party === 'seller' ? 'Seller' : 'Buyer'} OTP must be 4 to 8 digits.`;
+  }
+
+  record[otpKey] = otp;
+  record[statusKey] = 'Verified';
+  if (!record[dateKey]) record[dateKey] = new Date();
+  return null;
+};
+
+const otpGateError = (record) => {
+  const step = record.transferStatus || record.status;
+  if (step !== 'In Process' && step !== 'Completed') return null;
+  if (partyReady(record.sellerOtpStatus) && partyReady(record.buyerOtpStatus)) return null;
+  return 'Both seller and buyer OTP must be entered before this file can go to RTO or be marked complete.';
 };
 
 // @desc Get all ownership transfers
@@ -86,10 +136,10 @@ exports.createTransfer = async (req, res) => {
       applicationNo,
       documentsSentToRTO = 'Original RC, Form 29, Form 30, Buyer Aadhaar, Seller NOC',
       documentsPending = 'None',
+      sellerOtp = '',
+      buyerOtp = '',
       sellerOtpStatus = 'Pending',
       buyerOtpStatus = 'Pending',
-      sellerOtpDate,
-      buyerOtpDate,
       rtoSubmissionDate,
       expectedCompletionDate,
       transferStatus = 'Pending',
@@ -114,6 +164,20 @@ exports.createTransfer = async (req, res) => {
       ]
     });
 
+    const otpDraft = {
+      sellerOtp: '',
+      buyerOtp: '',
+      sellerOtpStatus: 'Pending',
+      buyerOtpStatus: 'Pending',
+      transferStatus,
+      status: transferStatus
+    };
+    const sellerErr = applyPartyOtp(otpDraft, 'seller', sellerOtp, sellerOtpStatus);
+    const buyerErr = applyPartyOtp(otpDraft, 'buyer', buyerOtp, buyerOtpStatus);
+    const gateErr = sellerErr || buyerErr || otpGateError(otpDraft);
+    const pucErr = gateErr || await pucFileBlock(regNo, transferStatus);
+    if (pucErr) return res.status(400).json({ error: pucErr });
+
     const transferId = await generateTransferId();
     const transfer = await OwnershipTransfer.create({
       transferId,
@@ -128,10 +192,12 @@ exports.createTransfer = async (req, res) => {
       applicationNo: (applicationNo || '').trim(),
       documentsSentToRTO,
       documentsPending,
-      sellerOtpStatus,
-      buyerOtpStatus,
-      sellerOtpDate: sellerOtpStatus === 'Verified' ? (sellerOtpDate ? new Date(sellerOtpDate) : new Date()) : undefined,
-      buyerOtpDate: buyerOtpStatus === 'Verified' ? (buyerOtpDate ? new Date(buyerOtpDate) : new Date()) : undefined,
+      sellerOtp: otpDraft.sellerOtp,
+      buyerOtp: otpDraft.buyerOtp,
+      sellerOtpStatus: otpDraft.sellerOtpStatus,
+      buyerOtpStatus: otpDraft.buyerOtpStatus,
+      sellerOtpDate: otpDraft.sellerOtpDate,
+      buyerOtpDate: otpDraft.buyerOtpDate,
       rtoSubmissionDate: rtoSubmissionDate ? new Date(rtoSubmissionDate) : new Date(),
       expectedCompletionDate: expectedCompletionDate ? new Date(expectedCompletionDate) : undefined,
       transferStatus,
@@ -144,6 +210,8 @@ exports.createTransfer = async (req, res) => {
       linkedVehicleId: linkedVehicle?._id,
       linkedSaleId: linkedSaleId || ''
     });
+
+    await syncVehicleRtoCost(regNo);
 
     res.status(201).json({
       success: true,
@@ -171,7 +239,7 @@ exports.updateTransfer = async (req, res) => {
       'currentOwner', 'newOwner', 'buyerPhone', 'sellerPhone', 'rtoOffice',
       'applicationNo', 'documentsSentToRTO', 'documentsPending', 'rtoSubmissionDate',
       'expectedCompletionDate', 'completedDate', 'transferStatus', 'status',
-      'sellerOtpStatus', 'buyerOtpStatus', 'sellerOtpDate', 'buyerOtpDate',
+      'sellerOtp', 'buyerOtp', 'sellerOtpStatus', 'buyerOtpStatus', 'sellerOtpDate', 'buyerOtpDate',
       'agentName', 'agentFee', 'rtoGovtFee', 'remarks', 'documents'
     ];
 
@@ -179,18 +247,29 @@ exports.updateTransfer = async (req, res) => {
       if (req.body[f] !== undefined) transfer[f] = req.body[f];
     });
 
-    if (transfer.sellerOtpStatus === 'Verified' && !transfer.sellerOtpDate) {
-      transfer.sellerOtpDate = new Date();
-    }
-    if (transfer.buyerOtpStatus === 'Verified' && !transfer.buyerOtpDate) {
-      transfer.buyerOtpDate = new Date();
-    }
+    const sellerErr = applyPartyOtp(
+      transfer,
+      'seller',
+      req.body.sellerOtp !== undefined ? req.body.sellerOtp : transfer.sellerOtp,
+      req.body.sellerOtpStatus || transfer.sellerOtpStatus
+    );
+    const buyerErr = applyPartyOtp(
+      transfer,
+      'buyer',
+      req.body.buyerOtp !== undefined ? req.body.buyerOtp : transfer.buyerOtp,
+      req.body.buyerOtpStatus || transfer.buyerOtpStatus
+    );
+    const gateErr = sellerErr || buyerErr || otpGateError(transfer);
+    const pucErr = gateErr || await pucFileBlock(transfer.registrationNumber, transfer.transferStatus);
+    if (pucErr) return res.status(400).json({ error: pucErr });
 
     if (transfer.transferStatus === 'Completed' && !transfer.completedDate) {
       transfer.completedDate = new Date();
     }
+    transfer.status = transfer.transferStatus || transfer.status;
 
     await transfer.save();
+    await syncVehicleRtoCost(transfer.registrationNumber);
     res.json(transfer);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -210,7 +289,9 @@ exports.deleteTransfer = async (req, res) => {
     }
     if (!transfer) return res.status(404).json({ error: 'Record not found' });
 
+    const regNo = transfer.registrationNumber;
     await OwnershipTransfer.findByIdAndDelete(transfer._id);
+    await syncVehicleRtoCost(regNo);
     res.json({ success: true, message: 'Transfer record deleted' });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -221,7 +302,7 @@ exports.deleteTransfer = async (req, res) => {
 exports.updateOtpStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { party, status } = req.body; // party: 'seller' | 'buyer', status: 'Pending' | 'Verified' | 'Exempted'
+    const { party, status, otp } = req.body; // party: 'seller' | 'buyer'
     
     let transfer = null;
     if (id.match(/^[0-9a-fA-F]{24}$/)) {
@@ -232,21 +313,21 @@ exports.updateOtpStatus = async (req, res) => {
     }
     if (!transfer) return res.status(404).json({ error: 'Ownership transfer record not found' });
 
-    const newStatus = status || 'Verified';
-    if (party === 'seller') {
-      transfer.sellerOtpStatus = newStatus;
-      transfer.sellerOtpDate = newStatus === 'Verified' ? new Date() : undefined;
-    } else if (party === 'buyer') {
-      transfer.buyerOtpStatus = newStatus;
-      transfer.buyerOtpDate = newStatus === 'Verified' ? new Date() : undefined;
-    } else {
+    if (party !== 'seller' && party !== 'buyer') {
       return res.status(400).json({ error: 'Valid party (seller or buyer) required' });
     }
+
+    const code = otp !== undefined ? otp : (party === 'seller' ? transfer.sellerOtp : transfer.buyerOtp);
+    const otpErr = applyPartyOtp(transfer, party, code, status || 'Verified');
+    if (otpErr) return res.status(400).json({ error: otpErr });
+
+    const gateErr = otpGateError(transfer);
+    if (gateErr) return res.status(400).json({ error: gateErr });
 
     await transfer.save();
     res.json({
       success: true,
-      message: `${party.toUpperCase()} Parivahan OTP marked as ${newStatus}`,
+      message: `${party.toUpperCase()} Parivahan OTP marked as ${party === 'seller' ? transfer.sellerOtpStatus : transfer.buyerOtpStatus}`,
       data: transfer
     });
   } catch (err) {

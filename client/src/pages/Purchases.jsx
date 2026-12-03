@@ -8,6 +8,81 @@ import {
 import { api } from '../api';
 import { canDeleteRecord } from '../utils/permissions';
 
+const PAPER_TEMPLATES = [
+  { key: 'rc', label: 'Original RC / Smart Card', words: ['rc', 'smart card'] },
+  { key: 'form29', label: 'Form 29', words: ['form 29', 'form29'] },
+  { key: 'form30', label: 'Form 30', words: ['form 30', 'form30'] },
+  { key: 'insurance', label: 'Insurance', words: ['insurance'] },
+  { key: 'puc', label: 'PUC Certificate', words: ['puc'] },
+  { key: 'aadhaar', label: 'Seller Aadhaar', words: ['aadhaar', 'aadhar'] },
+  { key: 'address', label: 'Seller Address Proof', words: ['address proof', 'address'] },
+  { key: 'form35', label: 'Form 35 / HP Bank NOC', words: ['form 35', 'form35', 'hp', 'noc'] }
+];
+
+const blankPaperFiles = () => PAPER_TEMPLATES.map((paper) => ({
+  key: paper.key,
+  label: paper.label,
+  status: ['rc', 'form29', 'form30'].includes(paper.key) ? 'Received' : 'Pending',
+  photo: '',
+  note: ''
+}));
+
+const textMentions = (text, words) => {
+  const hay = String(text || '').toLowerCase();
+  return words.some((word) => hay.includes(word));
+};
+
+const papersFromRecord = (record) => {
+  if (Array.isArray(record?.paperFiles) && record.paperFiles.length > 0) {
+    return record.paperFiles.map((paper, index) => ({
+      key: paper.key || `paper-${index + 1}`,
+      label: paper.label || 'Document',
+      status: paper.status === 'Received' ? 'Received' : 'Pending',
+      photo: paper.photo || '',
+      note: paper.note || ''
+    }));
+  }
+  const receivedText = record?.documentsReceived || record?.documents_received || '';
+  const pendingText = record?.documentsPending || '';
+  const pendingIsNone = ['none', 'nil', 'no', 'n/a', 'na', '-', ''].includes(String(pendingText).trim().toLowerCase());
+  return PAPER_TEMPLATES.map((paper) => {
+    const pendingHit = !pendingIsNone && textMentions(pendingText, paper.words);
+    const receivedHit = textMentions(receivedText, paper.words);
+    const status = pendingHit ? 'Pending' : (receivedHit || (pendingIsNone && ['rc', 'form29', 'form30'].includes(paper.key)) ? 'Received' : 'Pending');
+    return {
+      key: paper.key,
+      label: paper.label,
+      status,
+      photo: paper.key === 'rc' ? (record?.rcPhotoUrl || '') : '',
+      note: ''
+    };
+  });
+};
+
+const readPaperPhoto = (file) => new Promise((resolve, reject) => {
+  if (!file) return reject(new Error('No file'));
+  if (!file.type.startsWith('image/')) return reject(new Error('Only a photo can be attached. PDF is not used.'));
+  if (file.size > 8 * 1024 * 1024) return reject(new Error('Photo is larger than 8MB'));
+  const reader = new FileReader();
+  reader.onerror = () => reject(new Error('Could not read the photo'));
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxEdge = 1100;
+      const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => reject(new Error('Could not open that image'));
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
 const initialFormState = {
   sellerName: '',
   sellerPhone: '',
@@ -31,8 +106,9 @@ const initialFormState = {
   requiredSpareParts: '',
   estimatedRepairCost: 0,
   actualRepairCost: 0,
-  documentsReceived: 'RC Smart Card, Form 29, Form 30',
-  documentsPending: 'None',
+  documentsReceived: 'Original RC / Smart Card, Form 29, Form 30',
+  documentsPending: 'Insurance, PUC Certificate, Seller Aadhaar, Seller Address Proof, Form 35 / HP Bank NOC',
+  paperFiles: blankPaperFiles(),
   pendingChallanAmount: 0,
   challanStatus: 'None',
   challanPaidBy: 'Pending',
@@ -53,6 +129,8 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [previewPhoto, setPreviewPhoto] = useState(null);
+  const [paperViewer, setPaperViewer] = useState(null);
+  const [customPaperName, setCustomPaperName] = useState('');
 
   // Close preview on ESC key
   useEffect(() => {
@@ -232,8 +310,9 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
       requiredSpareParts: p.requiredSpareParts || '',
       estimatedRepairCost: p.estimatedRepairCost || 0,
       actualRepairCost: p.actualRepairCost || 0,
-      documentsReceived: p.documentsReceived || p.documents_received || 'RC Smart Card, Form 29, Form 30',
-      documentsPending: p.documentsPending || 'None',
+      documentsReceived: p.documentsReceived || p.documents_received || '',
+      documentsPending: p.documentsPending || '',
+      paperFiles: papersFromRecord(p),
       pendingChallanAmount: p.pendingChallanAmount || 0,
       challanStatus: p.challanStatus || 'None',
       challanPaidBy: p.challanPaidBy || 'Pending',
@@ -243,7 +322,39 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
       vehicleImages: Array.isArray(p.vehicleImages) ? p.vehicleImages : [],
       remarks: p.remarks || ''
     });
+    setCustomPaperName('');
     setIsModalOpen(true);
+  };
+
+  const updatePaper = (key, patch) => {
+    setFormData((prev) => ({
+      ...prev,
+      paperFiles: (prev.paperFiles || []).map((paper) => (
+        paper.key === key ? { ...paper, ...patch } : paper
+      ))
+    }));
+  };
+
+  const attachPaperPhoto = async (key, file) => {
+    try {
+      const photo = await readPaperPhoto(file);
+      updatePaper(key, { photo, status: 'Received' });
+    } catch (err) {
+      setError(err.message || 'Could not attach that photo');
+    }
+  };
+
+  const addCustomPaper = () => {
+    const label = customPaperName.trim();
+    if (!label) return;
+    setFormData((prev) => ({
+      ...prev,
+      paperFiles: [
+        ...(prev.paperFiles || []),
+        { key: `custom-${Date.now()}`, label, status: 'Pending', photo: '', note: '' }
+      ]
+    }));
+    setCustomPaperName('');
   };
 
   const handleDelete = async (id) => {
@@ -285,7 +396,8 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
         <button
           onClick={() => {
             setSelectedPurchase(null);
-            setFormData(initialFormState);
+            setFormData({ ...initialFormState, paperFiles: blankPaperFiles() });
+            setCustomPaperName('');
             setIsModalOpen(true);
           }}
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
@@ -520,15 +632,26 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                       </td>
                       <td className="py-3 px-3.5 text-center">
                         {(() => {
-                          const isDocsComplete = ['none', 'nil', 'no', 'n/a', 'na', '-', ''].includes((p.documentsPending || '').trim().toLowerCase());
+                          const papers = Array.isArray(p.paperFiles) && p.paperFiles.length
+                            ? p.paperFiles
+                            : papersFromRecord(p);
+                          const inHand = papers.filter((paper) => paper.status === 'Received').length;
+                          const waiting = papers.filter((paper) => paper.status === 'Pending').length;
+                          const withPhoto = papers.filter((paper) => paper.photo).length;
                           return (
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold ${
-                              isDocsComplete
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
-                                : 'bg-amber-50 text-amber-700 border border-amber-200'
-                            }`}>
-                              {isDocsComplete ? 'Docs Complete' : 'Docs Pending'}
-                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setPaperViewer({ reg: regNo, papers })}
+                              title="Open each paper and its photo"
+                              className={`inline-flex flex-col items-center px-2 py-1 rounded text-[0.68rem] font-semibold cursor-pointer ${
+                                waiting === 0
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              }`}
+                            >
+                              <span>{inHand} in hand · {waiting} pending</span>
+                              <span className="text-[0.6rem] font-medium opacity-80">{withPhoto} photo{withPhoto === 1 ? '' : 's'}</span>
+                            </button>
                           );
                         })()}
                       </td>
@@ -570,7 +693,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
       {/* Modal for Creating / Editing Purchase */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-lg shadow-2xl border border-[#262523] w-full max-w-2xl my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-lg shadow-2xl border border-[#262523] w-full max-w-3xl my-8 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between px-5 py-3.5 bg-[#141413] text-white">
               <div className="flex items-center gap-2">
                 <ShoppingBag size={17} className="text-[#c81e1e]" />
@@ -956,28 +1079,104 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                 </div>
               </div>
 
-              {/* Section 6: Document Checklist */}
+              {/* Section 6: One row per paper */}
               <div className="bg-[#f6f6f4] p-3 rounded-md border border-[#e5e4de] space-y-3">
-                <div className="font-semibold text-[#141413] text-[0.8rem]">6. RTO Documents Handover Checklist</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Documents Received</label>
-                    <input
-                      type="text"
-                      value={formData.documentsReceived}
-                      onChange={(e) => setFormData({ ...formData, documentsReceived: e.target.value })}
-                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
-                    />
+                    <div className="font-semibold text-[#141413] text-[0.8rem]">6. Papers in hand / still pending</div>
+                    <p className="text-[0.68rem] text-[#75736d] mt-0.5">Each paper has its own photo. A photo marks that paper as in hand.</p>
                   </div>
-                  <div>
-                    <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Documents Pending</label>
-                    <input
-                      type="text"
-                      value={formData.documentsPending}
-                      onChange={(e) => setFormData({ ...formData, documentsPending: e.target.value })}
-                      className="w-full px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded focus:outline-none"
-                    />
+                  <div className="text-right text-[0.68rem] font-semibold shrink-0">
+                    <div className="text-emerald-700">{(formData.paperFiles || []).filter(p => p.status === 'Received').length} in hand</div>
+                    <div className="text-amber-700">{(formData.paperFiles || []).filter(p => p.status === 'Pending').length} pending</div>
                   </div>
+                </div>
+                <div className="space-y-2">
+                  {(formData.paperFiles || []).map((paper) => (
+                    <div key={paper.key} className="bg-white border border-[#e5e4de] rounded-md p-2.5 flex flex-col sm:flex-row sm:items-center gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[0.78rem] font-semibold text-[#141413] truncate">{paper.label}</div>
+                        {paper.note ? <div className="text-[0.65rem] text-[#75736d] truncate">{paper.note}</div> : null}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {['Received', 'Pending'].map((status) => (
+                          <button
+                            key={status}
+                            type="button"
+                            onClick={() => updatePaper(paper.key, { status })}
+                            className={`px-2 py-1 rounded text-[0.68rem] font-bold border ${
+                              paper.status === status
+                                ? (status === 'Received' ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-amber-500 text-white border-amber-600')
+                                : 'bg-white text-[#75736d] border-[#e5e4de]'
+                            }`}
+                          >
+                            {status === 'Received' ? 'In hand' : 'Pending'}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {paper.photo ? (
+                          <button type="button" onClick={() => setPreviewPhoto(paper.photo)} className="shrink-0">
+                            <img src={paper.photo} alt={paper.label} className="w-10 h-10 object-cover rounded border border-[#e5e4de]" />
+                          </button>
+                        ) : (
+                          <span className="text-[0.65rem] text-[#8a8882] w-10 text-center">No photo</span>
+                        )}
+                        <label className="cursor-pointer inline-flex items-center gap-1 px-2 py-1 bg-[#141413] text-white rounded text-[0.68rem] font-semibold">
+                          <Upload size={11} />
+                          <span>Photo</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) attachPaperPhoto(paper.key, file);
+                            }}
+                          />
+                        </label>
+                        {paper.photo && (
+                          <button
+                            type="button"
+                            onClick={() => updatePaper(paper.key, { photo: '' })}
+                            className="p-1 text-red-600"
+                            title="Remove photo"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
+                        {String(paper.key).startsWith('custom-') && (
+                          <button
+                            type="button"
+                            onClick={() => setFormData((prev) => ({
+                              ...prev,
+                              paperFiles: (prev.paperFiles || []).filter((item) => item.key !== paper.key)
+                            }))}
+                            className="text-[0.65rem] text-[#75736d] underline"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={customPaperName}
+                    onChange={(e) => setCustomPaperName(e.target.value)}
+                    placeholder="Add another paper, e.g. Insurance copy"
+                    className="flex-1 px-2.5 py-1.5 bg-white border border-[#e5e4de] rounded text-[0.75rem] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={addCustomPaper}
+                    className="px-3 py-1.5 border border-[#141413] rounded text-[0.72rem] font-semibold text-[#141413]"
+                  >
+                    Add paper
+                  </button>
                 </div>
               </div>
 
@@ -998,6 +1197,41 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {paperViewer && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4" onClick={() => setPaperViewer(null)}>
+          <div className="bg-white rounded-lg w-full max-w-lg max-h-[85vh] overflow-y-auto p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <div className="text-sm font-bold text-[#141413]">Papers · {paperViewer.reg}</div>
+                <div className="text-[0.7rem] text-[#75736d]">
+                  {paperViewer.papers.filter(p => p.status === 'Received').length} in hand, {paperViewer.papers.filter(p => p.status === 'Pending').length} pending
+                </div>
+              </div>
+              <button type="button" onClick={() => setPaperViewer(null)} className="p-1 text-[#141413]"><X size={16} /></button>
+            </div>
+            <div className="space-y-2">
+              {paperViewer.papers.map((paper) => (
+                <div key={paper.key} className="flex items-center gap-3 border border-[#e5e4de] rounded-md p-2">
+                  {paper.photo ? (
+                    <button type="button" onClick={() => setPreviewPhoto(paper.photo)}>
+                      <img src={paper.photo} alt={paper.label} className="w-14 h-14 object-cover rounded" />
+                    </button>
+                  ) : (
+                    <div className="w-14 h-14 rounded bg-[#f6f6f4] text-[0.6rem] text-[#8a8882] flex items-center justify-center text-center px-1">No photo</div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-[0.8rem] font-semibold text-[#141413]">{paper.label}</div>
+                    <div className={`text-[0.68rem] font-bold ${paper.status === 'Received' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {paper.status === 'Received' ? 'In hand' : 'Pending'}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

@@ -268,26 +268,59 @@ async function runFullVerification() {
   assert(transferRes.status === 201, 'Ownership Transfer application filed');
   const transferId = transferRes.body.data?._id || transferRes.body.data?.transferId;
 
-  // Toggle Seller OTP to Verified
-  const verifySellerOtpRes = await api(`/api/transfers/${transferId}/otp`, {
+  // Verified is refused until a real Parivahan code is sent
+  const missingSellerOtp = await api(`/api/transfers/${transferId}/otp`, {
     method: 'PATCH',
     body: { party: 'seller', status: 'Verified' }
   });
+  assert(missingSellerOtp.status === 400, 'Seller OTP cannot be verified without a code');
+
+  const verifySellerOtpRes = await api(`/api/transfers/${transferId}/otp`, {
+    method: 'PATCH',
+    body: { party: 'seller', status: 'Verified', otp: '482913' }
+  });
   assert(verifySellerOtpRes.status === 200, 'Seller Parivahan OTP verified');
   assert(verifySellerOtpRes.body.data?.sellerOtpStatus === 'Verified', 'Seller OTP Status is "Verified" in DB');
+  assert(verifySellerOtpRes.body.data?.sellerOtp === '482913', 'Seller OTP code is stored');
 
-  // Toggle Buyer OTP to Verified
   const verifyBuyerOtpRes = await api(`/api/transfers/${transferId}/otp`, {
     method: 'PATCH',
-    body: { party: 'buyer', status: 'Verified' }
+    body: { party: 'buyer', status: 'Verified', otp: '105588' }
   });
   assert(verifyBuyerOtpRes.status === 200, 'Buyer Parivahan OTP verified');
   assert(verifyBuyerOtpRes.body.data?.buyerOtpStatus === 'Verified', 'Buyer OTP Status is "Verified" in DB');
+  assert(verifyBuyerOtpRes.body.data?.buyerOtp === '105588', 'Buyer OTP code is stored');
 
   // -------------------------------------------------------------
   // TEST 8: RTO Service Clearances & Challan Paid By (Module 7)
   // -------------------------------------------------------------
   console.log('\nTEST 8: RTO Statutory Clearances & Challan Paid By (Module 7)');
+  const blockedWithoutPuc = await api('/api/rto', {
+    method: 'POST',
+    body: {
+      registrationNumber: testRegNo,
+      serviceType: 'Challan',
+      serviceStatus: 'Completed',
+      govtFee: 100,
+      challanPaidBy: 'Business'
+    }
+  });
+  assert(blockedWithoutPuc.status === 400, 'A file cannot be completed without a PUC certificate');
+
+  const pucRes = await api('/api/rto', {
+    method: 'POST',
+    body: {
+      registrationNumber: testRegNo,
+      serviceType: 'PUC',
+      serviceStatus: 'Completed',
+      pucCertificateNo: `PUC-${timestamp}`,
+      pucIssueDate: new Date().toISOString().substring(0, 10),
+      govtFee: 200
+    }
+  });
+  assert(pucRes.status === 201, 'PUC certificate saved');
+  assert(Boolean(pucRes.body.data?.pucExpiryDate), 'PUC expiry is 6 months after the issue date');
+
   const rtoRes = await api('/api/rto', {
     method: 'POST',
     body: {

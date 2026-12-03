@@ -3,6 +3,9 @@ const RtoAgentPayout = require('../models/RtoAgentPayout');
 const Vehicle = require('../models/Vehicle');
 const Payment = require('../models/Payment');
 const { logActivity } = require('../services/activityLogger');
+const { sumRtoSpend, syncMany } = require('../services/rtoCostService');
+const { stampCertificate, pucCertificateError, pucFileBlock, certificatesFor } = require('../services/pucService');
+const { clearHpOnCompletedDrc } = require('../services/hpClearService');
 
 const generateRtoId = async () => {
   const count = await RtoRecord.countDocuments();
@@ -37,12 +40,21 @@ exports.getRtoRecords = async (req, res) => {
       .skip((page - 1) * limit)
       .limit(Number(limit));
 
+    const carTotals = await syncMany(records.map((record) => record.registrationNumber));
+    const pucByReg = await certificatesFor(records.map((record) => record.registrationNumber));
+    const withCarCost = records.map((record) => {
+      const row = record.toObject();
+      row.carRtoCost = carTotals[row.registrationNumber] || 0;
+      row.puc = pucByReg[row.registrationNumber] || { state: 'missing' };
+      return row;
+    });
+
     // Stats
     const pendingCount = await RtoRecord.countDocuments({ serviceStatus: { $in: ['Pending', 'In Process'] } });
     const challansCount = await RtoRecord.countDocuments({ serviceType: 'Challan', serviceStatus: 'Pending' });
 
     res.json({
-      data: records,
+      data: withCarCost,
       total,
       pendingCount,
       challansCount,
@@ -120,14 +132,34 @@ exports.createRtoRecord = async (req, res) => {
       challanPaidBy: challanPaidBy || 'Business',
       challanNumber: (challanNumber || '').trim(),
       applicationNumber: (applicationNumber || '').trim(),
+      pucCertificateNo: String(req.body.pucCertificateNo || '').trim(),
+      pucIssueDate: req.body.pucIssueDate || undefined,
       remarks: remarks || '',
       documents,
       linkedVehicleId: v?._id
     });
 
+    stampCertificate(newRecord, req.body);
+    const pucErr = pucCertificateError(newRecord) || await pucFileBlock(regNo, serviceStatus, serviceType);
+    if (pucErr) {
+      await RtoRecord.findByIdAndDelete(newRecord._id);
+      return res.status(400).json({ error: pucErr });
+    }
+    if (newRecord.serviceStatus === 'Completed' && !newRecord.completionDate) {
+      newRecord.completionDate = new Date();
+    }
+    await newRecord.save();
+
+    const hpCleared = await clearHpOnCompletedDrc(newRecord);
+    const spend = await sumRtoSpend(regNo);
+    await syncMany([regNo]);
+    const data = newRecord.toObject();
+    data.carRtoCost = spend.total;
+    data.hpCleared = hpCleared.length;
+
     res.status(201).json({
       success: true,
-      data: newRecord
+      data
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -143,10 +175,11 @@ exports.updateRtoRecord = async (req, res) => {
     if (!record) record = await RtoRecord.findOne({ rtoRecordId: id });
     if (!record) return res.status(404).json({ error: 'RTO record not found' });
 
+    const alreadyCompleted = record.serviceStatus === 'Completed' || record.status === 'Completed';
     const fields = [
       'serviceType', 'applicationDate', 'documentSubmissionDetails', 'agentName',
       'amountPaidToAgent', 'govtFee', 'serviceStatus', 'status', 'challanPaidBy', 'challanNumber',
-      'applicationNumber', 'completionDate', 'remarks', 'documents'
+      'applicationNumber', 'pucCertificateNo', 'pucIssueDate', 'completionDate', 'remarks', 'documents'
     ];
 
     fields.forEach(f => {
@@ -157,9 +190,19 @@ exports.updateRtoRecord = async (req, res) => {
       record.completionDate = new Date();
     }
 
+    stampCertificate(record, req.body);
+    const pucErr = pucCertificateError(record) || await pucFileBlock(record.registrationNumber, record.serviceStatus, record.serviceType);
+    if (pucErr) return res.status(400).json({ error: pucErr });
+
     record.totalCost = Number(record.amountPaidToAgent || 0) + Number(record.govtFee || 0);
     await record.save();
-    res.json(record);
+    const hpCleared = alreadyCompleted ? [] : await clearHpOnCompletedDrc(record);
+    const spend = await sumRtoSpend(record.registrationNumber);
+    await syncMany([record.registrationNumber]);
+    const saved = record.toObject();
+    saved.carRtoCost = spend.total;
+    saved.hpCleared = hpCleared.length;
+    res.json(saved);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -174,7 +217,9 @@ exports.deleteRtoRecord = async (req, res) => {
     if (!record) record = await RtoRecord.findOne({ rtoRecordId: id });
     if (!record) return res.status(404).json({ error: 'RTO record not found' });
 
+    const regNo = record.registrationNumber;
     await RtoRecord.findByIdAndDelete(record._id);
+    await syncMany([regNo]);
     res.json({ success: true, message: 'RTO record deleted' });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -241,8 +286,19 @@ exports.getAgentPayouts = async (req, res) => {
       agentBreakdown[p.agentName].payoutsCount += 1;
     });
 
+    const payoutRegs = payouts.flatMap((payout) => (payout.vehicleBreakdowns || []).map((line) => line.registrationNumber));
+    const carTotals = await syncMany(payoutRegs);
+    const withCarCost = payouts.map((payout) => {
+      const row = payout.toObject();
+      row.vehicleBreakdowns = (row.vehicleBreakdowns || []).map((line) => ({
+        ...line,
+        carRtoCost: carTotals[String(line.registrationNumber || '').trim().toUpperCase()] || 0
+      }));
+      return row;
+    });
+
     res.json({
-      data: payouts,
+      data: withCarCost,
       total,
       summary: {
         totalPayoutsCount: allPayouts.length,
@@ -331,6 +387,8 @@ exports.createAgentPayout = async (req, res) => {
       createdBy: req.user?.name || 'Admin'
     });
 
+    await syncMany(regList);
+
     // Record OUT transaction in Cashbook Payment model
     try {
       await Payment.create({
@@ -385,6 +443,11 @@ exports.updateAgentPayout = async (req, res) => {
     if (!payout) payout = await RtoAgentPayout.findOne({ payoutId: id });
     if (!payout) return res.status(404).json({ error: 'Payout record not found' });
 
+    const previousRegs = [
+      ...(payout.vehicleRegNos || []),
+      ...(payout.vehicleBreakdowns || []).map((line) => line.registrationNumber)
+    ];
+
     if (req.body.agentName !== undefined) payout.agentName = req.body.agentName.trim();
     if (req.body.agentPhone !== undefined) payout.agentPhone = req.body.agentPhone.trim();
     if (req.body.paymentMode !== undefined) payout.paymentMode = req.body.paymentMode;
@@ -412,6 +475,11 @@ exports.updateAgentPayout = async (req, res) => {
     }
 
     await payout.save();
+    await syncMany([
+      ...previousRegs,
+      ...(payout.vehicleRegNos || []),
+      ...(payout.vehicleBreakdowns || []).map((line) => line.registrationNumber)
+    ]);
     res.json({ success: true, data: payout });
   } catch (err) {
     console.error('updateAgentPayout error:', err);
@@ -429,7 +497,12 @@ exports.deleteAgentPayout = async (req, res) => {
 
     if (!payout) return res.status(404).json({ error: 'Payout record not found' });
 
+    const payoutRegs = [
+      ...(payout.vehicleRegNos || []),
+      ...(payout.vehicleBreakdowns || []).map((line) => line.registrationNumber)
+    ];
     await RtoAgentPayout.deleteOne({ _id: payout._id });
+    await syncMany(payoutRegs);
 
     logActivity({
       action: 'DELETE',

@@ -62,6 +62,14 @@ const vehiclePurchaseSchema = new mongoose.Schema({
     docUrl: { type: String },
     uploadedAt: { type: Date, default: Date.now }
   }],
+  // One row per paper: in hand or still pending, with its own photo.
+  paperFiles: [{
+    key: { type: String, default: '' },
+    label: { type: String, default: '' },
+    status: { type: String, enum: ['Received', 'Pending'], default: 'Pending' },
+    photo: { type: String, default: '' },
+    note: { type: String, default: '' }
+  }],
   
   // Workflow Status
   status:              { type: String, enum: ['Pending', 'In Progress', 'Completed', 'Partial', 'Cancelled'], default: 'Completed' },
