@@ -217,14 +217,14 @@ const Header = React.memo(function Header({
             </button>
 
             {bellOpen && (
-              <div className="absolute top-12 right-0 w-72 bg-white rounded-lg border border-[#e6e5e1] shadow-lg overflow-hidden z-50">
-                <div className="px-3.5 py-2.5 border-b border-[#efeee9] bg-[#faf9f7] flex items-center justify-between">
-                  <span className="text-[0.72rem] font-semibold text-[#52514d] uppercase tracking-wider">Alerts</span>
-                  <span className="text-[0.72rem] text-[#8a8882] tabular-nums">{alerts.length} active</span>
+              <div className="absolute top-12 right-0 w-80 sm:w-96 bg-white rounded-lg border border-[#e6e5e1] shadow-xl overflow-hidden z-50">
+                <div className="px-4 py-3 border-b border-[#efeee9] bg-[#faf9f7] flex items-center justify-between">
+                  <span className="text-[0.75rem] font-semibold text-[#52514d] uppercase tracking-wider">Operational Alerts</span>
+                  <span className="text-[0.75rem] text-[#8a8882] tabular-nums">{alerts.length} active</span>
                 </div>
-                <div className="max-h-72 overflow-y-auto p-1.5">
+                <div className="max-h-96 overflow-y-auto p-2 space-y-1">
                   {alerts.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-[#8a8882]">
+                    <div className="py-8 text-center text-xs text-[#8a8882]">
                       All clear — no pending operational alerts.
                     </div>
                   ) : (
@@ -235,10 +235,10 @@ const Header = React.memo(function Header({
                           if (onNavigate && al.tab) onNavigate(al.tab);
                           setBellOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 rounded-md hover:bg-[#f6f6f4] transition-colors flex flex-col gap-0.5"
+                        className="w-full text-left px-3.5 py-2.5 rounded-md hover:bg-[#f6f6f4] transition-colors flex flex-col gap-1"
                       >
-                        <span className="text-[0.8rem] font-semibold text-[#171716]">{al.title}</span>
-                        <span className="text-[0.73rem] text-[#7a7872]">{al.desc}</span>
+                        <span className="text-[0.84rem] font-semibold text-[#171716]">{al.title}</span>
+                        <span className="text-[0.76rem] text-[#7a7872] leading-snug">{al.desc}</span>
                       </button>
                     ))
                   )}

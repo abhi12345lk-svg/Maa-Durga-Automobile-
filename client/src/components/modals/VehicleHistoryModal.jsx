@@ -4,14 +4,26 @@ import { Clock, Receipt, Wrench, FileText } from 'lucide-react';
 
 export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = [], services = [], financeApps = [] }) {
   const vehicleSales = useMemo(() => {
-    if (!vehicle?.id) return [];
-    return sales.filter(s => s.vehicle_id === vehicle.id);
-  }, [sales, vehicle?.id]);
+    if (!vehicle) return [];
+    const vid = String(vehicle._id || vehicle.id || '');
+    const vreg = String(vehicle.registration_no || vehicle.registrationNumber || '').trim().toUpperCase();
+    return sales.filter(s => {
+      const sid = String(s.vehicle_id || s.linkedVehicleId || s.vehicleId || '');
+      const sreg = String(s.registrationNumber || s.registration_no || '').trim().toUpperCase();
+      return (vid && sid && sid === vid) || (vreg && sreg && sreg === vreg);
+    });
+  }, [sales, vehicle]);
 
   const vehicleServices = useMemo(() => {
-    if (!vehicle?.id) return [];
-    return services.filter(s => s.vehicle_id === vehicle.id);
-  }, [services, vehicle?.id]);
+    if (!vehicle) return [];
+    const vid = String(vehicle._id || vehicle.id || '');
+    const vreg = String(vehicle.registration_no || vehicle.registrationNumber || '').trim().toUpperCase();
+    return services.filter(s => {
+      const sid = String(s.vehicle_id || s.linkedVehicleId || s.vehicleId || '');
+      const sreg = String(s.registrationNumber || s.registration_no || '').trim().toUpperCase();
+      return (vid && sid && sid === vid) || (vreg && sreg && sreg === vreg);
+    });
+  }, [services, vehicle]);
 
   const vehicleFinance = useMemo(() => {
     if (!vehicle?.id) return [];
@@ -33,14 +45,17 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
     });
 
     vehicleServices.forEach(srv => {
+      const amt = Number(srv.totalRepairCost ?? srv.totalCost ?? srv.total_amount ?? 0);
+      const ref = srv.repairId || srv.ticketNo || srv.ticket_number || 'Job Card';
+      const descText = srv.repairDescription || srv.description || '';
       events.push({
-        id: `srv-${srv.id}`,
-        date: srv.service_date || srv.created_at,
+        id: `srv-${srv._id || srv.id || ref}`,
+        date: srv.repairDate || srv.service_date || srv.createdAt || srv.created_at,
         type: 'Service',
         icon: Wrench,
         color: '#ea580c',
-        title: `Service Job Card #${srv.ticketNo || srv.ticket_number}`,
-        desc: `Amount: ₹${Number(srv.total_amount || 0).toLocaleString('en-IN')} - ${srv.status}`
+        title: `Service Job Card #${ref}${descText ? ` — ${descText}` : ''}`,
+        desc: `Amount: ₹${amt.toLocaleString('en-IN')} - ${srv.repairStatus || srv.status || 'Completed'}`
       });
     });
 

@@ -143,19 +143,7 @@ const paymentBadge = (status) => (
 // One row per payment. March road tax and November road tax stay separate.
 const paymentLines = (row) => {
   const history = Array.isArray(row.history) ? row.history : [];
-  if (!history.length) {
-    return [{
-      key: row.serviceType,
-      serviceType: row.serviceType,
-      paymentStatus: 'Pending',
-      amount: 0,
-      agentName: '',
-      dealerPaidAgentOn: null,
-      agentPaidRtoOn: null,
-      challanNumber: '',
-      receiptUrl: ''
-    }];
-  }
+  if (!history.length) return [];
   return [...history]
     .sort((a, b) => new Date(a.dealerPaidAgentOn || a.applicationDate || a.createdAt || 0) - new Date(b.dealerPaidAgentOn || b.applicationDate || b.createdAt || 0))
     .map((record, index) => {
@@ -175,6 +163,14 @@ const paymentLines = (row) => {
         receiptUrl: (record.documents || []).find((doc) => doc.docUrl)?.docUrl || ''
       };
     });
+};
+
+const plateHasRecord = (result) => {
+  if (!result) return false;
+  if (result.found === true) return true;
+  if (result.found === false) return false;
+  const filed = (result.services || []).some((row) => Array.isArray(row.history) && row.history.length > 0);
+  return filed || (Array.isArray(result.payouts) && result.payouts.length > 0);
 };
 
 export default function RTOManagement({ currentUser }) {
@@ -664,12 +660,18 @@ export default function RTOManagement({ currentUser }) {
           </button>
         </div>
         {plateError && <div className="text-xs font-semibold text-red-700">{plateError}</div>}
-        {plateResult && (
+        {plateResult && !plateHasRecord(plateResult) && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">
+            {plateResult.registrationNumber} — is number par koi RTO record nahi mila.
+          </div>
+        )}
+        {plateResult && plateHasRecord(plateResult) && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span className="vehicle-plate-badge">{plateResult.registrationNumber}</span>
               <span className="font-bold text-emerald-700">Is number par paid ₹{Number(plateResult.totalPaid || 0).toLocaleString('en-IN')}</span>
             </div>
+            {(plateResult.services || []).some((row) => paymentLines(row).length > 0) && (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
@@ -710,6 +712,7 @@ export default function RTOManagement({ currentUser }) {
                 </tbody>
               </table>
             </div>
+            )}
             {Array.isArray(plateResult.payouts) && plateResult.payouts.length > 0 && (
               <div className="text-xs text-[#4b5563]">
                 Agent payments: {plateResult.payouts.map((payout) => `${payout.agentName} ₹${Number(payout.amountPaid || 0).toLocaleString('en-IN')} on ${payout.payoutDate ? new Date(payout.payoutDate).toLocaleDateString('en-IN') : '—'}`).join(' · ')}
