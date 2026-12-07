@@ -268,9 +268,11 @@ const buildVehicleRegister = (registrationNumber, records, payouts, transfers = 
   });
 
   const paid = services.reduce((sum, row) => sum + row.history.reduce((inner, record) => inner + moneyOf(record), 0), 0);
+  const found = services.some((row) => row.history.length > 0) || payouts.length > 0;
 
   return {
     registrationNumber: reg,
+    found,
     services,
     otherRecords: extra,
     payouts,
