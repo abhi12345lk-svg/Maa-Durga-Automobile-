@@ -208,7 +208,7 @@ export default function Sales({
         <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
           <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider block">Total Landed Investment</span>
           <span className="text-2xl font-black text-[#475569] dark:text-slate-300 mt-2 block">₹{totalInvestment.toLocaleString('en-IN')}</span>
-          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Purchase, repair, aur warranty</span>
+          <span className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1 block">Purchase, repair, and warranty</span>
         </div>
 
         <div className="settings-card panel-card p-5 rounded-2xl shadow-xs border">
@@ -465,7 +465,7 @@ export default function Sales({
       {/* 1. Modal: Log After-Sale 1-Month Warranty Claim */}
       {isWarrantyModalOpen && selectedSaleForWarranty && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full my-8 overflow-hidden animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full my-8 overflow-hidden animate-in fade-in duration-150">
             <div className="flex items-center justify-between px-5 py-4 bg-[#141413] text-white">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck size={18} className="text-amber-400" />
@@ -662,8 +662,8 @@ export default function Sales({
 
       {/* 2. Modal: Pre-Delivery Work Proof & 1-Month Warranty Certificate Sheet */}
       {isWorkProofModalOpen && selectedSaleForWorkProof && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full my-8 overflow-hidden animate-in fade-in duration-150">
+        <div className="printable-invoice-area fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+          <div id="work-proof-sheet" className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full my-8 overflow-hidden animate-in fade-in duration-150">
             <div className="flex items-center justify-between px-6 py-4 bg-[#141413] text-white">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck size={20} className="text-emerald-400" />
@@ -688,7 +688,16 @@ export default function Sales({
                 </button>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => {
+                    const el = document.getElementById('work-proof-sheet');
+                    if (!el) return window.print();
+                    const w = window.open('', '_blank', 'width=900,height=700');
+                    if (!w) return window.print();
+                    w.document.write(`<!DOCTYPE html><html><head><title>Work Proof & Warranty Sheet</title><style>@page{size:A4;margin:12mm;}body{font-family:system-ui,-apple-system,sans-serif;color:#141413;margin:0;padding:16px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #e5e4de;padding:8px;text-align:left;font-size:12px;}.no-print,button{display:none!important;}</style></head><body>${el.innerHTML}</body></html>`);
+                    w.document.close();
+                    w.focus();
+                    setTimeout(() => { w.print(); w.close(); }, 300);
+                  }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-colors"
                 >
                   <Printer size={13} />

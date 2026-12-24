@@ -1,0 +1,21 @@
+# MAA DURGA AUTOMOBILE ERP — CLIENT 9 REQUIREMENTS DEEP AUDIT
+
+**Audit Date:** 2026-12-02  
+**Environment:** Isolated Local Test Database (`mongodb://127.0.0.1:27017/maa_durga_automobile_test`), Local Express Server (`http://127.0.0.1:5000`), Production DB (`maa_durga_automobile`) 100% Untouched.  
+**Verification Basis:** Source Code Inspection + Live Automated API & MongoDB E2E Execution (`client_audit_e2e.js`).
+
+---
+
+## Requirement Compliance Scorecard (9 Client Requirements)
+
+| # | Requirement | Source Verified | Workflow Tested | Offline Tested | Related Modules Verified | Evidence | Final Status |
+|---|---|---|---|---|---|---|---|
+| **1** | **Vehicle Purchase** (Party, mobile, date, price, docs, challan, image photos, repairs, landed cost) | Yes (`Purchases.jsx`, `purchaseController.js`) | Yes (Create + Update + Inventory/Vendor Sync) | Yes (`127.0.0.1:27017`) | `VehiclePurchases`, `Vehicles`, `Customers` | Purchase `CG 04 AUD 1001` created (`22ms`), `totalCost: ₹4,05,000`, synced to Inventory & Customer; updated (`24ms`). | **PASS** |
+| **2** | **After-Sale Work Proof** (1-click work & parts list) | Yes (`Sales.jsx`, `salesController.js`) | Yes (`/sales/work-proof/CG 04 AUD 1001`) | Yes | `VehicleSales`, `VehicleRepairs`, `Parts` | Loaded (`11ms`), parts formatted (`CLIENT_AUDIT_TEST_OIL (x2)`), **Defect:** Cancelled job card was also included (`workProofJobsCount: 2`). | **PARTIAL** |
+| **3** | **1-Month Warranty & Complaints** (Expense in Adjusted Net Profit) | Yes (`Sales.jsx`, `salesController.js`) | Yes (Claim within 30d + source check on >30d) | Yes | `VehicleSales`, `VehicleRepairs` | Claim recorded (`12ms`), `warrantyClaimsCost: ₹2,000`, `adjustedNetProfit` reduced `₹57,500 → ₹55,500`. **Gap:** >30d boundary not enforced server-side. | **PARTIAL** |
+| **4** | **Auto Parts Inventory** (Stock qty, inward, auto-deduct, cancel restore) | Yes (`Parts.jsx`, `RepairManagement.jsx`, `repairController.js`) | Yes (Create, Job Card deduct, Cancel restore, Insufficient reject) | Yes | `Parts`, `VehicleRepairs` | Stock `3 → 1` on Job 1, `1 → 0` on Job 2, restored `0 → 1` on Cancel, qty `99` rejected (`>= 400`). | **PASS** |
+| **5** | **Two Finance Types** (Type A: Sale EMI vs Type B: Refinance/Mortgage Cash Loan) | Yes (`FinanceManagement.jsx`, `LoanManagement.jsx`, `financeController.js`, `loanController.js`) | Yes (`/finance-accounts` + `/loans`) | Yes | `FinanceAccounts`, `LoanRecords`, `Dashboard` | Separate collections & workflows verified: Type A (`201`, `37ms`, EMI collect `200`), Type B (`201`, `14ms`, EMI collect `200`, doc release guarded `400` while active). | **PASS** *(Policy Pending Owner/Accountant Sign-off)* |
+| **6** | **EMI Receipt, Bounced, Overdue, Penalty, Seized & Dashboard** | Yes (`Dashboard.jsx`, `FinanceManagement.jsx`, `dashboardController.js`) | Yes (Collect, Seize, Dashboard aggregation) | Yes | `Dashboard`, `FinanceAccounts`, `LoanRecords` | Dashboard (`34ms`) updated live: `emiCollections: ₹39,600`, `overdueAccounts: 1`, `activeLoans: 2`; Seized status `200`. | **PARTIAL** *(Receipt print is manual/browser UI; bounce requires specific installmentNo)* |
+| **7** | **One Admin Panel & Staff Access** (Add/edit/disable staff, RBAC) | Yes (`Staff.jsx`, `userController.js`, `auth.js`) | Yes (`POST /auth/users`, login, 403 check, deactivate) | Yes | `Users`, `Backup` | Staff created (`201`), logged in, blocked from `/backup/list` (`403`), deactivated & blocked. | **PASS** |
+| **8** | **RTO Agent Batch Payouts, PUC & Tax** (e.g., 20 files batch + individual costs) | Yes (`RTOManagement.jsx`, `rtoController.js`) | Yes (`POST /rto/agent-payouts` with 20 reg nos) | Yes | `RtoAgentPayouts`, `RtoRecords` | 20-vehicle batch saved (`201`, `9ms`), **Gap:** Batch record stores single `amountPaid` + reg list without per-vehicle PUC/Tax breakdown inside the batch. | **PARTIAL** |
+| **9** | **Full Offline Computer Software** (Local DB, no internet dependency, Backup & Restore) | Yes (`db.js`, `backupController.js`, `electron/`) | Yes (Local CRUD, Backup JSON + SHA-256, Isolated Restore) | Yes (`127.0.0.1:27017`) | All 14 collections | Backup created (`21ms`, `26` records, SHA-256 `0996cc70ebf891a5`), restored into isolated test DB (`114ms`, `200 OK`). Physical USB/printer/PC reboot: **NOT PERFORMED**. | **PASS** *(Physical hardware tests pending)* |

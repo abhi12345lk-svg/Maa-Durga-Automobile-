@@ -468,62 +468,7 @@ exports.createSale = async (req, res) => {
       );
     }
 
-    // 4. Record Initial Payment in Cashbook if paid
-    if (initialPaid > 0) {
-      const validModes = ['Cash', 'Bank', 'UPI', 'Cheque', 'Net Banking', 'Bank Transfer', 'Online'];
-      const safeMode = validModes.includes(paymentMode) ? paymentMode : 'Cash';
-      await Payment.create({
-        paymentId: `MDA-REC-${Date.now().toString().slice(-6)}`,
-        receiptNo: `REC-${invoiceNo}`,
-        direction: 'IN',
-        paymentType: balanceDue === 0 ? 'Full Vehicle Settlement' : 'Vehicle Deal Down Payment',
-        category: 'VEHICLE_SALE',
-        amount: initialPaid,
-        paymentMode: safeMode,
-        partyId: customerId || '',
-        partyName: custName,
-        partyType: 'Customer',
-        vehicleId: vehicle?.vehicleId || '',
-        vehicleRegNo: regNo,
-        vehicleName: newSale.vehicleName,
-        referenceId: invoiceNo,
-        transactionRef: invoiceNo,
-        paymentDate: new Date(finalSaleDate),
-        status: 'Cleared',
-        notes: `Down payment for vehicle deal ${regNo} (Invoice #${invoiceNo})`,
-        recordedBy: req.user?.name || 'Admin'
-      });
-
-      // Post Credit to Customer Ledger
-      await financialService.recordLedgerTransaction({
-        customerId: customerId || `cust-${Date.now()}`,
-        customerName: custName,
-        customerPhone,
-        transactionType: 'CREDIT',
-        category: 'DOWN_PAYMENT',
-        amount: initialPaid,
-        referenceNo: invoiceNo,
-        vehicleRegNo: regNo,
-        paymentMode,
-        notes: `Vehicle sale initial payment against Invoice #${invoiceNo}`
-      });
-    }
-
-    // Post Full Sale Debit to Customer Ledger
-    await financialService.recordLedgerTransaction({
-      customerId: customerId || `cust-${Date.now()}`,
-      customerName: custName,
-      customerPhone,
-      transactionType: 'DEBIT',
-      category: 'VEHICLE_SALE',
-      amount: sPrice,
-      referenceNo: invoiceNo,
-      vehicleRegNo: regNo,
-      paymentMode,
-      notes: `Vehicle Sale Invoice #${invoiceNo} (${newSale.vehicleName})`
-    });
-
-    // 5. Auto-register or link Buyer in Customer directory
+    // 4. Resolve buyerCustomer first so Cashbook & Customer Ledger share exact Customer ID
     let buyerCustomer = null;
     if (customerPhone) {
       buyerCustomer = await Customer.findOne({ mobile: customerPhone.trim() });
@@ -544,6 +489,64 @@ exports.createSale = async (req, res) => {
     } else if (buyerCustomer && buyerCustomer.partyType === 'SELLER') {
       buyerCustomer.partyType = 'BOTH';
       await buyerCustomer.save().catch(() => {});
+    }
+
+    const ledgerCustId = buyerCustomer?.customerId || (buyerCustomer?._id ? String(buyerCustomer._id) : customerId) || `CUST-${custName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}`;
+
+    // Post Full Sale Debit FIRST, then Down Payment Credit
+    await financialService.recordLedgerTransaction({
+      customerId: ledgerCustId,
+      customerName: custName,
+      customerPhone,
+      transactionType: 'DEBIT',
+      category: 'VEHICLE_SALE',
+      amount: sPrice,
+      referenceNo: invoiceNo,
+      vehicleRegNo: regNo,
+      paymentMode,
+      date: new Date(finalSaleDate),
+      notes: `Vehicle Sale Invoice #${invoiceNo} (${newSale.vehicleName})`
+    });
+
+    // Record Initial Payment in Cashbook & Ledger if paid
+    if (initialPaid > 0) {
+      const validModes = ['Cash', 'Bank', 'UPI', 'Cheque', 'Net Banking', 'Bank Transfer', 'Online'];
+      const safeMode = validModes.includes(paymentMode) ? paymentMode : 'Cash';
+      await Payment.create({
+        paymentId: `MDA-REC-${Date.now().toString().slice(-6)}`,
+        receiptNo: `REC-${invoiceNo}`,
+        direction: 'IN',
+        paymentType: balanceDue === 0 ? 'Full Vehicle Settlement' : 'Vehicle Deal Down Payment',
+        category: 'VEHICLE_SALE',
+        amount: initialPaid,
+        paymentMode: safeMode,
+        partyId: ledgerCustId || '',
+        partyName: custName,
+        partyType: 'Customer',
+        vehicleId: vehicle?.vehicleId || '',
+        vehicleRegNo: regNo,
+        vehicleName: newSale.vehicleName,
+        referenceId: invoiceNo,
+        transactionRef: invoiceNo,
+        paymentDate: new Date(finalSaleDate),
+        status: 'Cleared',
+        notes: `Down payment for vehicle deal ${regNo} (Invoice #${invoiceNo})`,
+        recordedBy: req.user?.name || 'Admin'
+      });
+
+      await financialService.recordLedgerTransaction({
+        customerId: ledgerCustId,
+        customerName: custName,
+        customerPhone,
+        transactionType: 'CREDIT',
+        category: 'DOWN_PAYMENT',
+        amount: initialPaid,
+        referenceNo: invoiceNo,
+        vehicleRegNo: regNo,
+        paymentMode,
+        date: new Date(finalSaleDate),
+        notes: `Vehicle sale down payment against Invoice #${invoiceNo}`
+      });
     }
 
     // 6. Auto-initiate Ownership Transfer in RTO Workflow
@@ -595,34 +598,8 @@ exports.createSale = async (req, res) => {
       console.warn('Auto RtoRecord creation warning:', rtoErr.message);
     }
 
-    // 8. Auto-initiate Finance Case in Loan Management if balance is financed
-    if (balanceDue > 0) {
-      try {
-        const loanId = `MDA-LOAN-${Date.now().toString().slice(-4)}-${Math.floor(100 + Math.random() * 900)}`;
-        await LoanRecord.create({
-          loanId,
-          loanType: 'Refinance',
-          vehicleId: vehicle?.vehicleId || '',
-          registrationNumber: regNo,
-          vehicleName: newSale.vehicleName,
-          customerId: buyerCustomer?.customerId || customerId || '',
-          customer: custName,
-          customerName: custName,
-          customerPhone: customerPhone || '',
-          loanDate: new Date(finalSaleDate),
-          loanAmount: balanceDue,
-          totalPayable: balanceDue,
-          outstandingAmount: balanceDue,
-          totalEMI: 12,
-          emiDueDate: 10,
-          emiAmount: Math.round(balanceDue / 12),
-          accountClosedStatus: 'Active',
-          remarks: `Auto-created vehicle finance file for Invoice #${invoiceNo} (Balance Due: ₹${balanceDue.toLocaleString('en-IN')})`
-        });
-      } catch (loanErr) {
-        console.warn('Auto LoanRecord creation warning:', loanErr.message);
-      }
-    }
+    // 8. Note: Genuine Refinance & Cash Loans are created explicitly in Module 3 (LoanManagement)
+    // to avoid duplicating Vehicle Sale balances or Module 2 Finance Plans.
 
     // 9. Update procurement purchase record with live vehicle status
     if (purchase) {

@@ -7,25 +7,32 @@ const LedgerEntry = require('../models/LedgerEntry');
 const VehicleSale = require('../models/VehicleSale');
 const VehicleRepair = require('../models/VehicleRepair');
 
-// 1. Generate standard EMI schedule
-exports.generateEmiSchedule = (loanAmount, tenureMonths, ratePercent = 12, startDate = new Date(), dueDay = 5) => {
-  const tenure = Number(tenureMonths || 12);
+// 1. Generate standard EMI schedule (supports monthly % rate like 2%/mo flat on Net Principal & custom 1st EMI start date)
+exports.generateEmiSchedule = (loanAmount, tenureMonths, ratePercent = 24, startDate = new Date(), dueDay = new Date(startDate).getDate(), monthlyInterestRate = null, firstDueDate = null) => {
+  const tenure = Math.max(1, Number(tenureMonths || 12));
   const principal = Number(loanAmount || 0);
-  const rate = Number(ratePercent || 12);
+  const hasMonthlyRate = monthlyInterestRate !== undefined && monthlyInterestRate !== null && monthlyInterestRate !== '';
+  const monthlyRate = hasMonthlyRate ? Number(monthlyInterestRate) : (Number(ratePercent || 24) / 12);
 
-  // Total Interest = Principal * (Rate/100) * (Tenure/12)
-  const totalInterest = Math.round(principal * (rate / 100) * (tenure / 12));
+  const monthlyInterestAmount = Math.round(principal * (monthlyRate / 100));
+  const totalInterest = monthlyInterestAmount * tenure;
   const totalPayable = principal + totalInterest;
   const baseEmi = Math.round(totalPayable / tenure);
 
   const schedule = [];
-  const start = new Date(startDate);
+  const parsedFirst = firstDueDate ? new Date(firstDueDate) : null;
+  const useCustomFirst = parsedFirst && !Number.isNaN(parsedFirst.getTime());
+  const baseAnchor = useCustomFirst ? parsedFirst : new Date(startDate);
+  const anchorDay = useCustomFirst ? parsedFirst.getDate() : Number(dueDay || baseAnchor.getDate());
 
   for (let i = 1; i <= tenure; i++) {
-    const dueDate = new Date(start.getFullYear(), start.getMonth() + i, dueDay);
+    const monthOffset = useCustomFirst ? (i - 1) : i;
+    const d = new Date(baseAnchor.getFullYear(), baseAnchor.getMonth() + monthOffset, 1, 12, 0, 0);
+    const maxDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(anchorDay, maxDay));
     schedule.push({
       emiNumber: i,
-      dueDate,
+      dueDate: d,
       amount: i === tenure ? (totalPayable - (baseEmi * (tenure - 1))) : baseEmi,
       paidAmount: 0,
       status: 'Pending',
@@ -37,11 +44,13 @@ exports.generateEmiSchedule = (loanAmount, tenureMonths, ratePercent = 12, start
   return {
     totalPayable,
     emiAmount: baseEmi,
+    monthlyInterestAmount,
+    totalInterestAmount: totalInterest,
     schedule
   };
 };
 
-const ALLOWED_GRACE = [30, 50, 90];
+const ALLOWED_GRACE = [7, 15, 30];
 
 const daysPastDue = (dueDate, today = new Date()) => {
   const due = new Date(dueDate);
@@ -52,25 +61,145 @@ const daysPastDue = (dueDate, today = new Date()) => {
   return Math.floor((now.getTime() - due.getTime()) / 86400000);
 };
 
-// After the account's own grace (30, 50 or 90 days) an unpaid EMI is marked
-// Overdue so a notice can be raised. No money is written here. The charge is
-// added only when someone marks that EMI as bounced.
+// Client Rule:
+// 1. 7 days (1 Week) Grace Period (editable 7 / 15 / 30 days)
+// 2. Every late EMI past Due Date + Grace Days incurs a flat ₹200/month late fee
+//    (editable per account via lateFeePerMonth), multiplied by how many months late it is.
+// 3. Extra post-tenure Overdue Interest (e.g. 11th+ month after 10-month EMI period)
+//    is added MANUALLY by the admin via manualOverdueLog.
+const toDayMs = (d) => {
+  const dt = new Date(d);
+  dt.setHours(0, 0, 0, 0);
+  return dt.getTime();
+};
+
 exports.applyGracePenalty = (account) => {
   if (!account || account.accountClosedStatus === 'Closed' || account.accountClosedStatus === 'Settled') {
     return false;
   }
-  const grace = ALLOWED_GRACE.includes(Number(account.graceDays)) ? Number(account.graceDays) : 30;
+  const grace = ALLOWED_GRACE.includes(Number(account.graceDays)) ? Number(account.graceDays) : 7;
+  const lateFeePerMonth = Math.max(0, Number(account.lateFeePerMonth ?? 200));
   const schedule = Array.isArray(account.emiSchedule) ? account.emiSchedule : [];
   let changed = false;
 
+  // Bounce / extra penalty charges disabled per client policy — clear any legacy values
+  if (Number(account.bounceChargesTotal || 0) !== 0) {
+    account.bounceChargesTotal = 0;
+    changed = true;
+  }
+  if (Number(account.penalty || 0) !== 0) {
+    account.penalty = 0;
+    changed = true;
+  }
+
+  const todayMs = toDayMs(new Date());
+  const newLog = [];
+
   schedule.forEach((inst) => {
-    if (!inst || inst.status === 'Paid' || inst.status === 'Bounced' || inst.status === 'Overdue') return;
-    if (daysPastDue(inst.dueDate) < grace) return;
-    if (inst.status === 'Pending' || inst.status === 'Partial') {
-      inst.status = 'Overdue';
+    if (!inst || !inst.dueDate) return;
+    if (inst.status === 'Bounced') {
+      inst.status = Number(inst.paidAmount || 0) > 0 ? 'Partial' : 'Pending';
+      inst.bounceCharge = 0;
       changed = true;
     }
+
+    const duePlusGraceMs = toDayMs(inst.dueDate) + grace * 86400000;
+
+    if (inst.status === 'Paid') {
+      if (!inst.paymentDate) {
+        if (Number(inst.penaltyApplied || 0) !== 0) {
+          inst.penaltyApplied = 0;
+          changed = true;
+        }
+        return;
+      }
+      const paidMs = toDayMs(inst.paymentDate);
+      if (paidMs > duePlusGraceMs) {
+        const lateDays = Math.floor((paidMs - duePlusGraceMs) / 86400000);
+        const lateMonths = Math.max(1, Math.ceil(lateDays / 30));
+        const fee = lateMonths * lateFeePerMonth;
+        if (Number(inst.penaltyApplied || 0) !== fee) {
+          inst.penaltyApplied = fee;
+          changed = true;
+        }
+        newLog.push({
+          emiNumber: inst.emiNumber,
+          monthLabel: new Date(inst.paymentDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+          cycleDate: new Date(inst.paymentDate),
+          baseBalance: Number(inst.amount || 0),
+          lateMonths,
+          ratePercent: lateFeePerMonth,
+          interestAmount: fee,
+          runningTotalBill: 0,
+          reason: `EMI #${inst.emiNumber} paid late (${lateMonths} mo × ₹${lateFeePerMonth})`
+        });
+      } else if (Number(inst.penaltyApplied || 0) !== 0) {
+        inst.penaltyApplied = 0;
+        changed = true;
+      }
+      return;
+    }
+
+    const paidMs = inst.paymentDate ? toDayMs(inst.paymentDate) : 0;
+    const effectiveCheckMs = Math.max(todayMs, paidMs);
+
+    if (effectiveCheckMs > duePlusGraceMs) {
+      if (inst.status === 'Pending' && todayMs > duePlusGraceMs) {
+        inst.status = 'Overdue';
+        changed = true;
+      }
+      const lateDays = Math.floor((effectiveCheckMs - duePlusGraceMs) / 86400000);
+      const lateMonths = Math.max(1, Math.ceil(lateDays / 30));
+      const fee = lateMonths * lateFeePerMonth;
+      if (Number(inst.penaltyApplied || 0) !== fee) {
+        inst.penaltyApplied = fee;
+        changed = true;
+      }
+      newLog.push({
+        emiNumber: inst.emiNumber,
+        monthLabel: new Date(paidMs > duePlusGraceMs ? inst.paymentDate : duePlusGraceMs).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+        cycleDate: new Date(paidMs > duePlusGraceMs ? inst.paymentDate : duePlusGraceMs),
+        baseBalance: Math.max(0, Number(inst.amount || 0) - Number(inst.paidAmount || 0)),
+        lateMonths,
+        ratePercent: lateFeePerMonth,
+        interestAmount: fee,
+        runningTotalBill: 0,
+        reason: paidMs > duePlusGraceMs
+          ? `EMI #${inst.emiNumber} paid late (${lateMonths} mo × ₹${lateFeePerMonth})`
+          : `EMI #${inst.emiNumber} overdue past ${grace}d grace (${lateMonths} mo × ₹${lateFeePerMonth})`
+      });
+    } else {
+      if (inst.status === 'Overdue') {
+        inst.status = Number(inst.paidAmount || 0) > 0 ? 'Partial' : 'Pending';
+        changed = true;
+      }
+      if (Number(inst.penaltyApplied || 0) !== 0) {
+        inst.penaltyApplied = 0;
+        changed = true;
+      }
+    }
   });
+
+  const autoLateTotal = newLog.reduce((s, item) => s + Number(item.interestAmount || 0), 0);
+  const manualTotal = Array.isArray(account.manualOverdueLog)
+    ? account.manualOverdueLog.reduce((s, m) => s + Number(m.amount || 0), 0)
+    : Number(account.manualOverdueInterest || 0);
+  const newTotalOverdue = autoLateTotal + manualTotal;
+
+  if (
+    Number(account.bounceChargesTotal || 0) !== 0 ||
+    Number(account.autoOverdueInterest || 0) !== autoLateTotal ||
+    Number(account.manualOverdueInterest || 0) !== manualTotal ||
+    Number(account.overdueCharges || 0) !== newTotalOverdue ||
+    JSON.stringify(account.overdueInterestLog || []) !== JSON.stringify(newLog)
+  ) {
+    account.bounceChargesTotal = 0;
+    account.autoOverdueInterest = autoLateTotal;
+    account.manualOverdueInterest = manualTotal;
+    account.overdueCharges = newTotalOverdue;
+    account.overdueInterestLog = newLog;
+    changed = true;
+  }
 
   return changed;
 };
@@ -81,7 +210,34 @@ exports.sweepGracePenalties = async (accounts) => {
   }
 };
 
-// 2. Customer Ledger Recording Helper (Atomic running balance calculation)
+// 2. Customer Ledger Resolution & Recording Helper (Atomic running balance calculation)
+exports.resolveCustomerId = async ({ customerId = '', customerName = '', customerPhone = '' } = {}) => {
+  const Customer = require('../models/Customer');
+  const rawId = String(customerId || '').trim();
+  const phone = String(customerPhone || '').trim();
+  const name = String(customerName || '').trim();
+
+  if (rawId && !rawId.startsWith('cust-')) {
+    const byId = await Customer.findOne({
+      $or: [
+        { customerId: rawId },
+        ...(rawId.match(/^[0-9a-fA-F]{24}$/) ? [{ _id: rawId }] : [])
+      ]
+    }).lean();
+    if (byId) return byId.customerId || String(byId._id);
+  }
+  if (phone) {
+    const byPhone = await Customer.findOne({ mobile: phone }).lean();
+    if (byPhone) return byPhone.customerId || String(byPhone._id);
+  }
+  if (name) {
+    const safeName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const byName = await Customer.findOne({ name: new RegExp(`^${safeName}$`, 'i') }).lean();
+    if (byName) return byName.customerId || String(byName._id);
+  }
+  return rawId || (name ? `CUST-${name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}` : '');
+};
+
 exports.recordLedgerTransaction = async ({
   customerId,
   customerName,
@@ -94,12 +250,14 @@ exports.recordLedgerTransaction = async ({
   vehicleRegNo = '',
   paymentMode = 'Cash',
   notes = '',
+  date = null,
   loggedBy = 'Admin'
 }) => {
-  if (!customerId || !transactionType || !amount || amount <= 0) return null;
+  const resolvedCustId = await exports.resolveCustomerId({ customerId, customerName, customerPhone });
+  if (!resolvedCustId || !transactionType || !amount || amount <= 0) return null;
 
   // Find latest entry for this customer to get previous balance
-  const lastEntry = await LedgerEntry.findOne({ customerId }).sort({ date: -1, createdAt: -1 });
+  const lastEntry = await LedgerEntry.findOne({ customerId: resolvedCustId }).sort({ date: -1, createdAt: -1 });
   const prevBalance = lastEntry ? Number(lastEntry.runningBalance || 0) : 0;
 
   const debit = transactionType === 'DEBIT' ? Number(amount) : 0;
@@ -111,9 +269,10 @@ exports.recordLedgerTransaction = async ({
 
   const entry = await LedgerEntry.create({
     ledgerId,
-    customerId,
-    customerName: customerName.trim(),
-    customerPhone: customerPhone.trim(),
+    customerId: resolvedCustId,
+    customerName: (customerName || 'Customer').trim(),
+    customerPhone: (customerPhone || '').trim(),
+    date: date ? new Date(date) : new Date(),
     transactionType,
     category,
     referenceNo,
@@ -130,7 +289,7 @@ exports.recordLedgerTransaction = async ({
   return entry;
 };
 
-// 3. Process EMI collection with Partial Payment support
+// 3. Process EMI collection (Full EMI + Late Fee / Overdue settlement)
 exports.processEmiCollection = async ({
   accountDoc,       // FinanceAccount or LoanRecord instance
   amountPaid,       // Cash/UPI received
@@ -138,27 +297,77 @@ exports.processEmiCollection = async ({
   penalty = 0,
   transactionRef = '',
   note = '',
+  paymentDate = null,
+  isForeclosure = false,
+  interestRebate = 0,
+  overduePenalty = 0,
+  overduePaidAmount = 0,
+  isOverdueOnly = false,
+  targetEmiNumber = null,
+  fullEmiOnly = false,
   recordedBy = 'Admin'
 }) => {
-  const collectionAmount = Number(amountPaid);
-  if (!collectionAmount || collectionAmount <= 0) {
+  const payDateObj = paymentDate
+    ? (/^\d{4}-\d{2}-\d{2}$/.test(String(paymentDate).trim())
+        ? new Date(`${String(paymentDate).trim()}T12:00:00`)
+        : new Date(paymentDate))
+    : new Date();
+  const collectionAmount = Number(amountPaid || 0);
+  if ((!isForeclosure && collectionAmount <= 0) || collectionAmount < 0) {
     throw new Error('Valid positive payment amount required');
   }
 
-  if (accountDoc.accountClosedStatus === 'Closed') {
+  if (accountDoc.accountClosedStatus === 'Closed' || accountDoc.accountClosedStatus === 'Settled') {
     throw new Error('This account is already closed. No further dues can be collected.');
   }
 
+  const scheduleList = Array.isArray(accountDoc.emiSchedule) ? accountDoc.emiSchedule : [];
+  const nextPendingEmi = scheduleList.find(emi => Number(emi.amount || 0) - Number(emi.paidAmount || 0) > 0);
+  const firstPendingDue = nextPendingEmi
+    ? Math.max(0, Number(nextPendingEmi.amount) - Number(nextPendingEmi.paidAmount || 0))
+    : 0;
+  const explicitOverduePaid = Math.max(0, Number(overduePaidAmount || 0));
+  const effectiveOverduePaid = (isOverdueOnly || firstPendingDue === 0)
+    ? collectionAmount
+    : Math.min(collectionAmount, explicitOverduePaid);
+
+  if (fullEmiOnly && !isForeclosure && firstPendingDue > 0) {
+    const emiPortion = Math.max(0, collectionAmount - effectiveOverduePaid);
+    if (emiPortion < firstPendingDue && collectionAmount < firstPendingDue) {
+      throw new Error(`Partial EMI is not allowed. Minimum full EMI required: ₹${firstPendingDue.toLocaleString('en-IN')}`);
+    }
+  }
+
   const receiptNo = `MDA-REC-${Date.now().toString().slice(-6)}`;
-  let remainingAllocation = collectionAmount;
+  let remainingAllocation = Math.max(0, collectionAmount - effectiveOverduePaid);
 
   // Add penalty to account if specified
   if (penalty > 0) {
     accountDoc.penalty = (accountDoc.penalty || 0) + Number(penalty);
   }
 
-  // Iterate over schedule to allocate money (oldest unpaid/partial first)
-  if (Array.isArray(accountDoc.emiSchedule)) {
+  if (isForeclosure) {
+    if (Number(overduePenalty) > 0) {
+      accountDoc.penalty = Number(accountDoc.penalty || 0) + Number(overduePenalty);
+    }
+    if (Number(interestRebate) > 0) {
+      accountDoc.totalPayable = Math.max(0, Number(accountDoc.totalPayable || 0) - Number(interestRebate));
+      accountDoc.foreclosureRebate = Number(interestRebate);
+    }
+    if (Array.isArray(accountDoc.emiSchedule)) {
+      accountDoc.emiSchedule.forEach((emi) => {
+        if (emi.status !== 'Paid' && emi.status !== 'Bounced') {
+          emi.paidAmount = Number(emi.amount || 0);
+          emi.status = 'Paid';
+          emi.paymentDate = payDateObj;
+          emi.receiptNo = receiptNo;
+        }
+      });
+    }
+    accountDoc.accountClosedStatus = 'Settled';
+    accountDoc.isAccountClosed = true;
+    if (note) accountDoc.remarks = note;
+  } else if (Array.isArray(accountDoc.emiSchedule)) {
     for (const emi of accountDoc.emiSchedule) {
       if (remainingAllocation <= 0) break;
 
@@ -167,18 +376,36 @@ exports.processEmiCollection = async ({
         if (remainingAllocation >= due) {
           emi.paidAmount = emi.amount;
           emi.status = 'Paid';
-          emi.paymentDate = new Date();
+          emi.paymentDate = payDateObj;
           emi.receiptNo = receiptNo;
           remainingAllocation -= due;
-        } else {
-          // Partial Payment
+        } else if (!fullEmiOnly) {
+          // Legacy fallback for non-FinanceAccount records if partial allowed
           emi.paidAmount = (emi.paidAmount || 0) + remainingAllocation;
           emi.status = 'Partial';
-          emi.paymentDate = new Date();
+          emi.paymentDate = payDateObj;
           emi.receiptNo = receiptNo;
           remainingAllocation = 0;
+        } else {
+          // Full EMI mode: if remainingAllocation cannot cover next EMI and there are unpaid overdue charges, count leftover as overdue settlement; otherwise reject stray partial remainder
+          const schedulePaidNow = scheduleList.reduce((s, i) => s + Number(i.paidAmount || 0), 0);
+          const cashAlready = (accountDoc.paymentHistory || []).reduce((s, p) => s + Number(p.amount || 0), 0);
+          const maxSettleableOverdue = Math.max(0, Number(accountDoc.overdueCharges || 0) - Math.max(0, cashAlready - schedulePaidNow));
+          if (remainingAllocation > maxSettleableOverdue + due * 0) {
+            throw new Error(`Amount must match full EMI(s) plus late/overdue charges. Unallocated remainder: ₹${remainingAllocation.toLocaleString('en-IN')}`);
+          }
+          remainingAllocation = 0;
+          break;
         }
       }
+    }
+  }
+
+  // If settling late fee for a specific EMI installment, record penaltyPaid on that row
+  if (effectiveOverduePaid > 0 && targetEmiNumber && Array.isArray(accountDoc.emiSchedule)) {
+    const targetInst = accountDoc.emiSchedule.find(e => Number(e.emiNumber || e.installmentNo) === Number(targetEmiNumber));
+    if (targetInst) {
+      targetInst.penaltyPaid = Number(targetInst.penaltyPaid || 0) + effectiveOverduePaid;
     }
   }
 
@@ -187,13 +414,18 @@ exports.processEmiCollection = async ({
     paymentId: receiptNo,
     receiptNo,
     amount: collectionAmount,
-    date: new Date(),
+    overduePaidAmount: effectiveOverduePaid,
+    targetEmiNumber: targetEmiNumber ? Number(targetEmiNumber) : undefined,
+    date: payDateObj,
     paymentMode,
     transactionRef,
     note
   });
 
-  accountDoc.emiPaymentDate = new Date();
+  accountDoc.emiPaymentDate = payDateObj;
+
+  // Apply automatic 2% monthly overdue for late/overdue installments
+  exports.applyGracePenalty(accountDoc);
 
   // Save account (pre-save hook recalculates totalPaid, outstandingAmount, and closes if 0)
   await accountDoc.save();
@@ -215,27 +447,61 @@ exports.processEmiCollection = async ({
     vehicleName: accountDoc.vehicleName || '',
     referenceId: accountDoc.financeId || accountDoc.loanId,
     transactionRef,
-    paymentDate: new Date(),
+    paymentDate: payDateObj,
     status: 'Cleared',
     notes: `EMI Collection for ${accountDoc.registrationNumber}. ${note || ''}`,
     recordedBy
   });
 
-  // 2. Post Credit to Customer Ledger
-  if (accountDoc.customerId) {
-    await exports.recordLedgerTransaction({
+  // 2. Post Credit to Customer Ledger (always resolve customer so it links even when customerId was empty)
+  try {
+    const resolvedCid = await exports.resolveCustomerId({
       customerId: accountDoc.customerId,
       customerName: accountDoc.customer || accountDoc.customerName,
-      customerPhone: accountDoc.customerPhone || '',
-      transactionType: 'CREDIT',
-      category: accountDoc.loanType ? 'LOAN_ADVANCE' : 'EMI_PAYMENT',
-      amount: collectionAmount,
-      referenceNo: receiptNo,
-      vehicleId: accountDoc.vehicleId || '',
-      vehicleRegNo: accountDoc.registrationNumber,
-      paymentMode,
-      notes: `EMI Receipt #${receiptNo} for ${accountDoc.registrationNumber}`
+      customerPhone: accountDoc.customerPhone || ''
     });
+    if (resolvedCid) {
+      if (!accountDoc.customerId) {
+        accountDoc.customerId = resolvedCid;
+        await accountDoc.save().catch(() => {});
+      }
+      await exports.recordLedgerTransaction({
+        customerId: resolvedCid,
+        customerName: accountDoc.customer || accountDoc.customerName,
+        customerPhone: accountDoc.customerPhone || '',
+        transactionType: 'CREDIT',
+        category: accountDoc.loanType ? 'LOAN_ADVANCE' : (isOverdueOnly ? 'LATE_FEE' : 'EMI_PAYMENT'),
+        amount: collectionAmount,
+        referenceNo: receiptNo,
+        vehicleId: accountDoc.vehicleId || '',
+        vehicleRegNo: accountDoc.registrationNumber,
+        paymentMode,
+        date: payDateObj,
+        notes: isOverdueOnly
+          ? `Late Fee Settlement #${receiptNo} for ${accountDoc.registrationNumber}${targetEmiNumber ? ` (EMI #${targetEmiNumber})` : ''}`
+          : isForeclosure
+            ? `Foreclosure Settlement #${receiptNo} for ${accountDoc.registrationNumber}`
+            : `EMI Receipt #${receiptNo} for ${accountDoc.registrationNumber}`
+      });
+      if (isForeclosure && Number(interestRebate) > 0) {
+        await exports.recordLedgerTransaction({
+          customerId: resolvedCid,
+          customerName: accountDoc.customer || accountDoc.customerName,
+          customerPhone: accountDoc.customerPhone || '',
+          transactionType: 'CREDIT',
+          category: 'REFUND',
+          amount: Number(interestRebate),
+          referenceNo: `REB-${receiptNo}`,
+          vehicleId: accountDoc.vehicleId || '',
+          vehicleRegNo: accountDoc.registrationNumber,
+          paymentMode,
+          date: payDateObj,
+          notes: `Foreclosure Interest Rebate for ${accountDoc.registrationNumber}`
+        });
+      }
+    }
+  } catch (ledErr) {
+    console.warn('Ledger EMI post warning:', ledErr.message);
   }
 
   try {
@@ -381,11 +647,21 @@ exports.reconcileVehicleRepairCost = async (registrationNumber, vehicleId, sessi
   vehicle.totalCost = pCost + rCost + chCost + docCost + transCost + labCost + othCost + rtoCost;
   vehicle.total_cost = vehicle.totalCost;
 
-  // Preserve dealer selling price and update expected profit
-  const currentSellingPrice = Number(vehicle.sellingPrice || vehicle.price || vehicle.selling_price || 0);
-  if (currentSellingPrice > 0) {
-    vehicle.expected_profit = currentSellingPrice - vehicle.totalCost;
+  // Auto-recalculate selling price from target_margin if set, otherwise preserve dealer selling price
+  const marginPct = Number(vehicle.target_margin || vehicle.targetMargin || 0);
+  if (marginPct > 0) {
+    const newSellingPrice = Math.round(vehicle.totalCost * (1 + marginPct / 100));
+    vehicle.sellingPrice = newSellingPrice;
+    vehicle.price = newSellingPrice;
+    vehicle.selling_price = newSellingPrice;
+    vehicle.expected_profit = newSellingPrice - vehicle.totalCost;
     vehicle.profit = vehicle.expected_profit;
+  } else {
+    const currentSellingPrice = Number(vehicle.sellingPrice || vehicle.price || vehicle.selling_price || 0);
+    if (currentSellingPrice > 0) {
+      vehicle.expected_profit = currentSellingPrice - vehicle.totalCost;
+      vehicle.profit = vehicle.expected_profit;
+    }
   }
 
   // Automatic Lifecycle Stage Transition based on Active Pre-Delivery Workshop Jobs

@@ -98,8 +98,8 @@ exports.getNotifications = async (req, res) => {
             alerts.push({
               id: `ovd-${acc._id}-${instNo}`,
               type: 'EMI_OVERDUE',
-              title: `${acc.graceDays || 30} din ho gaye: ${name}`,
-              desc: `EMI #${instNo} (${acc.registrationNumber}) abhi bhi pending hai. Charge nahi kata. Bounce mark karoge tab ₹${Number(acc.latePenalty || 0).toLocaleString('en-IN')} lagega.`,
+              title: `${acc.graceDays || 30} days elapsed: ${name}`,
+              desc: `EMI #${instNo} (${acc.registrationNumber}) is still pending. No charge applied yet. Marking it as bounced will add ₹${Number(acc.latePenalty || 0).toLocaleString('en-IN')}.`,
               severity: 'critical',
               tab,
               date: inst.dueDate

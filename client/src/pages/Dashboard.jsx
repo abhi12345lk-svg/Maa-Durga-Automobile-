@@ -503,7 +503,7 @@ export default function Dashboard({
                     </div>
                     {w.customerPhone && (
                       <button
-                        onClick={() => openWhatsApp(w.customerPhone, `Namaste ${w.customerName} ji! Maa Durga Automobile se hum aapki gaadi ${w.vehicleName} (${w.registrationNumber}) ke 1-Month Warranty status aur performance feedback ke sambandh me contact kar rahe hain. Gaadi kaisa chal raha hai? Kisi service ki zaroorat ho toh batayein!`)}
+                        onClick={() => openWhatsApp(w.customerPhone, `Hello ${w.customerName}! We are contacting you from Maa Durga Automobile regarding the 1-Month Warranty status and performance feedback for your vehicle ${w.vehicleName} (${w.registrationNumber}). How is the vehicle running? Please let us know if you need any service!`)}
                         title="Customer Warranty Follow-up via WhatsApp"
                         className="p-1.5 rounded-lg bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all"
                       >

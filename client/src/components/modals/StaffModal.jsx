@@ -127,14 +127,28 @@ export default function StaffModal({ isOpen, onClose, onSave, staffMember }) {
           </div>
 
           <div className="form-group" style={{ gridColumn: 'span 2' }}>
-            <label className="form-label">Profile Avatar Image URL</label>
-            <input
-              type="url"
-              className="form-input"
-              value={form.avatar}
-              onChange={(e) => setForm({ ...form, avatar: e.target.value })}
-              required
-            />
+            <label className="form-label">Profile Photo (Upload Image)</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <input
+                type="file"
+                accept="image/*"
+                className="form-input"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setForm({ ...form, avatar: reader.result });
+                  reader.readAsDataURL(file);
+                }}
+              />
+              {form.avatar && (
+                <img
+                  src={form.avatar}
+                  alt="Avatar Preview"
+                  style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '50%', border: '1px solid #e5e4de' }}
+                />
+              )}
+            </div>
           </div>
         </div>
 

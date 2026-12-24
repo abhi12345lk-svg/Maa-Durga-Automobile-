@@ -26,6 +26,7 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
     status: 'Available',
     lifecycle_stage: 'READY_FOR_SALE',
     image_url: '',
+    purchaseDate: new Date().toISOString().slice(0, 10),
     // Unified Costing Fields (Clean zero defaults)
     purchase_price: 0,
     refurbishment_cost: 0,
@@ -112,6 +113,7 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
       owner_count: Number(form.owner_count || 1),
       price: finalSellingPrice,
       selling_price: finalSellingPrice,
+      sellingPrice: finalSellingPrice,
       purchase_price: Number(form.purchase_price || 0),
       refurbishment_cost: Number(form.refurbishment_cost || 0),
       parts_cost: Number(form.parts_cost || 0),
@@ -329,16 +331,39 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
               </select>
             </div>
 
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label className="form-label">Vehicle Photo URL</label>
+            <div className="form-group">
+              <label className="form-label">Purchase Date</label>
               <input
-                type="url"
-                placeholder="https://..."
+                type="date"
                 className="form-input"
-                value={form.image_url}
-                onChange={(e) => setForm({ ...form, image_url: e.target.value })}
-                required
+                value={form.purchaseDate ? String(form.purchaseDate).slice(0, 10) : ''}
+                onChange={(e) => setForm({ ...form, purchaseDate: e.target.value })}
               />
+            </div>
+
+            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+              <label className="form-label">Vehicle Photo (Upload Image)</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="form-input"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => setForm({ ...form, image_url: reader.result });
+                    reader.readAsDataURL(file);
+                  }}
+                />
+                {form.image_url && (
+                  <img
+                    src={form.image_url}
+                    alt="Vehicle Preview"
+                    style={{ width: '56px', height: '42px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #e5e4de' }}
+                  />
+                )}
+              </div>
             </div>
           </div>
         ) : (
@@ -436,7 +461,8 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
                   <input
                     type="number"
                     className="form-input"
-                    value={form.price || costing.suggestedPrice}
+                    value={form.price ?? ''}
+                    placeholder={costing.suggestedPrice ? String(costing.suggestedPrice) : '0'}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                     required
                   />

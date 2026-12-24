@@ -829,6 +829,14 @@ export const api = {
   deleteBackup: (filename) => request(`/backup/${encodeURIComponent(filename)}`, { method: 'DELETE' }),
   getBackupDownloadUrl: (filename) => `${API_BASE}/backup/download/${encodeURIComponent(filename)}`,
   getBackupExportJsonUrl: () => `${API_BASE}/backup/export-instant`,
+  downloadInstantBackupJson: async () => {
+    const token = getToken();
+    const res = await fetch(`${API_BASE}/backup/export-instant`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (!res.ok) throw new Error(`Export failed (${res.status})`);
+    return res.blob();
+  },
 
   // Core Business Module 1: Auth & User Management
   getUsers: () => request('/auth/users'),
@@ -881,6 +889,7 @@ export const api = {
   getFinanceAccounts: (params = '') => request(`/finance-accounts${params ? '?' + new URLSearchParams(params) : ''}`),
   createFinanceAccount: (data) => request('/finance-accounts', { method: 'POST', body: JSON.stringify(data) }),
   collectFinanceEmi: (id, data) => request(`/finance-accounts/${id}/collect-emi`, { method: 'POST', body: JSON.stringify(data) }),
+  undoLastFinancePayment: (id) => request(`/finance-accounts/${id}/last-payment`, { method: 'DELETE' }),
   markFinanceBounced: (id, data) => request(`/finance-accounts/${id}/bounce`, { method: 'POST', body: JSON.stringify(data) }),
   updateFinanceStatus: (id, data) => request(`/finance-accounts/${id}/status`, { method: 'PUT', body: JSON.stringify(data) }),
 
@@ -888,18 +897,21 @@ export const api = {
   getLoans: (params = '') => request(`/loans${params ? '?' + new URLSearchParams(params) : ''}`),
   createLoan: (data) => request('/loans', { method: 'POST', body: JSON.stringify(data) }),
   collectLoanEmi: (id, data) => request(`/loans/${id}/collect-emi`, { method: 'POST', body: JSON.stringify(data) }),
-  markLoanBounced: (id, data) => request(`/loans/${id}/bounce`, { method: 'POST', body: JSON.stringify(data) }),
   releaseLoanDocuments: (id, data) => request(`/loans/${id}/release-documents`, { method: 'PUT', body: JSON.stringify(data) }),
   updateLoan: (id, data) => request(`/loans/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteLoan: (id) => request(`/loans/${id}`, { method: 'DELETE' }),
 
   // Step 3 Module 4: Customer Ledger
   getAllLedgerEntries: (params = '') => request(`/ledger${params ? '?' + new URLSearchParams(params) : ''}`),
   getCustomerLedger: (customerId, params = '') => request(`/ledger/customer/${customerId}${params ? '?' + new URLSearchParams(params) : ''}`),
+  syncCustomerLedger: () => request('/ledger/sync', { method: 'POST' }),
   createLedgerEntry: (data) => request('/ledger/entry', { method: 'POST', body: JSON.stringify(data) }),
 
   // Step 3 Module 5: Centralized Payment & Cashbook
   getCashbookPayments: (params = '') => request(`/payments${params ? '?' + new URLSearchParams(params) : ''}`),
   createCentralPayment: (data) => request('/payments', { method: 'POST', body: JSON.stringify(data) }),
+  updateCentralPayment: (id, data) => request(`/payments/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteCentralPayment: (id) => request(`/payments/${id}`, { method: 'DELETE' }),
   getExpensesList: (params = '') => request(`/payments/expenses${params ? '?' + new URLSearchParams(params) : ''}`),
   createCentralExpense: (data) => request('/payments/expenses', { method: 'POST', body: JSON.stringify(data) }),
   deleteCentralExpense: (id) => request(`/payments/expenses/${id}`, { method: 'DELETE' }),
@@ -922,6 +934,14 @@ export const api = {
   createActivityLog: (data) => request('/activity-logs', { method: 'POST', body: JSON.stringify(data) }),
   clearActivityLogs: (days = 90) => request(`/activity-logs/clear?days=${days}`, { method: 'DELETE' }),
   exportActivityLogsCSVUrl: (params = {}) => `${API_BASE}/activity-logs/export?${new URLSearchParams(params)}`,
+  downloadActivityLogsCSV: async (params = {}) => {
+    const token = getToken();
+    const res = await fetch(`${API_BASE}/activity-logs/export?${new URLSearchParams(params)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (!res.ok) throw new Error('Failed to export audit logs CSV');
+    return res.text();
+  },
 
   // Generic Request Handlers
   get: (endpoint) => request(endpoint, {}),

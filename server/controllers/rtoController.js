@@ -34,7 +34,7 @@ const syncPayoutCashbook = async (payout, regList = []) => {
     paymentDate: payout.payoutDate || new Date(),
     status: 'Cleared',
     receiptNo: payout.receiptNo || `RCP-AP-${payout.payoutId}`,
-    notes: `Agent ${payout.agentName} ko ₹${Number(payout.amountPaid).toLocaleString('en-IN')} diye. ${plates.length} gaadi: ${plates.join(', ')}`,
+    notes: `Paid ₹${Number(payout.amountPaid).toLocaleString('en-IN')} to Agent ${payout.agentName}. ${plates.length} vehicle(s): ${plates.join(', ')}`,
     recordedBy: payout.createdBy || 'Admin'
   };
   const existing = await Payment.findOne({ referenceId: payout.payoutId, direction: 'OUT' });

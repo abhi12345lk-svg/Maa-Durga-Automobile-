@@ -790,7 +790,16 @@ export default function RepairManagement({ currentUser }) {
                             <div className="text-[0.7rem] font-bold text-red-600">₹0 (Voided)</div>
                           </div>
                         ) : (
-                          <span className="text-red-600 dark:text-red-400">₹{Number(r.totalRepairCost || 0).toLocaleString('en-IN')}</span>
+                          <div>
+                            <span className="text-red-600 dark:text-red-400">₹{Number(r.totalRepairCost || 0).toLocaleString('en-IN')}</span>
+                            {(r.workflowType === 'CUSTOMER_WORKSHOP' || r.repairType === 'Customer Workshop') &&
+                              !r.isGoodwillRepair &&
+                              Math.max(0, Number(r.totalRepairCost || 0) - Number(r.amountPaid || 0)) > 0 && (
+                                <div className="text-[0.68rem] font-bold text-amber-700 mt-0.5">
+                                  Pending: ₹{Math.max(0, Number(r.totalRepairCost || 0) - Number(r.amountPaid || 0)).toLocaleString('en-IN')}
+                                </div>
+                              )}
+                          </div>
                         )}
                       </td>
                       <td className="py-3 px-3.5 text-center">
@@ -937,16 +946,30 @@ export default function RepairManagement({ currentUser }) {
                   <button
                     type="button"
                     disabled={isSelectedRepairCancelled}
-                    onClick={() => setFormData({
-                      ...formData,
-                      workflowType: 'PRE_DELIVERY_REFURBISHMENT',
-                      repairType: 'Pre-Delivery Refurbishment',
-                      isWarrantyClaim: false,
-                      paymentStatus: 'Billed to Fleet',
-                      customerName: 'Showroom Stock Vehicle',
-                      isGoodwill: false,
-                      goodwillReason: ''
-                    })}
+                    onClick={() => {
+                      if (formData.workflowType === 'PRE_DELIVERY_REFURBISHMENT') return;
+                      setFormData({
+                        ...formData,
+                        workflowType: 'PRE_DELIVERY_REFURBISHMENT',
+                        repairType: 'Pre-Delivery Refurbishment',
+                        isWarrantyClaim: false,
+                        paymentStatus: 'Billed to Fleet',
+                        customerName: 'Showroom Stock Vehicle',
+                        customerPhone: '',
+                        registrationNumber: '',
+                        vehicleName: '',
+                        repairDescription: '',
+                        partsCost: 0,
+                        labourCharges: 0,
+                        otherRepairExpenses: 0,
+                        sparePartsUsed: [],
+                        estimatedPartsCost: 0,
+                        estimatedLabourCost: 0,
+                        amountPaid: 0,
+                        isGoodwill: false,
+                        goodwillReason: ''
+                      });
+                    }}
                     className={`py-2 px-3 rounded-lg border text-left transition-all cursor-pointer ${
                       formData.workflowType === 'PRE_DELIVERY_REFURBISHMENT'
                         ? 'border-blue-600 bg-blue-50/80 text-blue-900 font-bold shadow-xs'
@@ -963,14 +986,28 @@ export default function RepairManagement({ currentUser }) {
                   <button
                     type="button"
                     disabled={isSelectedRepairCancelled}
-                    onClick={() => setFormData({
-                      ...formData,
-                      workflowType: 'CUSTOMER_WORKSHOP',
-                      repairType: formData.repairType === 'Pre-Delivery Refurbishment' ? 'General Service' : formData.repairType,
-                      isWarrantyClaim: false,
-                      paymentStatus: formData.paymentStatus === 'Billed to Fleet' ? 'Unpaid' : formData.paymentStatus,
-                      customerName: formData.customerName === 'Showroom Stock Vehicle' ? '' : formData.customerName
-                    })}
+                    onClick={() => {
+                      if (formData.workflowType === 'CUSTOMER_WORKSHOP') return;
+                      setFormData({
+                        ...formData,
+                        workflowType: 'CUSTOMER_WORKSHOP',
+                        repairType: 'General Service',
+                        isWarrantyClaim: false,
+                        paymentStatus: 'Unpaid',
+                        customerName: '',
+                        customerPhone: '',
+                        registrationNumber: '',
+                        vehicleName: '',
+                        repairDescription: '',
+                        partsCost: 0,
+                        labourCharges: 0,
+                        otherRepairExpenses: 0,
+                        sparePartsUsed: [],
+                        estimatedPartsCost: 0,
+                        estimatedLabourCost: 0,
+                        amountPaid: 0
+                      });
+                    }}
                     className={`py-2 px-3 rounded-lg border text-left transition-all cursor-pointer ${
                       formData.workflowType === 'CUSTOMER_WORKSHOP'
                         ? 'border-emerald-600 bg-emerald-50/80 text-emerald-900 font-bold shadow-xs'
@@ -987,15 +1024,30 @@ export default function RepairManagement({ currentUser }) {
                   <button
                     type="button"
                     disabled={isSelectedRepairCancelled}
-                    onClick={() => setFormData({
-                      ...formData,
-                      workflowType: 'WARRANTY_CLAIM',
-                      repairType: 'Warranty Claim (After-Sale Complaint)',
-                      isWarrantyClaim: true,
-                      paymentStatus: 'Free Under Warranty',
-                      isGoodwill: false,
-                      goodwillReason: ''
-                    })}
+                    onClick={() => {
+                      if (formData.workflowType === 'WARRANTY_CLAIM') return;
+                      setFormData({
+                        ...formData,
+                        workflowType: 'WARRANTY_CLAIM',
+                        repairType: 'Warranty Claim (After-Sale Complaint)',
+                        isWarrantyClaim: true,
+                        paymentStatus: 'Free Under Warranty',
+                        customerName: '',
+                        customerPhone: '',
+                        registrationNumber: '',
+                        vehicleName: '',
+                        repairDescription: '',
+                        partsCost: 0,
+                        labourCharges: 0,
+                        otherRepairExpenses: 0,
+                        sparePartsUsed: [],
+                        estimatedPartsCost: 0,
+                        estimatedLabourCost: 0,
+                        amountPaid: 0,
+                        isGoodwill: false,
+                        goodwillReason: ''
+                      });
+                    }}
                     className={`py-2 px-3 rounded-lg border text-left transition-all cursor-pointer ${
                       formData.workflowType === 'WARRANTY_CLAIM'
                         ? 'border-purple-600 bg-purple-50/80 text-purple-900 font-bold shadow-xs'
@@ -1484,13 +1536,25 @@ export default function RepairManagement({ currentUser }) {
                   </div>
                 </div>
 
-                <div className="p-3 bg-white rounded border border-[#e5e4de] flex items-center justify-between">
-                  <span className="font-semibold text-[#141413]">
-                    {isSelectedRepairCancelled ? 'Historical Cost (Reconciled):' : 'Total Repair Billable Cost:'}
-                  </span>
-                  <span className={`text-base font-bold ${isSelectedRepairCancelled ? 'line-through text-slate-400' : 'text-[#c81e1e]'}`}>
-                    ₹{computedTotalCost.toLocaleString('en-IN')}
-                  </span>
+                <div className="p-3 bg-white rounded border border-[#e5e4de] space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[#141413]">
+                      {isSelectedRepairCancelled ? 'Historical Cost (Reconciled):' : 'Total Repair Billable Cost:'}
+                    </span>
+                    <span className={`text-base font-bold ${isSelectedRepairCancelled ? 'line-through text-slate-400' : 'text-[#c81e1e]'}`}>
+                      ₹{computedTotalCost.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  {formData.workflowType === 'CUSTOMER_WORKSHOP' && !formData.isGoodwillRepair && !isSelectedRepairCancelled && (
+                    <div className="flex items-center justify-between text-xs pt-1.5 border-t border-[#efeee9]">
+                      <span className="text-[#75736d]">
+                        Received: ₹{Number(formData.amountPaid || 0).toLocaleString('en-IN')}
+                      </span>
+                      <span className={`font-bold ${Math.max(0, computedTotalCost - Number(formData.amountPaid || 0)) > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                        Pending / Balance Due: ₹{Math.max(0, computedTotalCost - Number(formData.amountPaid || 0)).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 

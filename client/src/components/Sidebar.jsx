@@ -37,8 +37,8 @@ const Sidebar = React.memo(function Sidebar({
         { id: 'inventory', label: 'Vehicle Fleet Stock', icon: Car, badge: counts.vehicles },
         { id: 'repairs', label: 'Vehicle Repairs & Job Cards', icon: Wrench, badge: counts.services },
         { id: 'parts', label: 'Auto Parts & Stock', icon: Package, badge: counts.parts },
-        { id: 'transfers', label: 'Ownership Transfers', icon: ClipboardCheck, badge: counts.transfers },
         { id: 'rto', label: 'RTO Management', icon: CheckCircle2, badge: counts.rto },
+        { id: 'transfers', label: 'Ownership Transfers', icon: ClipboardCheck, badge: counts.transfers },
       ]
     },
     {

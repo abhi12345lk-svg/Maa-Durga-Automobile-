@@ -32,7 +32,7 @@ export default function Modal({
 
   const modalElement = (
     <div 
-      className="modal-overlay" 
+      className="modal-overlay printable-invoice-area" 
       onClick={onClose}
       style={{
         position: 'fixed',

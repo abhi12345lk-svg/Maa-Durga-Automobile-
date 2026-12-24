@@ -23,7 +23,21 @@ export default function InvoiceModal({ isOpen, onClose, sale, settings = {}, onR
   if (!sale) return null;
 
   const handlePrint = () => {
-    window.print();
+    const el = document.querySelector('.printable-invoice');
+    if (!el) return window.print();
+    const w = window.open('', '_blank', 'width=900,height=750');
+    if (!w) return window.print();
+    w.document.write(`<!DOCTYPE html><html><head><title>Tax Invoice - ${sale?.invoiceNo || sale?.saleId || 'Invoice'}</title><style>
+      @page { size: A4; margin: 12mm; }
+      body { font-family: system-ui, -apple-system, sans-serif; color: #141413; margin: 0; padding: 16px; font-size: 12px; }
+      table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+      th, td { border: 1px solid #e5e4de; padding: 8px 10px; text-align: left; }
+      th { background: #f6f6f4; font-size: 11px; text-transform: uppercase; }
+      .no-print, button { display: none !important; }
+    </style></head><body>${el.innerHTML}</body></html>`);
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); w.close(); }, 300);
   };
 
   const showroom = settings.showroom_name || settings.showroomName || invoiceDetails?.settings?.showroom_name || 'Maa Durga Auto';

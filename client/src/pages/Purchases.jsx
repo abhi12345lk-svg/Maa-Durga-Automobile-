@@ -1255,10 +1255,10 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
                 type="button"
                 onClick={() => setPreviewPhoto(null)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs transition-colors shadow-md cursor-pointer"
-                title="Close preview (कट करें)"
+                title="Close preview"
               >
                 <X size={16} />
-                <span>Close (कट करें)</span>
+                <span>Close</span>
               </button>
             </div>
             

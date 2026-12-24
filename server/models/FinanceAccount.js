@@ -9,6 +9,7 @@ const emiInstallmentSchema = new mongoose.Schema({
   paymentDate:     { type: Date },
   receiptNo:       { type: String, default: '' },
   penaltyApplied:  { type: Number, default: 0 },
+  penaltyPaid:     { type: Number, default: 0 },
   bounceDate:      { type: Date },
   bounceCharge:    { type: Number, default: 0 },
   bounceReason:    { type: String, default: '' }
@@ -26,10 +27,21 @@ const financeAccountSchema = new mongoose.Schema({
   customerPhone:      { type: String, default: '' },
   
   financeDate:        { type: Date, default: Date.now },
-  financeAmount:      { type: Number, required: true, default: 0 },
-  interestRate:       { type: Number, default: 12 }, // Annual %
+  vehiclePrice:       { type: Number, default: 0 },
+  downPayment:        { type: Number, default: 0 },
+  baseLoanAmount:     { type: Number, default: 0 }, // Vehicle Cost - Down Payment
+  processingFeePercent:{ type: Number, default: 10 },
+  processingFee:      { type: Number, default: 0 }, // 1-time non-refundable
+  financeAmount:      { type: Number, required: true, default: 0 }, // Net Financed Principal (baseLoanAmount + processingFee)
+  monthlyInterestRate:{ type: Number, default: 2 }, // % per month (e.g. 2%)
+  monthlyInterestAmount:{ type: Number, default: 0 }, // e.g. 660/mo
+  totalInterestAmount:{ type: Number, default: 0 }, // e.g. 660 * 12 = 7920
+  interestRate:       { type: Number, default: 24 }, // Annual equivalent % (monthlyInterestRate * 12)
+  formulaConfigured:  { type: Boolean, default: false },
+  gracePolicyMigrated:{ type: Boolean, default: false },
   
-  totalEMI:           { type: Number, required: true, default: 12 }, // Tenure in months
+  totalEMI:           { type: Number, required: true, default: 10 }, // Tenure in months
+  firstDueDate:       { type: Date }, // Exact 1st EMI start date
   emiDueDate:         { type: Number, default: 5 }, // Day of month (e.g. 5th)
   emiAmount:          { type: Number, required: true, default: 0 },
   emiSource:          { type: String, default: 'HDFC Bank Auto Finance' },
@@ -38,9 +50,30 @@ const financeAccountSchema = new mongoose.Schema({
   totalPayable:       { type: Number, default: 0 },
   totalPaid:          { type: Number, default: 0 },
   penalty:            { type: Number, default: 0 },
-  overdueCharges:     { type: Number, default: 0 },
-  graceDays:          { type: Number, enum: [30, 50, 90], default: 30 },
-  latePenalty:        { type: Number, default: 500 },
+  overdueCharges:     { type: Number, default: 0 }, // Total overdue = autoLateFeeTotal + manualOverdueInterest
+  autoOverdueInterest:{ type: Number, default: 0 }, // Auto flat ₹200/mo late fee total across late EMIs
+  manualOverdueInterest:{ type: Number, default: 0 }, // Manual post-tenure extra month overdue interest total
+  bounceChargesTotal: { type: Number, default: 0 },
+  overdueInterestLog: [{
+    emiNumber:        { type: Number },
+    monthLabel:       { type: String },
+    cycleDate:        { type: Date },
+    baseBalance:      { type: Number, default: 0 },
+    lateMonths:       { type: Number, default: 1 },
+    ratePercent:      { type: Number, default: 0 },
+    interestAmount:   { type: Number, default: 0 },
+    runningTotalBill: { type: Number, default: 0 },
+    reason:           { type: String, default: '' }
+  }],
+  manualOverdueLog: [{
+    months:           { type: Number, default: 1 },
+    amount:           { type: Number, default: 0 },
+    addedDate:        { type: Date, default: Date.now },
+    reason:           { type: String, default: '' }
+  }],
+  graceDays:          { type: Number, enum: [7, 15, 30, 50, 90], default: 7 },
+  lateFeePerMonth:    { type: Number, default: 200 },
+  latePenalty:        { type: Number, default: 0 },
   outstandingAmount:  { type: Number, default: 0 },
   
   accountClosedStatus:{ type: String, enum: ['Active', 'Closed', 'Settled'], default: 'Active' },
@@ -51,6 +84,8 @@ const financeAccountSchema = new mongoose.Schema({
     paymentId:        { type: String },
     receiptNo:        { type: String },
     amount:           { type: Number, required: true },
+    overduePaidAmount:{ type: Number, default: 0 },
+    targetEmiNumber:  { type: Number },
     date:             { type: Date, default: Date.now },
     paymentMode:      { type: String, default: 'Cash' },
     transactionRef:   { type: String, default: '' },

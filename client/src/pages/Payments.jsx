@@ -1,10 +1,58 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  CreditCard, Search, Filter, Plus, Calendar, DollarSign, 
-  Printer, ArrowUpRight, ArrowDownRight, CheckCircle2, Clock, 
-  X, User, Car, FileText, ChevronRight, Download, Banknote, Landmark
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  CreditCard, Search, Plus, Calendar, DollarSign, Printer,
+  ArrowUpRight, ArrowDownRight, CheckCircle2, Clock, X, Download,
+  Banknote, Landmark, Smartphone, Edit3, Trash2, MessageCircle, Wallet, Filter
 } from 'lucide-react';
 import { api } from '../api';
+import { openWhatsApp } from '../utils/whatsapp';
+
+const formatINR = (num) => {
+  const n = Number(num || 0);
+  return `${n < 0 ? '-' : ''}₹${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
+};
+
+const toIsoDate = (d) => {
+  if (!d) return new Date().toISOString().substring(0, 10);
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return new Date().toISOString().substring(0, 10);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+};
+
+const formatDate = (d) => {
+  if (!d) return '—';
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return '—';
+  return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+const CATEGORY_LABELS = {
+  VEHICLE_SALE: 'Vehicle Sale',
+  DOWN_PAYMENT: 'Down Payment',
+  VEHICLE_PURCHASE: 'Vehicle Purchase',
+  REPAIR_BILL: 'Workshop Service Bill',
+  FINANCE_EMI: 'Finance EMI',
+  LOAN_EMI: 'Cash / Refinance Loan',
+  LATE_FEE: 'Late / Overdue Fee',
+  RTO_AGENT_FEE: 'RTO Agent Fee',
+  RTO_EXPENSE: 'RTO Office Fee',
+  SPARE_PARTS: 'Spare Parts',
+  SHOWROOM_EXPENSE: 'Showroom Expense',
+  WORKSHOP_LABOUR: 'Workshop Labour',
+  FUEL: 'Fuel / Transport',
+  SALARY: 'Staff Salary / Advance',
+  RENT: 'Showroom Rent',
+  TEA_SNACKS: 'Tea & Refreshment',
+  OFFICE_EXPENSE: 'Office / Electricity / Wi-Fi',
+  OTHER: 'Other'
+};
+
+const getCatLabel = (cat) => CATEGORY_LABELS[cat] || (cat || 'Other').replace(/_/g, ' ');
+
+const EXPENSE_OUT_CATEGORIES = [
+  'SALARY', 'RENT', 'FUEL', 'TEA_SNACKS', 'OFFICE_EXPENSE',
+  'SHOWROOM_EXPENSE', 'RTO_EXPENSE', 'WORKSHOP_LABOUR', 'SPARE_PARTS', 'VEHICLE_PURCHASE', 'RTO_AGENT_FEE', 'OTHER'
+];
 
 export default function Payments({
   settings = {},
@@ -13,88 +61,130 @@ export default function Payments({
   onClearInitialPaymentData,
   onRefreshData
 }) {
-  const [activeTab, setActiveTab] = useState('CASHBOOK'); // 'CASHBOOK' | 'PAYMENT_IN' | 'PAYMENT_OUT' | 'PENDING'
+  const [activeTab, setActiveTab] = useState('CASHBOOK'); // 'CASHBOOK' | 'PAYMENT_IN' | 'PAYMENT_OUT' | 'EXPENSES' | 'PENDING'
   const [payments, setPayments] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [expenseCategories, setExpenseCategories] = useState([]);
   const [cashbookSummary, setCashbookSummary] = useState({
     totalMoneyIn: 0,
     totalMoneyOut: 0,
     netCashbookBalance: 0,
-    breakdownIn: { cash: 0, bank: 0, upi: 0 }
+    openingBalance: 0,
+    periodIn: 0,
+    periodOut: 0,
+    periodClosingBalance: 0,
+    modeBalances: {
+      cash: { in: 0, out: 0, net: 0 },
+      bank: { in: 0, out: 0, net: 0 },
+      upi: { in: 0, out: 0, net: 0 }
+    }
   });
   const [loading, setLoading] = useState(true);
+
+  // Filters
   const [search, setSearch] = useState('');
   const [modeFilter, setModeFilter] = useState('ALL');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [datePreset, setDatePreset] = useState('ALL');
 
-  // Modals
+  // Modals & Toasts
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [isAddInModalOpen, setIsAddInModalOpen] = useState(false);
   const [isAddOutModalOpen, setIsAddOutModalOpen] = useState(false);
+  const [editingPayment, setEditingPayment] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [toastMsg, setToastMsg] = useState('');
 
-  // Form State: Payment In
-  const [formIn, setFormIn] = useState({
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(''), 3500);
+  };
+
+  const defaultFormIn = () => ({
     direction: 'IN',
+    partyId: '',
     partyName: '',
+    partyPhone: '',
     partyType: 'Customer',
     category: 'VEHICLE_SALE',
     amount: '',
     paymentMode: 'Cash',
     vehicleRegNo: '',
+    referenceId: '',
     transactionRef: '',
-    paymentDate: new Date().toISOString().substring(0, 10),
-    notes: 'Showroom vehicle payment receipt'
+    paymentDate: toIsoDate(new Date()),
+    notes: 'Showroom payment receipt'
   });
 
-  // Form State: Payment Out
-  const [formOut, setFormOut] = useState({
+  const defaultFormOut = () => ({
     direction: 'OUT',
     partyName: '',
+    partyPhone: '',
     partyType: 'Vendor',
-    category: 'SPARE_PARTS',
+    category: 'SHOWROOM_EXPENSE',
     amount: '',
     paymentMode: 'Cash',
     vehicleRegNo: '',
     transactionRef: '',
-    paymentDate: new Date().toISOString().substring(0, 10),
-    notes: 'Operational showroom payout'
+    paymentDate: toIsoDate(new Date()),
+    notes: ''
   });
 
-  const fetchPayments = async () => {
+  const [formIn, setFormIn] = useState(defaultFormIn);
+  const [formOut, setFormOut] = useState(defaultFormOut);
+
+  const fetchPayments = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await api.getCashbookPayments();
+      const params = { limit: 500 };
+      if (search.trim()) params.search = search.trim();
+      if (modeFilter !== 'ALL') params.paymentMode = modeFilter;
+      if (categoryFilter !== 'ALL') params.category = categoryFilter;
+      if (fromDate) params.fromDate = fromDate;
+      if (toDate) params.toDate = toDate;
+
+      const [res, custRes] = await Promise.all([
+        api.getCashbookPayments(params),
+        api.getCustomers().catch(() => [])
+      ]);
       const list = res?.data || (Array.isArray(res) ? res : []);
       setPayments(list);
       if (res?.cashbookSummary) setCashbookSummary(res.cashbookSummary);
+      if (res?.expenseCategories) setExpenseCategories(res.expenseCategories);
+      setCustomers(Array.isArray(custRes) ? custRes : (custRes?.data || []));
     } catch (err) {
-      console.error('Failed to load payments:', err);
+      console.error('Failed to load cashbook:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [search, modeFilter, categoryFilter, fromDate, toDate]);
 
   useEffect(() => {
     fetchPayments();
     const handleSync = () => fetchPayments();
     window.addEventListener('mda_data_sync', handleSync);
     return () => window.removeEventListener('mda_data_sync', handleSync);
-  }, []);
+  }, [fetchPayments]);
 
-  // Handle triggered payment from external triggers (e.g. Sales)
   useEffect(() => {
     if (initialPaymentData) {
       setFormIn({
         direction: 'IN',
+        partyId: initialPaymentData.customerId || '',
         partyName: initialPaymentData.customerName || '',
+        partyPhone: initialPaymentData.customerPhone || '',
         partyType: 'Customer',
         category: 'VEHICLE_SALE',
-        amount: initialPaymentData.balanceDue || 50000,
-        paymentMode: 'Bank Transfer',
+        amount: initialPaymentData.balanceDue || '',
+        paymentMode: 'Cash',
         vehicleRegNo: initialPaymentData.registrationNumber || '',
+        referenceId: initialPaymentData.invoiceNo || '',
         transactionRef: `INV-${Date.now().toString().slice(-6)}`,
-        paymentDate: new Date().toISOString().substring(0, 10),
+        paymentDate: toIsoDate(new Date()),
         notes: `Settlement for Invoice #${initialPaymentData.invoiceNo || 'INV'}`
       });
       setIsAddInModalOpen(true);
@@ -102,29 +192,43 @@ export default function Payments({
     }
   }, [initialPaymentData, onClearInitialPaymentData]);
 
-  // Filtered Payments List
+  const applyDatePreset = (preset) => {
+    setDatePreset(preset);
+    const today = new Date();
+    if (preset === 'ALL') {
+      setFromDate('');
+      setToDate('');
+    } else if (preset === 'TODAY') {
+      const iso = toIsoDate(today);
+      setFromDate(iso);
+      setToDate(iso);
+    } else if (preset === 'YESTERDAY') {
+      const y = new Date(today);
+      y.setDate(y.getDate() - 1);
+      const iso = toIsoDate(y);
+      setFromDate(iso);
+      setToDate(iso);
+    } else if (preset === 'THIS_MONTH') {
+      const first = new Date(today.getFullYear(), today.getMonth(), 1);
+      setFromDate(toIsoDate(first));
+      setToDate(toIsoDate(today));
+    } else if (preset === 'LAST_30') {
+      const prev = new Date(today);
+      prev.setDate(prev.getDate() - 30);
+      setFromDate(toIsoDate(prev));
+      setToDate(toIsoDate(today));
+    }
+  };
+
   const filteredPayments = useMemo(() => {
-    return payments.filter(p => {
-      const q = search.toLowerCase();
-      const matchesSearch = !q ||
-        (p.partyName || '').toLowerCase().includes(q) ||
-        (p.paymentId || '').toLowerCase().includes(q) ||
-        (p.receiptNo || '').toLowerCase().includes(q) ||
-        (p.vehicleRegNo || '').toLowerCase().includes(q) ||
-        (p.transactionRef || '').toLowerCase().includes(q) ||
-        (p.notes || '').toLowerCase().includes(q);
-
-      const matchesMode = modeFilter === 'ALL' || p.paymentMode === modeFilter;
-
-      let matchesTab = true;
-      if (activeTab === 'PAYMENT_IN') matchesTab = p.direction === 'IN';
-      else if (activeTab === 'PAYMENT_OUT') matchesTab = p.direction === 'OUT';
-
-      return matchesSearch && matchesMode && matchesTab;
+    return payments.filter((p) => {
+      if (activeTab === 'PAYMENT_IN') return p.direction === 'IN';
+      if (activeTab === 'PAYMENT_OUT') return p.direction === 'OUT';
+      if (activeTab === 'EXPENSES') return p.direction === 'OUT' && EXPENSE_OUT_CATEGORIES.includes(p.category);
+      return true;
     });
-  }, [payments, search, modeFilter, activeTab]);
+  }, [payments, activeTab]);
 
-  // Pending Receivables calculation from Sales
   const pendingInvoices = useMemo(() => {
     return (sales || [])
       .filter(s => {
@@ -132,99 +236,218 @@ export default function Payments({
         return balance > 1;
       })
       .map(s => ({
-        saleId: s._id || s.id,
-        invoiceNo: s.invoiceNo || s.invoiceId || 'INV',
+        saleId: s._id || s.saleId || s.id,
+        invoiceNo: s.invoiceNo || s.saleId || 'INV',
+        customerId: s.customerId || '',
         customerName: s.customerName || s.customer || 'Customer',
         customerPhone: s.customerPhone || 'N/A',
         vehicleName: s.vehicleName || 'Vehicle',
-        registrationNumber: s.registrationNumber || '',
-        totalAmount: Number(s.totalAmount || 0),
+        registrationNumber: s.registrationNo || s.registrationNumber || '',
+        totalAmount: Number(s.sellingPrice || s.totalAmount || 0),
         paidAmount: Number(s.paidAmount || 0),
-        balanceDue: Number(s.balanceDue ?? (Number(s.totalAmount || 0) - Number(s.paidAmount || 0)))
+        balanceDue: Number(s.balanceDue ?? (Number(s.sellingPrice || s.totalAmount || 0) - Number(s.paidAmount || 0)))
       }));
   }, [sales]);
 
-  const totalPendingReceivable = useMemo(() => {
-    return pendingInvoices.reduce((sum, item) => sum + item.balanceDue, 0);
-  }, [pendingInvoices]);
+  const totalPendingReceivable = useMemo(() => pendingInvoices.reduce((sum, item) => sum + item.balanceDue, 0), [pendingInvoices]);
 
-  // Handle Submit Payment In
   const handleSubmitPaymentIn = async (e) => {
     e.preventDefault();
     if (!formIn.partyName || !formIn.amount || Number(formIn.amount) <= 0) {
-      setErrorMsg('Please enter customer/party name and valid amount.');
+      setErrorMsg('Please enter Customer / Payer name and positive amount.');
       return;
     }
     try {
       setSubmitting(true);
-      await api.createCentralPayment({
-        ...formIn,
-        amount: Number(formIn.amount)
-      });
+      await api.createCentralPayment({ ...formIn, amount: Number(formIn.amount) });
       setIsAddInModalOpen(false);
-      setFormIn({
-        direction: 'IN',
-        partyName: '',
-        partyType: 'Customer',
-        category: 'VEHICLE_SALE',
-        amount: '',
-        paymentMode: 'Cash',
-        vehicleRegNo: '',
-        transactionRef: '',
-        paymentDate: new Date().toISOString().substring(0, 10),
-        notes: 'Showroom vehicle payment receipt'
-      });
+      setFormIn(defaultFormIn());
+      showToast('Cash receipt recorded & Cashbook updated.');
       await fetchPayments();
       if (onRefreshData) onRefreshData();
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to record payment in.');
+      setErrorMsg(err.message || 'Failed to record receipt.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Handle Submit Payment Out
   const handleSubmitPaymentOut = async (e) => {
     e.preventDefault();
     if (!formOut.partyName || !formOut.amount || Number(formOut.amount) <= 0) {
-      setErrorMsg('Please enter payee/vendor name and valid amount.');
+      setErrorMsg('Please enter Payee / Vendor name and positive amount.');
       return;
     }
     try {
       setSubmitting(true);
-      await api.createCentralPayment({
-        ...formOut,
-        amount: Number(formOut.amount)
-      });
+      await api.createCentralPayment({ ...formOut, amount: Number(formOut.amount) });
       setIsAddOutModalOpen(false);
-      setFormOut({
-        direction: 'OUT',
-        partyName: '',
-        partyType: 'Vendor',
-        category: 'SPARE_PARTS',
-        amount: '',
-        paymentMode: 'Cash',
-        vehicleRegNo: '',
-        transactionRef: '',
-        paymentDate: new Date().toISOString().substring(0, 10),
-        notes: 'Operational showroom payout'
-      });
+      setFormOut(defaultFormOut());
+      showToast('Expense / Payout voucher recorded.');
       await fetchPayments();
       if (onRefreshData) onRefreshData();
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to record payout voucher.');
+      setErrorMsg(err.message || 'Failed to record voucher.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handlePrintVoucher = (payment) => {
-    setSelectedReceipt(payment);
-    setIsReceiptModalOpen(true);
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingPayment) return;
+    try {
+      setSubmitting(true);
+      await api.updateCentralPayment(editingPayment._id || editingPayment.paymentId, {
+        partyName: editingPayment.partyName,
+        amount: Number(editingPayment.amount),
+        paymentMode: editingPayment.paymentMode,
+        category: editingPayment.category,
+        vehicleRegNo: editingPayment.vehicleRegNo,
+        paymentDate: editingPayment.editDate,
+        transactionRef: editingPayment.transactionRef,
+        notes: editingPayment.notes
+      });
+      setEditingPayment(null);
+      showToast('Cashbook entry updated.');
+      await fetchPayments();
+      if (onRefreshData) onRefreshData();
+    } catch (err) {
+      alert(err.message || 'Failed to update entry');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
+  const handleDeletePayment = async (p) => {
+    if (!window.confirm(`Delete voucher ${p.receiptNo || p.paymentId} (₹${Number(p.amount || 0).toLocaleString('en-IN')})?`)) return;
+    try {
+      await api.deleteCentralPayment(p._id || p.paymentId);
+      showToast(`Deleted ${p.receiptNo || p.paymentId}.`);
+      await fetchPayments();
+      if (onRefreshData) onRefreshData();
+    } catch (err) {
+      alert(err.message || 'Failed to delete entry');
+    }
+  };
+
+  const handleExportCSV = () => {
+    if (!filteredPayments.length) {
+      showToast('No cashbook entries to export.');
+      return;
+    }
+    const headers = ['Date', 'Voucher #', 'Direction', 'Party', 'Phone', 'Category', 'Vehicle Reg', 'Mode', 'Ref #', 'Inflow (INR)', 'Outflow (INR)', 'Running Cashbook Bal', 'Notes'];
+    const rows = [
+      headers.join(','),
+      ...filteredPayments.map(p => [
+        formatDate(p.paymentDate || p.createdAt),
+        `"${p.receiptNo || p.paymentId}"`,
+        p.direction,
+        `"${(p.partyName || '').replace(/"/g, '""')}"`,
+        `"${p.partyPhone || ''}"`,
+        `"${getCatLabel(p.category)}"`,
+        `"${p.vehicleRegNo || ''}"`,
+        `"${p.paymentMode || ''}"`,
+        `"${p.transactionRef || ''}"`,
+        p.direction === 'IN' ? p.amount : 0,
+        p.direction === 'OUT' ? p.amount : 0,
+        p.runningBalance ?? 0,
+        `"${(p.notes || '').replace(/"/g, '""')}"`
+      ].join(','))
+    ];
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `MaaDurga_Cashbook_${toIsoDate(new Date())}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handlePrintRegister = () => {
+    const w = window.open('', '_blank', 'width=960,height=740');
+    if (!w) return;
+    w.document.write(`
+      <html>
+        <head>
+          <title>Maa Durga Auto - Cashbook Statement</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #111; margin: 28px; font-size: 12px; }
+            .hdr { display:flex; justify-content:space-between; border-bottom:2px solid #111; padding-bottom:10px; margin-bottom:14px; }
+            .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+            .box { border:1px solid #d4d4d8; padding:10px; border-radius:6px; background:#fafafa; }
+            table { width:100%; border-collapse:collapse; }
+            th { background:#111; color:#fff; padding:7px; text-align:left; font-size:11px; }
+            td { border-bottom:1px solid #e5e7eb; padding:7px; }
+            .num { text-align:right; white-space:nowrap; }
+          </style>
+        </head>
+        <body>
+          <div class="hdr">
+            <div><h2 style="margin:0;">${(settings.showroomName || settings.dealershipName || 'MAA DURGA AUTO').toUpperCase()} · CASHBOOK STATEMENT</h2><p style="margin:3px 0 0;color:#555;">${(!settings.address || String(settings.address).includes('Mumbai')) ? 'Bilaspur Road, Fafadih, Raipur, CG' : settings.address}</p></div>
+            <div style="text-align:right;"><div><strong>Period:</strong> ${fromDate ? formatDate(fromDate) : 'All Time'} to ${toDate ? formatDate(toDate) : 'Today'}</div><div><strong>Printed:</strong> ${formatDate(new Date())}</div></div>
+          </div>
+          <div class="grid">
+            <div class="box"><strong>Opening Bal:</strong><br/>${formatINR(cashbookSummary.openingBalance)}</div>
+            <div class="box"><strong>Period Receipts (+):</strong><br/><span style="color:#15803d;">${formatINR(cashbookSummary.periodIn)}</span></div>
+            <div class="box"><strong>Period Vouchers (-):</strong><br/><span style="color:#b91c1c;">${formatINR(cashbookSummary.periodOut)}</span></div>
+            <div class="box"><strong>Closing Cashbook:</strong><br/><strong>${formatINR(cashbookSummary.periodClosingBalance)}</strong></div>
+          </div>
+          <table>
+            <thead><tr><th>Date</th><th>Voucher #</th><th>Party</th><th>Category / Notes</th><th>Mode</th><th class="num">Inflow</th><th class="num">Outflow</th><th class="num">Balance</th></tr></thead>
+            <tbody>
+              ${filteredPayments.map(p => `
+                <tr>
+                  <td>${formatDate(p.paymentDate || p.createdAt)}</td>
+                  <td>${p.receiptNo || p.paymentId}</td>
+                  <td>${p.partyName}</td>
+                  <td><strong>${getCatLabel(p.category)}</strong>${p.notes ? ' · ' + p.notes : ''}</td>
+                  <td>${p.paymentMode}</td>
+                  <td class="num" style="color:#15803d;">${p.direction === 'IN' ? formatINR(p.amount) : '—'}</td>
+                  <td class="num" style="color:#b91c1c;">${p.direction === 'OUT' ? formatINR(p.amount) : '—'}</td>
+                  <td class="num"><strong>${formatINR(p.runningBalance)}</strong></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `);
+    w.document.close();
+    setTimeout(() => w.print(), 250);
+  };
+
+  const handleWhatsAppReceipt = (p) => {
+    const phone = p.partyPhone || '';
+    if (!phone || phone === '0000000000') {
+      showToast(`No valid mobile number linked to ${p.partyName}.`);
+      return;
+    }
+    const msg = [
+      `*MAA DURGA AUTO - Payment ${p.direction === 'IN' ? 'Receipt' : 'Voucher'}*`,
+      `Voucher #: ${p.receiptNo || p.paymentId}`,
+      `Date: ${formatDate(p.paymentDate || p.createdAt)}`,
+      `Party: ${p.partyName}`,
+      `Category: ${getCatLabel(p.category)}`,
+      p.vehicleRegNo ? `Vehicle: ${p.vehicleRegNo}` : '',
+      `*Amount: ${formatINR(p.amount)}* (${p.paymentMode})`,
+      p.notes ? `Notes: ${p.notes}` : '',
+      `Thank you · Maa Durga Auto, Raipur`
+    ].filter(Boolean).join('\n');
+    openWhatsApp(phone, msg);
+  };
+
+  const mb = cashbookSummary.modeBalances || { cash: { in: 0, out: 0, net: 0 }, bank: { in: 0, out: 0, net: 0 }, upi: { in: 0, out: 0, net: 0 } };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {toastMsg && (
+        <div className="fixed top-5 right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-lg text-xs font-bold">
+          <CheckCircle2 size={15} />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
@@ -235,155 +458,227 @@ export default function Payments({
             </span>
           </div>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Cash receipts, expense vouchers &amp; cashbook balance.
+            Cash drawer balance, bank & UPI liquidity, expense vouchers, daily closing & official receipts.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => { setErrorMsg(''); setIsAddInModalOpen(true); }}
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-[#f0efe9] text-[#141413] border border-[#e6e5e1] px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors"
+          >
+            <Download size={14} /> Export CSV
+          </button>
+          <button
+            onClick={handlePrintRegister}
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-[#f0efe9] text-[#141413] border border-[#e6e5e1] px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors"
+          >
+            <Printer size={14} /> Print Cashbook
+          </button>
+          <button
+            onClick={() => { setErrorMsg(''); setFormIn(defaultFormIn()); setIsAddInModalOpen(true); }}
             className="inline-flex items-center gap-1.5 bg-[#137333] hover:bg-[#0f5c29] text-white px-3.5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors"
           >
-            <Plus size={14} /> + Record Payment In (Receipt)
+            <Plus size={14} /> Record Receipt (In)
           </button>
           <button
-            onClick={() => { setErrorMsg(''); setIsAddOutModalOpen(true); }}
+            onClick={() => { setErrorMsg(''); setFormOut(defaultFormOut()); setIsAddOutModalOpen(true); }}
             className="inline-flex items-center gap-1.5 bg-[#141413] hover:bg-[#2b2a27] text-white px-3.5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors"
           >
-            <Plus size={14} /> + Record Payment Out (Voucher)
+            <Plus size={14} /> Expense / Voucher (Out)
           </button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* Mode-Wise Drawer / Bank / UPI Liquidity KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Total Inflow (Receipts)</span>
-            <div className="w-7 h-7 rounded-full bg-[#f0fdf4] text-[#15803d] flex items-center justify-center font-bold">
-              <ArrowDownRight size={14} />
-            </div>
+            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Cash in Drawer (Net)</span>
+            <div className="w-7 h-7 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center"><Banknote size={14} /></div>
           </div>
-          <span className="text-2xl sm:text-3xl font-black text-[#15803d] mt-2 block num-tabular">
-            ₹{(cashbookSummary.totalMoneyIn || 0).toLocaleString('en-IN')}
+          <span className={`text-2xl sm:text-3xl font-black mt-2 block num-tabular ${mb.cash.net >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+            {formatINR(mb.cash.net)}
           </span>
           <div className="flex items-center gap-2 text-xs font-semibold text-[#4b5563] mt-1 num-tabular">
-            <span>Cash: ₹{(cashbookSummary.breakdownIn?.cash || 0).toLocaleString('en-IN')}</span>
+            <span className="text-emerald-700">In: {formatINR(mb.cash.in)}</span>
             <span>·</span>
-            <span>Bank: ₹{(cashbookSummary.breakdownIn?.bank || 0).toLocaleString('en-IN')}</span>
+            <span className="text-red-700">Out: {formatINR(mb.cash.out)}</span>
           </div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Total Outflow (Expenses)</span>
-            <div className="w-7 h-7 rounded-full bg-[#fef2f2] text-[#c81e1e] flex items-center justify-center font-bold">
-              <ArrowUpRight size={14} />
-            </div>
+            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Bank / Cheque (Net)</span>
+            <div className="w-7 h-7 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center"><Landmark size={14} /></div>
           </div>
-          <span className="text-2xl sm:text-3xl font-black text-[#c81e1e] mt-2 block num-tabular">
-            ₹{(cashbookSummary.totalMoneyOut || 0).toLocaleString('en-IN')}
+          <span className={`text-2xl sm:text-3xl font-black mt-2 block num-tabular ${mb.bank.net >= 0 ? 'text-blue-700' : 'text-red-700'}`}>
+            {formatINR(mb.bank.net)}
           </span>
-          <span className="text-xs font-semibold text-[#4b5563] mt-0.5 block">Disbursements & Overheads</span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#4b5563] mt-1 num-tabular">
+            <span className="text-emerald-700">In: {formatINR(mb.bank.in)}</span>
+            <span>·</span>
+            <span className="text-red-700">Out: {formatINR(mb.bank.out)}</span>
+          </div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Net Cashbook Balance</span>
-            <div className="w-7 h-7 rounded-full bg-[#eff6ff] text-[#1d4ed8] flex items-center justify-center font-bold">
-              <DollarSign size={14} />
-            </div>
+            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">UPI / QR Wallet (Net)</span>
+            <div className="w-7 h-7 rounded-full bg-violet-50 text-violet-700 flex items-center justify-center"><Smartphone size={14} /></div>
           </div>
-          <span className={`text-2xl sm:text-3xl font-black mt-2 block num-tabular ${
-            (cashbookSummary.netCashbookBalance || 0) >= 0 ? 'text-[#1d4ed8]' : 'text-[#c81e1e]'
-          }`}>
-            ₹{(cashbookSummary.netCashbookBalance || 0).toLocaleString('en-IN')}
+          <span className={`text-2xl sm:text-3xl font-black mt-2 block num-tabular ${mb.upi.net >= 0 ? 'text-violet-700' : 'text-red-700'}`}>
+            {formatINR(mb.upi.net)}
           </span>
-          <span className="text-xs font-semibold text-[#4b5563] mt-0.5 block">Net Dealership Liquidity</span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#4b5563] mt-1 num-tabular">
+            <span className="text-emerald-700">In: {formatINR(mb.upi.in)}</span>
+            <span>·</span>
+            <span className="text-red-700">Out: {formatINR(mb.upi.out)}</span>
+          </div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Uncollected Invoices</span>
-            <div className="w-7 h-7 rounded-full bg-[#fff7ed] text-[#c2410c] flex items-center justify-center font-bold">
-              <Clock size={14} />
-            </div>
+            <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Total Net Liquidity</span>
+            <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center"><Wallet size={14} /></div>
           </div>
-          <span className="text-2xl sm:text-3xl font-black text-[#c2410c] mt-2 block num-tabular">
-            ₹{totalPendingReceivable.toLocaleString('en-IN')}
+          <span className={`text-2xl sm:text-3xl font-black mt-2 block num-tabular ${(cashbookSummary.netCashbookBalance || 0) >= 0 ? 'text-[#141413]' : 'text-red-700'}`}>
+            {formatINR(cashbookSummary.netCashbookBalance)}
           </span>
-          <span className="text-xs font-semibold text-[#4b5563] mt-0.5 block">{pendingInvoices.length} Pending Vehicle Deals</span>
+          <div className="text-xs font-semibold text-[#c2410c] mt-1 num-tabular">
+            Pending Sales Due: {formatINR(totalPendingReceivable)} ({pendingInvoices.length})
+          </div>
         </div>
       </div>
 
-      {/* Tabs & Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#e6e5e1]">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          {[
-            { id: 'CASHBOOK', label: 'Cashbook (All Entries)' },
-            { id: 'PAYMENT_IN', label: 'Payment In (Receipts)' },
-            { id: 'PAYMENT_OUT', label: 'Payment Out (Vouchers)' },
-            { id: 'PENDING', label: `Pending Invoices (${pendingInvoices.length})` }
-          ].map(t => (
-            <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
-                activeTab === t.id
-                  ? 'bg-[#141413] text-white'
-                  : 'bg-[#fbfbfa] text-[#7a7872] hover:bg-[#f0efe9] border border-[#e6e5e1]'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+      {/* Filters, Search & Calendar Date Range */}
+      <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+            {[
+              { id: 'CASHBOOK', label: 'Cashbook (All)' },
+              { id: 'PAYMENT_IN', label: 'Receipts (In)' },
+              { id: 'PAYMENT_OUT', label: 'Payout Vouchers (Out)' },
+              { id: 'EXPENSES', label: 'Showroom Expenses' },
+              { id: 'PENDING', label: `Pending Invoices (${pendingInvoices.length})` }
+            ].map(t => (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${
+                  activeTab === t.id ? 'bg-[#141413] text-white' : 'bg-[#fbfbfa] text-[#55534e] hover:bg-[#f0efe9] border border-[#e6e5e1]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab !== 'PENDING' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 sm:w-56">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+                <input
+                  type="text"
+                  placeholder="Search party, voucher #, reg..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg pl-8 pr-3 py-1.5 text-xs"
+                />
+              </div>
+              <select
+                value={modeFilter}
+                onChange={(e) => setModeFilter(e.target.value)}
+                className="bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-2.5 py-1.5 text-xs"
+              >
+                <option value="ALL">All Modes</option>
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI / QR</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
+              </select>
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-2.5 py-1.5 text-xs"
+              >
+                <option value="ALL">All Categories</option>
+                {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+                  <option key={k} value={k}>{v}</option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
+        {/* Calendar Date Range + Presets */}
         {activeTab !== 'PENDING' && (
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-64">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#f0efe9] text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#4b5563]"><Calendar size={13} /> Date:</span>
               <input
-                type="text"
-                placeholder="Search party, voucher #, reg no.."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg pl-9 pr-3 py-1 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
+                type="date"
+                value={fromDate}
+                onChange={(e) => { setFromDate(e.target.value); setDatePreset('CUSTOM'); }}
+                className="border border-[#e6e5e1] rounded-lg px-2 py-1 text-xs"
               />
+              <span className="text-[#7a7872]">to</span>
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => { setToDate(e.target.value); setDatePreset('CUSTOM'); }}
+                className="border border-[#e6e5e1] rounded-lg px-2 py-1 text-xs"
+              />
+              {[
+                { id: 'ALL', label: 'All Time' },
+                { id: 'TODAY', label: 'Today' },
+                { id: 'YESTERDAY', label: 'Yesterday' },
+                { id: 'THIS_MONTH', label: 'This Month' },
+                { id: 'LAST_30', label: 'Last 30 Days' }
+              ].map(p => (
+                <button
+                  key={p.id}
+                  onClick={() => applyDatePreset(p.id)}
+                  className={`px-2.5 py-1 rounded-md text-[0.7rem] font-semibold border ${
+                    datePreset === p.id ? 'bg-[#141413] text-white border-[#141413]' : 'bg-[#fbfbfa] text-[#4b5563] border-[#e6e5e1]'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
-            <select
-              value={modeFilter}
-              onChange={(e) => setModeFilter(e.target.value)}
-              className="bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-2.5 py-1 text-xs text-[#141413] focus:outline-none"
-            >
-              <option value="ALL">All Modes</option>
-              <option value="Cash">Cash</option>
-              <option value="Bank">Bank Transfer</option>
-              <option value="UPI">UPI</option>
-              <option value="Cheque">Cheque</option>
-            </select>
+
+            {/* Period Opening / Closing Summary */}
+            <div className="flex flex-wrap items-center gap-3 font-semibold text-[0.72rem] bg-slate-50 px-3 py-1.5 rounded-lg border">
+              {fromDate && <span>Opening: <strong>{formatINR(cashbookSummary.openingBalance)}</strong></span>}
+              <span className="text-emerald-700">Period In: +{formatINR(cashbookSummary.periodIn)}</span>
+              <span className="text-red-700">Period Out: -{formatINR(cashbookSummary.periodOut)}</span>
+              <span className="text-[#141413]">Closing: <strong>{formatINR(cashbookSummary.periodClosingBalance)}</strong></span>
+            </div>
           </div>
         )}
       </div>
 
-      {/* SECTION BANNER: Central Cashbook & Voucher Register */}
-      <div className="flex items-center justify-between px-4 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl shadow-2xs">
-        <div className="flex items-center gap-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#15803d]"></span>
-          <h2 className="text-[0.82rem] font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
-            {activeTab === 'PENDING' ? 'Pending Customer Invoices' : 'Central Cashbook & Disbursal Register'}
-          </h2>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100/80 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
-            {activeTab === 'PENDING' ? `${pendingInvoices.length} Invoices` : `${filteredPayments.length} Transactions`}
-          </span>
+      {/* Category Summary Chips on Expenses Tab */}
+      {activeTab === 'EXPENSES' && expenseCategories.length > 0 && (
+        <div className="flex flex-wrap gap-2 bg-white p-3.5 rounded-xl border border-[#e6e5e1] text-xs">
+          <span className="font-bold text-[#374151] mr-1 self-center">Outflow Breakdown:</span>
+          {expenseCategories.map(c => (
+            <button
+              key={c.category}
+              onClick={() => setCategoryFilter(categoryFilter === c.category ? 'ALL' : c.category)}
+              className={`px-2.5 py-1 rounded-lg border font-semibold ${
+                categoryFilter === c.category ? 'bg-[#141413] text-white border-[#141413]' : 'bg-red-50/70 text-red-900 border-red-200'
+              }`}
+            >
+              {getCatLabel(c.category)}: {formatINR(c.total)} ({c.count})
+            </button>
+          ))}
         </div>
-        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          Audited Inflows &amp; Payout Vouchers
-        </div>
-      </div>
+      )}
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       {activeTab === 'PENDING' ? (
-        /* PENDING INVOICES TABLE */
         <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
@@ -394,59 +689,44 @@ export default function Payments({
                   <th className="py-3 px-4">Vehicle Details</th>
                   <th className="py-3 px-4">Invoice Total</th>
                   <th className="py-3 px-4">Paid So Far</th>
-                  <th className="py-3 px-4">Balance Outstanding</th>
+                  <th className="py-3 px-4">Balance Due</th>
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f0efe9]">
                 {pendingInvoices.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-[#8a8882]">
-                      No pending sales invoices. All vehicle deals are settled!
-                    </td>
-                  </tr>
+                  <tr><td colSpan={7} className="py-12 text-center text-[#8a8882]">No pending sales invoices.</td></tr>
                 ) : (
                   pendingInvoices.map((inv) => (
                     <tr key={inv.saleId} className="hover:bg-[#fbfbfa]">
-                      <td className="py-3.5 px-4 font-mono font-semibold text-[#141413]">
-                        {inv.invoiceNo}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#141413]">{inv.customerName}</div>
-                        <div className="text-[0.68rem] text-[#7a7872]">{inv.customerPhone}</div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-medium text-[#141413]">{inv.vehicleName}</div>
-                        <div className="text-[0.68rem] font-mono text-[#8a8882]">{inv.registrationNumber || 'N/A'}</div>
-                      </td>
-                      <td className="py-3.5 px-4 font-semibold text-[#141413]">
-                        ₹{inv.totalAmount.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-3.5 px-4 text-[#137333] font-semibold">
-                        ₹{inv.paidAmount.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-3.5 px-4 font-bold text-[#c81e1e]">
-                        ₹{inv.balanceDue.toLocaleString('en-IN')}
-                      </td>
+                      <td className="py-3.5 px-4 font-mono font-semibold">{inv.invoiceNo}</td>
+                      <td className="py-3.5 px-4"><div className="font-semibold">{inv.customerName}</div><div className="text-[0.68rem] text-[#7a7872]">{inv.customerPhone}</div></td>
+                      <td className="py-3.5 px-4"><div>{inv.vehicleName}</div><div className="text-[0.68rem] font-mono text-[#7a7872]">{inv.registrationNumber || 'N/A'}</div></td>
+                      <td className="py-3.5 px-4 font-semibold">{formatINR(inv.totalAmount)}</td>
+                      <td className="py-3.5 px-4 text-[#137333] font-semibold">{formatINR(inv.paidAmount)}</td>
+                      <td className="py-3.5 px-4 font-bold text-[#c81e1e]">{formatINR(inv.balanceDue)}</td>
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => {
                             setFormIn({
                               direction: 'IN',
+                              partyId: inv.customerId,
                               partyName: inv.customerName,
+                              partyPhone: inv.customerPhone === 'N/A' ? '' : inv.customerPhone,
                               partyType: 'Customer',
                               category: 'VEHICLE_SALE',
                               amount: inv.balanceDue,
                               paymentMode: 'Cash',
                               vehicleRegNo: inv.registrationNumber,
+                              referenceId: inv.invoiceNo,
                               transactionRef: `INV-${inv.invoiceNo}`,
-                              paymentDate: new Date().toISOString().substring(0, 10),
-                              notes: `Settlement of balance for Invoice #${inv.invoiceNo}`
+                              paymentDate: toIsoDate(new Date()),
+                              notes: `Balance settlement for Invoice #${inv.invoiceNo}`
                             });
                             setErrorMsg('');
                             setIsAddInModalOpen(true);
                           }}
-                          className="px-3 py-1.5 bg-[#137333] hover:bg-[#0f5c29] text-white text-xs font-semibold rounded-lg transition-colors"
+                          className="px-3 py-1.5 bg-[#137333] hover:bg-[#0f5c29] text-white text-xs font-semibold rounded-lg"
                         >
                           Collect Payment
                         </button>
@@ -459,43 +739,35 @@ export default function Payments({
           </div>
         </div>
       ) : (
-        /* CASHBOOK / PAYMENT IN / PAYMENT OUT TABLE */
         <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] uppercase tracking-wider font-semibold text-[0.68rem]">
                   <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Voucher / Receipt #</th>
+                  <th className="py-3 px-4">Voucher #</th>
                   <th className="py-3 px-4">Party & Type</th>
-                  <th className="py-3 px-4">Category & Details</th>
-                  <th className="py-3 px-4">Vehicle Reg</th>
+                  <th className="py-3 px-4">Category & Notes</th>
+                  <th className="py-3 px-4">Vehicle</th>
                   <th className="py-3 px-4">Mode & Ref</th>
-                  <th className="py-3 px-4 text-right">Inflow (₹)</th>
-                  <th className="py-3 px-4 text-right">Outflow (₹)</th>
-                  <th className="py-3 px-4 text-right">Receipt</th>
+                  <th className="py-3 px-4 text-right">Inflow (+)</th>
+                  <th className="py-3 px-4 text-right">Outflow (-)</th>
+                  <th className="py-3 px-4 text-right">Cashbook Bal</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f0efe9]">
                 {loading ? (
-                  <tr>
-                    <td colSpan={9} className="py-12 text-center text-[#8a8882]">Loading cashbook entries...</td>
-                  </tr>
+                  <tr><td colSpan={10} className="py-12 text-center text-[#8a8882]">Loading cashbook entries...</td></tr>
                 ) : filteredPayments.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-12 text-center text-[#8a8882]">
-                      No cashbook records found. Click "+ Record Payment In" or "+ Record Payment Out" to post an entry.
-                    </td>
-                  </tr>
+                  <tr><td colSpan={10} className="py-12 text-center text-[#8a8882]">No cashbook entries match your selected filters.</td></tr>
                 ) : (
                   filteredPayments.map((p) => {
                     const isIn = p.direction === 'IN';
                     return (
-                      <tr key={p._id} className="hover:bg-[#fbfbfa] transition-colors">
-                        <td className="py-3 px-4 font-mono text-[#141413]">
-                          {new Date(p.paymentDate || p.createdAt).toLocaleDateString('en-IN')}
-                        </td>
-                        <td className="py-3 px-4 font-mono font-medium text-[#141413]">
+                      <tr key={p._id || p.paymentId} className="hover:bg-[#fbfbfa] transition-colors">
+                        <td className="py-3 px-4 font-mono whitespace-nowrap">{formatDate(p.paymentDate || p.createdAt)}</td>
+                        <td className="py-3 px-4 font-mono font-semibold whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             <span className={`w-1.5 h-1.5 rounded-full ${isIn ? 'bg-emerald-600' : 'bg-red-600'}`} />
                             {p.receiptNo || p.paymentId}
@@ -503,39 +775,53 @@ export default function Payments({
                         </td>
                         <td className="py-3 px-4">
                           <div className="font-semibold text-[#141413]">{p.partyName}</div>
-                          <div className="text-[0.68rem] text-[#7a7872]">{p.partyType || 'Party'}</div>
+                          <div className="text-[0.68rem] text-[#7a7872]">{p.partyType || 'Party'} {p.partyPhone ? `· ${p.partyPhone}` : ''}</div>
                         </td>
-                        <td className="py-3 px-4 max-w-xs truncate">
-                          <span className="font-medium text-[#141413]">{p.category === 'RTO_AGENT_FEE' ? 'RTO Agent Payment' : p.category}</span>
-                          {p.notes && <span className="text-[#7a7872]"> · {p.notes}</span>}
+                        <td className="py-3 px-4 max-w-xs">
+                          <div className="font-semibold text-[#141413]">{getCatLabel(p.category)}</div>
+                          {p.notes && <div className="text-[0.7rem] text-[#7a7872] truncate">{p.notes}</div>}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[#7a7872]">
-                          {p.vehicleRegNo || '—'}
+                        <td className="py-3 px-4 font-mono text-[#55534e] whitespace-nowrap">{p.vehicleRegNo || '—'}</td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded text-[0.68rem] font-semibold bg-[#f0efe9] text-[#374151]">{p.paymentMode}</span>
+                          {p.transactionRef && <div className="text-[0.65rem] text-[#8a8882] font-mono mt-0.5">Ref: {p.transactionRef}</div>}
                         </td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded text-[0.68rem] bg-[#f0efe9] text-[#55534e]">
-                            {p.paymentMode}
-                          </span>
-                          {p.transactionRef && (
-                            <div className="text-[0.65rem] text-[#8a8882] font-mono mt-0.5">
-                              Ref: {p.transactionRef}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right font-bold text-[#137333]">
-                          {isIn ? `₹${(p.amount || 0).toLocaleString('en-IN')}` : '—'}
-                        </td>
-                        <td className="py-3 px-4 text-right font-bold text-[#c81e1e]">
-                          {!isIn ? `₹${(p.amount || 0).toLocaleString('en-IN')}` : '—'}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            onClick={() => handlePrintVoucher(p)}
-                            className="p-1.5 text-[#7a7872] hover:text-[#141413] hover:bg-[#f0efe9] rounded-md transition-colors"
-                            title="Print Receipt Voucher"
-                          >
-                            <Printer size={14} />
-                          </button>
+                        <td className="py-3 px-4 text-right font-bold text-[#137333] whitespace-nowrap">{isIn ? formatINR(p.amount) : '—'}</td>
+                        <td className="py-3 px-4 text-right font-bold text-[#c81e1e] whitespace-nowrap">{!isIn ? formatINR(p.amount) : '—'}</td>
+                        <td className="py-3 px-4 text-right font-extrabold text-[#141413] whitespace-nowrap">{formatINR(p.runningBalance)}</td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              onClick={() => { setSelectedReceipt(p); setIsReceiptModalOpen(true); }}
+                              className="p-1.5 text-[#55534e] hover:text-[#141413] hover:bg-[#f0efe9] rounded-md"
+                              title="Print Official Voucher"
+                            >
+                              <Printer size={13} />
+                            </button>
+                            {p.partyPhone && (
+                              <button
+                                onClick={() => handleWhatsAppReceipt(p)}
+                                className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-md"
+                                title="Send WhatsApp Receipt"
+                              >
+                                <MessageCircle size={13} />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => setEditingPayment({ ...p, editDate: toIsoDate(p.paymentDate || p.createdAt) })}
+                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
+                              title="Edit Entry"
+                            >
+                              <Edit3 size={13} />
+                            </button>
+                            <button
+                              onClick={() => handleDeletePayment(p)}
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                              title="Delete Entry"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -551,153 +837,104 @@ export default function Payments({
       {isAddInModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden border border-[#e6e5e1]">
-            <div className="p-4 border-b border-[#e6e5e1] flex items-center justify-between bg-emerald-50/50">
-              <div className="flex items-center gap-2">
-                <ArrowDownRight size={18} className="text-[#137333]" />
-                <h3 className="text-sm font-bold text-[#141413]">Record Payment In (Receipt)</h3>
-              </div>
-              <button onClick={() => setIsAddInModalOpen(false)} className="text-[#7a7872] hover:bg-[#e6e5e1] p-1 rounded">
-                <X size={16} />
-              </button>
+            <div className="p-4 border-b flex items-center justify-between bg-emerald-50/60">
+              <div className="flex items-center gap-2"><ArrowDownRight size={18} className="text-[#137333]" /><h3 className="text-sm font-bold">Record Payment In (Cash Receipt)</h3></div>
+              <button onClick={() => setIsAddInModalOpen(false)}><X size={16} /></button>
             </div>
-
-            <form onSubmit={handleSubmitPaymentIn} className="p-4 space-y-3.5">
-              {errorMsg && (
-                <div className="p-2.5 bg-red-50 text-red-700 text-xs rounded-md border border-red-200">
-                  {errorMsg}
-                </div>
-              )}
+            <form onSubmit={handleSubmitPaymentIn} className="p-4 space-y-3 text-xs">
+              {errorMsg && <div className="p-2.5 bg-red-50 text-red-700 rounded-md border border-red-200">{errorMsg}</div>}
 
               <div>
-                <label className="block text-xs font-medium text-[#141413] mb-1">
-                  Customer / Payer Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formIn.partyName}
-                  onChange={(e) => setFormIn({ ...formIn, partyName: e.target.value })}
-                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                  placeholder="e.g. Rahul Sharma"
-                />
+                <label className="block font-semibold mb-1">Link Customer (Optional Autofill)</label>
+                <select
+                  value={formIn.partyId}
+                  onChange={(e) => {
+                    const cid = e.target.value;
+                    const found = customers.find(c => (c.customerId || c._id) === cid);
+                    setFormIn(prev => ({
+                      ...prev,
+                      partyId: cid,
+                      partyName: found?.name || prev.partyName,
+                      partyPhone: (found?.mobile && found.mobile !== '0000000000') ? found.mobile : prev.partyPhone
+                    }));
+                  }}
+                  className="w-full border rounded-lg px-3 py-2 bg-[#fbfbfa]"
+                >
+                  <option value="">-- Select Registered Customer or Type Below --</option>
+                  {customers.map(c => (
+                    <option key={c.customerId || c._id} value={c.customerId || c._id}>{c.name} ({c.mobile})</option>
+                  ))}
+                </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Amount Received (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    value={formIn.amount}
-                    onChange={(e) => setFormIn({ ...formIn, amount: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs font-semibold text-[#141413] focus:outline-none focus:border-[#141413]"
-                  />
+                  <label className="block font-semibold mb-1">Payer Name *</label>
+                  <input type="text" required value={formIn.partyName} onChange={(e) => setFormIn({ ...formIn, partyName: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="Customer name" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Payment Mode *
-                  </label>
-                  <select
-                    value={formIn.paymentMode}
-                    onChange={(e) => setFormIn({ ...formIn, paymentMode: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                  >
-                    <option value="Cash">Cash (Cash Desk)</option>
+                  <label className="block font-semibold mb-1">Mobile Number</label>
+                  <input type="text" value={formIn.partyPhone} onChange={(e) => setFormIn({ ...formIn, partyPhone: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="Optional" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Amount Received (₹) *</label>
+                  <input type="number" required min="1" value={formIn.amount} onChange={(e) => setFormIn({ ...formIn, amount: e.target.value })} className="w-full border rounded-lg px-3 py-2 font-bold" />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Payment Mode *</label>
+                  <select value={formIn.paymentMode} onChange={(e) => setFormIn({ ...formIn, paymentMode: e.target.value })} className="w-full border rounded-lg px-3 py-2">
+                    <option value="Cash">Cash (Cash Drawer)</option>
                     <option value="UPI">UPI / QR Code</option>
-                    <option value="Bank">Bank (NEFT / RTGS)</option>
+                    <option value="Bank Transfer">Bank Transfer (NEFT/RTGS)</option>
                     <option value="Cheque">Cheque</option>
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Receipt Category
-                  </label>
-                  <select
-                    value={formIn.category}
-                    onChange={(e) => setFormIn({ ...formIn, category: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                  >
+                  <label className="block font-semibold mb-1">Receipt Category</label>
+                  <select value={formIn.category} onChange={(e) => setFormIn({ ...formIn, category: e.target.value })} className="w-full border rounded-lg px-3 py-2">
                     <option value="VEHICLE_SALE">Vehicle Sale Deal</option>
                     <option value="DOWN_PAYMENT">Down Payment / Advance</option>
-                    <option value="EMI_PAYMENT">EMI Installment</option>
-                    <option value="REPAIR_WORKSHOP">Workshop Service</option>
-                    <option value="SPARE_PARTS">Spare Parts Counter</option>
-                    <option value="RTO_SERVICE">RTO Processing Fee</option>
-                    <option value="OTHER_INCOME">Other Inflow</option>
+                    <option value="FINANCE_EMI">Finance EMI Receipt</option>
+                    <option value="LOAN_EMI">Cash Loan Repayment</option>
+                    <option value="LATE_FEE">Late / Overdue Fee</option>
+                    <option value="REPAIR_BILL">Workshop Service Bill</option>
+                    <option value="SPARE_PARTS">Spare Parts Sale</option>
+                    <option value="RTO_AGENT_FEE">RTO Fee Receipt</option>
+                    <option value="OTHER">Other Income</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Vehicle Reg No
-                  </label>
-                  <input
-                    type="text"
-                    value={formIn.vehicleRegNo}
-                    onChange={(e) => setFormIn({ ...formIn, vehicleRegNo: e.target.value.toUpperCase() })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs font-mono text-[#141413] focus:outline-none focus:border-[#141413]"
-                    placeholder="e.g. CG-04-XX-1234"
-                  />
+                  <label className="block font-semibold mb-1">Vehicle Reg No</label>
+                  <input type="text" value={formIn.vehicleRegNo} onChange={(e) => setFormIn({ ...formIn, vehicleRegNo: e.target.value.toUpperCase() })} className="w-full border rounded-lg px-3 py-2 font-mono" placeholder="CG-04-..." />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Payment Date
-                  </label>
-                  <input
-                    type="date"
-                    value={formIn.paymentDate}
-                    onChange={(e) => setFormIn({ ...formIn, paymentDate: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                  />
+                  <label className="block font-semibold mb-1">Receipt Date</label>
+                  <input type="date" value={formIn.paymentDate} onChange={(e) => setFormIn({ ...formIn, paymentDate: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Ref / UTR #
-                  </label>
-                  <input
-                    type="text"
-                    value={formIn.transactionRef}
-                    onChange={(e) => setFormIn({ ...formIn, transactionRef: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                    placeholder="e.g. UTR-929340"
-                  />
+                  <label className="block font-semibold mb-1">Ref / UTR #</label>
+                  <input type="text" value={formIn.transactionRef} onChange={(e) => setFormIn({ ...formIn, transactionRef: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="Optional UTR / Ref" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#141413] mb-1">
-                  Narration / Notes
-                </label>
-                <input
-                  type="text"
-                  value={formIn.notes}
-                  onChange={(e) => setFormIn({ ...formIn, notes: e.target.value })}
-                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                />
+                <label className="block font-semibold mb-1">Narration / Notes</label>
+                <input type="text" value={formIn.notes} onChange={(e) => setFormIn({ ...formIn, notes: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#e6e5e1]">
-                <button
-                  type="button"
-                  onClick={() => setIsAddInModalOpen(false)}
-                  className="px-3 py-1.5 text-xs text-[#7a7872] hover:bg-[#f0efe9] rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 bg-[#137333] hover:bg-[#0f5c29] text-white text-xs font-semibold rounded-lg disabled:opacity-50"
-                >
-                  {submitting ? 'Recording...' : 'Record Payment & Issue Receipt'}
+              <div className="pt-2 flex justify-end gap-2 border-t">
+                <button type="button" onClick={() => setIsAddInModalOpen(false)} className="px-3 py-1.5 border rounded-lg">Cancel</button>
+                <button type="submit" disabled={submitting} className="px-4 py-2 bg-[#137333] text-white font-semibold rounded-lg">
+                  {submitting ? 'Saving...' : 'Save Receipt'}
                 </button>
               </div>
             </form>
@@ -705,159 +942,101 @@ export default function Payments({
         </div>
       )}
 
-      {/* ================= MODAL: RECORD PAYMENT OUT ================= */}
+      {/* ================= MODAL: RECORD PAYMENT OUT / EXPENSE ================= */}
       {isAddOutModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden border border-[#e6e5e1]">
-            <div className="p-4 border-b border-[#e6e5e1] flex items-center justify-between bg-red-50/50">
-              <div className="flex items-center gap-2">
-                <ArrowUpRight size={18} className="text-[#c81e1e]" />
-                <h3 className="text-sm font-bold text-[#141413]">Record Payment Out (Expense Voucher)</h3>
-              </div>
-              <button onClick={() => setIsAddOutModalOpen(false)} className="text-[#7a7872] hover:bg-[#e6e5e1] p-1 rounded">
-                <X size={16} />
-              </button>
+            <div className="p-4 border-b flex items-center justify-between bg-red-50/60">
+              <div className="flex items-center gap-2"><ArrowUpRight size={18} className="text-[#c81e1e]" /><h3 className="text-sm font-bold">Record Payment Out (Expense Voucher)</h3></div>
+              <button onClick={() => setIsAddOutModalOpen(false)}><X size={16} /></button>
             </div>
+            <form onSubmit={handleSubmitPaymentOut} className="p-4 space-y-3 text-xs">
+              {errorMsg && <div className="p-2.5 bg-red-50 text-red-700 rounded-md border border-red-200">{errorMsg}</div>}
 
-            <form onSubmit={handleSubmitPaymentOut} className="p-4 space-y-3.5">
-              {errorMsg && (
-                <div className="p-2.5 bg-red-50 text-red-700 text-xs rounded-md border border-red-200">
-                  {errorMsg}
-                </div>
-              )}
+              {/* Quick Expense Presets */}
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: 'Staff Salary', cat: 'SALARY', notes: 'Monthly Staff Salary / Advance' },
+                  { label: 'Shop Rent', cat: 'RENT', notes: 'Showroom Yard Monthly Rent' },
+                  { label: 'Fuel / Petrol', cat: 'FUEL', notes: 'Vehicle Fuel Expense' },
+                  { label: 'Tea & Snacks', cat: 'TEA_SNACKS', notes: 'Daily Showroom Tea & Hospitality' },
+                  { label: 'Electricity/Office', cat: 'OFFICE_EXPENSE', notes: 'Electricity / Internet Bill' }
+                ].map(p => (
+                  <button
+                    key={p.cat}
+                    type="button"
+                    onClick={() => setFormOut(prev => ({ ...prev, category: p.cat, notes: p.notes }))}
+                    className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[0.68rem]"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#141413] mb-1">
-                  Payee / Vendor / Recipient *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formOut.partyName}
-                  onChange={(e) => setFormOut({ ...formOut, partyName: e.target.value })}
-                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                  placeholder="e.g. Raipur Auto Spares or Landlord"
-                />
+                <label className="block font-semibold mb-1">Payee / Vendor / Staff Name *</label>
+                <input type="text" required value={formOut.partyName} onChange={(e) => setFormOut({ ...formOut, partyName: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="e.g. Raipur Auto Spares, Landlord, Staff" />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Amount Paid (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    value={formOut.amount}
-                    onChange={(e) => setFormOut({ ...formOut, amount: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs font-semibold text-[#141413] focus:outline-none focus:border-[#141413]"
-                  />
+                  <label className="block font-semibold mb-1">Amount Paid (₹) *</label>
+                  <input type="number" required min="1" value={formOut.amount} onChange={(e) => setFormOut({ ...formOut, amount: e.target.value })} className="w-full border rounded-lg px-3 py-2 font-bold" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Payment Mode *
-                  </label>
-                  <select
-                    value={formOut.paymentMode}
-                    onChange={(e) => setFormOut({ ...formOut, paymentMode: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                  >
+                  <label className="block font-semibold mb-1">Payment Mode *</label>
+                  <select value={formOut.paymentMode} onChange={(e) => setFormOut({ ...formOut, paymentMode: e.target.value })} className="w-full border rounded-lg px-3 py-2">
                     <option value="Cash">Cash (Cash Drawer)</option>
-                    <option value="Bank">Bank Transfer (NEFT/RTGS)</option>
-                    <option value="UPI">UPI / Google Pay</option>
+                    <option value="UPI">UPI / QR Code</option>
+                    <option value="Bank Transfer">Bank Transfer (NEFT/RTGS)</option>
                     <option value="Cheque">Cheque</option>
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Disbursement Category
-                  </label>
-                  <select
-                    value={formOut.category}
-                    onChange={(e) => setFormOut({ ...formOut, category: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                  >
-                    <option value="VEHICLE_PURCHASE">Vehicle Purchase Payout</option>
-                    <option value="SPARE_PARTS">Spare Parts Procurement</option>
-                    <option value="WORKSHOP_LABOUR">Workshop Labour Payout</option>
-                    <option value="FUEL">Fuel / Diesel / Petrol</option>
-                    <option value="SALARY">Staff Salaries</option>
+                  <label className="block font-semibold mb-1">Expense / Payout Category</label>
+                  <select value={formOut.category} onChange={(e) => setFormOut({ ...formOut, category: e.target.value })} className="w-full border rounded-lg px-3 py-2">
+                    <option value="SHOWROOM_EXPENSE">Showroom Expense</option>
+                    <option value="SALARY">Staff Salary / Advance</option>
                     <option value="RENT">Showroom Yard Rent</option>
+                    <option value="FUEL">Fuel / Petrol / Diesel</option>
                     <option value="TEA_SNACKS">Tea & Refreshment</option>
-                    <option value="RTO_EXPENSE">RTO Official Fees</option>
-                    <option value="OFFICE_EXPENSE">Office Maintenance</option>
+                    <option value="OFFICE_EXPENSE">Electricity / Office Bill</option>
+                    <option value="SPARE_PARTS">Spare Parts Purchase</option>
+                    <option value="WORKSHOP_LABOUR">Workshop Labour Payout</option>
+                    <option value="RTO_EXPENSE">RTO Official / Agent Fee</option>
+                    <option value="VEHICLE_PURCHASE">Vehicle Purchase Payout</option>
+                    <option value="OTHER">Other Payout</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Vehicle Reg No (If linked)
-                  </label>
-                  <input
-                    type="text"
-                    value={formOut.vehicleRegNo}
-                    onChange={(e) => setFormOut({ ...formOut, vehicleRegNo: e.target.value.toUpperCase() })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs font-mono text-[#141413] focus:outline-none focus:border-[#141413]"
-                    placeholder="e.g. CG-04-KA-9900"
-                  />
+                  <label className="block font-semibold mb-1">Vehicle Reg No (Optional)</label>
+                  <input type="text" value={formOut.vehicleRegNo} onChange={(e) => setFormOut({ ...formOut, vehicleRegNo: e.target.value.toUpperCase() })} className="w-full border rounded-lg px-3 py-2 font-mono" placeholder="e.g. CG-04-..." />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Voucher Date
-                  </label>
-                  <input
-                    type="date"
-                    value={formOut.paymentDate}
-                    onChange={(e) => setFormOut({ ...formOut, paymentDate: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                  />
+                  <label className="block font-semibold mb-1">Voucher Date</label>
+                  <input type="date" value={formOut.paymentDate} onChange={(e) => setFormOut({ ...formOut, paymentDate: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#141413] mb-1">
-                    Voucher / Bill Ref #
-                  </label>
-                  <input
-                    type="text"
-                    value={formOut.transactionRef}
-                    onChange={(e) => setFormOut({ ...formOut, transactionRef: e.target.value })}
-                    className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                    placeholder="e.g. BILL-4412"
-                  />
+                  <label className="block font-semibold mb-1">Bill / Voucher Ref #</label>
+                  <input type="text" value={formOut.transactionRef} onChange={(e) => setFormOut({ ...formOut, transactionRef: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="Optional" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#141413] mb-1">
-                  Narration / Notes
-                </label>
-                <input
-                  type="text"
-                  value={formOut.notes}
-                  onChange={(e) => setFormOut({ ...formOut, notes: e.target.value })}
-                  className="w-full bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg px-3 py-2 text-xs text-[#141413] focus:outline-none focus:border-[#141413]"
-                />
+                <label className="block font-semibold mb-1">Narration / Notes</label>
+                <input type="text" value={formOut.notes} onChange={(e) => setFormOut({ ...formOut, notes: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="Describe this expense or payout..." />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#e6e5e1]">
-                <button
-                  type="button"
-                  onClick={() => setIsAddOutModalOpen(false)}
-                  className="px-3 py-1.5 text-xs text-[#7a7872] hover:bg-[#f0efe9] rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 bg-[#141413] hover:bg-[#2b2a27] text-white text-xs font-semibold rounded-lg disabled:opacity-50"
-                >
-                  {submitting ? 'Recording...' : 'Disburse & Record Voucher'}
+              <div className="pt-2 flex justify-end gap-2 border-t">
+                <button type="button" onClick={() => setIsAddOutModalOpen(false)} className="px-3 py-1.5 border rounded-lg">Cancel</button>
+                <button type="submit" disabled={submitting} className="px-4 py-2 bg-[#141413] text-white font-semibold rounded-lg">
+                  {submitting ? 'Saving...' : 'Save Voucher'}
                 </button>
               </div>
             </form>
@@ -865,104 +1044,109 @@ export default function Payments({
         </div>
       )}
 
-      {/* ================= MODAL: PRINT RECEIPT / VOUCHER ================= */}
+      {/* ================= MODAL: EDIT CASHBOOK ENTRY ================= */}
+      {editingPayment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md bg-white rounded-xl shadow-xl border p-5 space-y-3 text-xs">
+            <div className="flex justify-between items-center border-b pb-2.5">
+              <h3 className="font-bold text-sm">Edit Voucher · {editingPayment.receiptNo || editingPayment.paymentId}</h3>
+              <button onClick={() => setEditingPayment(null)}><X size={16} /></button>
+            </div>
+            <form onSubmit={handleSaveEdit} className="space-y-3">
+              <div>
+                <label className="block font-semibold mb-1">Party Name *</label>
+                <input type="text" required value={editingPayment.partyName} onChange={(e) => setEditingPayment({ ...editingPayment, partyName: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Amount (₹) *</label>
+                  <input type="number" required min="1" value={editingPayment.amount} onChange={(e) => setEditingPayment({ ...editingPayment, amount: e.target.value })} className="w-full border rounded-lg px-3 py-2 font-bold" />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Payment Mode</label>
+                  <select value={editingPayment.paymentMode} onChange={(e) => setEditingPayment({ ...editingPayment, paymentMode: e.target.value })} className="w-full border rounded-lg px-3 py-2">
+                    <option value="Cash">Cash</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Cheque">Cheque</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Category</label>
+                  <select value={editingPayment.category} onChange={(e) => setEditingPayment({ ...editingPayment, category: e.target.value })} className="w-full border rounded-lg px-3 py-2">
+                    {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Date</label>
+                  <input type="date" value={editingPayment.editDate} onChange={(e) => setEditingPayment({ ...editingPayment, editDate: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Notes</label>
+                <input type="text" value={editingPayment.notes || ''} onChange={(e) => setEditingPayment({ ...editingPayment, notes: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setEditingPayment(null)} className="px-3 py-1.5 border rounded-lg">Cancel</button>
+                <button type="submit" disabled={submitting} className="px-4 py-2 bg-[#141413] text-white font-semibold rounded-lg">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: PRINT OFFICIAL VOUCHER ================= */}
       {isReceiptModalOpen && selectedReceipt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-lg bg-white rounded-xl shadow-2xl overflow-hidden border border-[#e6e5e1]">
-            <div className="p-4 border-b border-[#e6e5e1] flex items-center justify-between bg-[#fbfbfa]">
-              <div className="text-xs font-bold text-[#141413]">Official Dealership Voucher / Receipt</div>
-              <button onClick={() => setIsReceiptModalOpen(false)} className="text-[#7a7872] hover:bg-[#e6e5e1] p-1 rounded">
-                <X size={16} />
-              </button>
+            <div className="p-4 border-b flex items-center justify-between bg-[#fbfbfa]">
+              <div className="text-xs font-bold">Official Dealership Voucher / Receipt</div>
+              <button onClick={() => setIsReceiptModalOpen(false)}><X size={16} /></button>
             </div>
 
-            {/* Printable Area */}
-            <div className="p-6 space-y-4 text-xs font-sans" id="printable-voucher">
-              {/* Header */}
+            <div className="p-6 space-y-4 text-xs" id="printable-voucher">
               <div className="text-center border-b border-[#242321] pb-3">
-                <div className="text-base font-bold text-[#141413] tracking-wide uppercase">
-                  MAA DURGA AUTO
+                <div className="text-base font-bold tracking-wide uppercase">{settings.showroomName || settings.dealershipName || 'MAA DURGA AUTO'}</div>
+                <div className="text-[0.68rem] text-[#7a7872]">{(!settings.address || String(settings.address).includes('Mumbai')) ? 'Bilaspur Road, Fafadih, Raipur, Chhattisgarh - 492009 (CG-22)' : settings.address}</div>
+                <div className="text-[0.68rem] font-semibold mt-0.5">
+                  GSTIN: {settings.gstin || settings.gstNumber || `CG-${settings.stateCode || '22'}`} {(settings.phone || settings.contactPhone) ? `· Mobile: ${settings.phone || settings.contactPhone}` : ''}
                 </div>
-                <div className="text-[0.68rem] text-[#7a7872]">
-                  Bilaspur Road, Fafadih, Raipur, Chhattisgarh - 492009 (CG-22)
-                </div>
-                <div className="text-[0.68rem] font-semibold text-[#141413] mt-0.5">
-                  GSTIN: {settings.gstin || '22AAAAA0000A1Z5'} · Mobile: 9827100000
-                </div>
+                {(settings.bankName || settings.upiId) && (
+                  <div className="text-[0.64rem] text-[#7a7872] mt-0.5">
+                    {settings.bankName ? `${settings.bankName} A/C: ${settings.bankAccountNo} (${settings.bankIfsc})` : ''} {settings.upiId ? `· UPI: ${settings.upiId}` : ''}
+                  </div>
+                )}
               </div>
 
-              {/* Title */}
               <div className="flex justify-between items-center text-xs">
-                <div>
-                  <span className="text-[#7a7872]">VOUCHER NO: </span>
-                  <span className="font-mono font-bold text-[#141413]">{selectedReceipt.receiptNo || selectedReceipt.paymentId}</span>
-                </div>
-                <div>
-                  <span className="text-[#7a7872]">DATE: </span>
-                  <span className="font-mono font-semibold text-[#141413]">
-                    {new Date(selectedReceipt.paymentDate || selectedReceipt.createdAt).toLocaleDateString('en-IN')}
-                  </span>
-                </div>
+                <div><span className="text-[#7a7872]">VOUCHER NO: </span><strong className="font-mono">{selectedReceipt.receiptNo || selectedReceipt.paymentId}</strong></div>
+                <div><span className="text-[#7a7872]">DATE: </span><strong className="font-mono">{formatDate(selectedReceipt.paymentDate || selectedReceipt.createdAt)}</strong></div>
               </div>
 
-              {/* Voucher Box */}
-              <div className="p-3 bg-[#fbfbfa] rounded-lg border border-[#e6e5e1] space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-[#7a7872]">{selectedReceipt.direction === 'IN' ? 'RECEIVED FROM:' : 'PAID TO:'}</span>
-                  <span className="font-bold text-[#141413]">{selectedReceipt.partyName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#7a7872]">NATURE OF TRANSACTION:</span>
-                  <span className="font-semibold text-[#141413]">{selectedReceipt.category === 'RTO_AGENT_FEE' ? 'RTO Agent Payment' : selectedReceipt.category}</span>
-                </div>
-                {selectedReceipt.vehicleRegNo && (
-                  <div className="flex justify-between">
-                    <span className="text-[#7a7872]">VEHICLE REG NO:</span>
-                    <span className="font-mono font-bold text-[#141413]">{selectedReceipt.vehicleRegNo}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-[#7a7872]">PAYMENT MODE:</span>
-                  <span className="font-semibold text-[#141413]">{selectedReceipt.paymentMode} ({selectedReceipt.transactionRef || 'N/A'})</span>
-                </div>
-                {selectedReceipt.notes && (
-                  <div className="text-[0.68rem] text-[#7a7872] border-t border-[#e6e5e1] pt-1">
-                    Narration: {selectedReceipt.notes}
-                  </div>
-                )}
+              <div className="p-3 bg-[#fbfbfa] rounded-lg border space-y-2">
+                <div className="flex justify-between"><span className="text-[#7a7872]">{selectedReceipt.direction === 'IN' ? 'RECEIVED FROM:' : 'PAID TO:'}</span><strong>{selectedReceipt.partyName}</strong></div>
+                <div className="flex justify-between"><span className="text-[#7a7872]">CATEGORY:</span><strong>{getCatLabel(selectedReceipt.category)}</strong></div>
+                {selectedReceipt.vehicleRegNo && <div className="flex justify-between"><span className="text-[#7a7872]">VEHICLE REG NO:</span><strong className="font-mono">{selectedReceipt.vehicleRegNo}</strong></div>}
+                <div className="flex justify-between"><span className="text-[#7a7872]">PAYMENT MODE:</span><strong>{selectedReceipt.paymentMode} {selectedReceipt.transactionRef ? `(${selectedReceipt.transactionRef})` : ''}</strong></div>
+                {selectedReceipt.notes && <div className="text-[0.68rem] text-[#7a7872] border-t pt-1">Narration: {selectedReceipt.notes}</div>}
               </div>
 
-              {/* Amount Box */}
               <div className="p-3 bg-[#f5f4ef] rounded-lg flex items-center justify-between">
-                <span className="text-xs font-bold text-[#141413] uppercase">Amount in INR:</span>
-                <span className="text-base font-bold text-[#141413]">₹{(selectedReceipt.amount || 0).toLocaleString('en-IN')}</span>
+                <span className="font-bold uppercase">Amount ({selectedReceipt.direction === 'IN' ? 'Received' : 'Paid'}):</span>
+                <span className="text-base font-black">{formatINR(selectedReceipt.amount)}</span>
               </div>
 
-              {/* Signatures */}
               <div className="pt-8 flex justify-between items-end text-[0.68rem] text-[#7a7872]">
-                <div className="text-center">
-                  <div className="border-t border-[#7a7872] w-32 pt-1">Receiver's Signature</div>
-                </div>
-                <div className="text-center">
-                  <div className="border-t border-[#7a7872] w-36 pt-1 font-semibold text-[#141413]">
-                    For MAA DURGA AUTO<br />(Authorized Signatory)
-                  </div>
-                </div>
+                <div className="text-center"><div className="border-t border-[#7a7872] w-32 pt-1">Receiver's Signature</div></div>
+                <div className="text-center"><div className="border-t border-[#7a7872] w-36 pt-1 font-semibold text-[#141413]">For MAA DURGA AUTO<br />(Authorized Signatory)</div></div>
               </div>
             </div>
 
-            {/* Footer Actions */}
-            <div className="p-4 border-t border-[#e6e5e1] bg-[#fbfbfa] flex items-center justify-end gap-2">
-              <button
-                onClick={() => setIsReceiptModalOpen(false)}
-                className="px-3 py-1.5 text-xs text-[#7a7872] hover:bg-[#f0efe9] rounded-lg"
-              >
-                Close
-              </button>
-              <button
-                onClick={() => window.print()}
-                className="px-4 py-1.5 bg-[#141413] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5"
-              >
+            <div className="p-4 border-t bg-[#fbfbfa] flex items-center justify-end gap-2">
+              <button onClick={() => setIsReceiptModalOpen(false)} className="px-3 py-1.5 border rounded-lg text-xs">Close</button>
+              <button onClick={() => window.print()} className="px-4 py-1.5 bg-[#141413] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5">
                 <Printer size={13} /> Print Official Voucher
               </button>
             </div>

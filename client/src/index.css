@@ -2895,3 +2895,35 @@ html, body, #root {
     flex-shrink: 0 !important;
   }
 }
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  body:has(.printable-invoice-area) #root {
+    display: none !important;
+  }
+  body:has(.printable-invoice-area) .printable-invoice-area {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body:has(.printable-invoice-area) .printable-invoice-area > div {
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  body:has(.printable-invoice-area) .no-print {
+    display: none !important;
+  }
+}

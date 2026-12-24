@@ -747,6 +747,7 @@ export default function App() {
               {(activeTab === 'finance-accounts' || activeTab === 'finance-management') && (
                 <FinanceManagement 
                   currentUser={currentUser}
+                  settings={settings}
                   onRefreshData={loadAllData}
                 />
               )}
@@ -755,6 +756,7 @@ export default function App() {
               {(activeTab === 'paper-finance' || activeTab === 'loans' || activeTab === 'loan-management' || activeTab === 'finance-apps') && (
                 <LoanManagement 
                   currentUser={currentUser}
+                  settings={settings}
                   onRefreshData={loadAllData}
                 />
               )}
@@ -763,6 +765,7 @@ export default function App() {
               {(activeTab === 'customer-ledger' || activeTab === 'ledger') && (
                 <CustomerLedger 
                   currentUser={currentUser}
+                  settings={settings}
                 />
               )}
 
@@ -820,14 +823,14 @@ export default function App() {
           <footer className="mt-auto px-6 py-3.5 bg-white border-t border-[#e6e5e1]">
             <div className="flex flex-col md:flex-row items-center justify-between gap-3 text-[0.75rem] font-medium text-[#7a7872]">
               <div className="flex items-center gap-2.5">
-                <span className="text-[#171716] font-semibold tracking-wide uppercase">{settings.showroom_name || settings.showroomName || 'MAA DURGA AUTO'}</span>
+                <span className="text-[#171716] font-semibold tracking-wide uppercase">{settings.showroomName || settings.dealershipName || settings.showroom_name || 'MAA DURGA AUTO'}</span>
                 <span className="hidden sm:inline text-[#d9d7d0]">|</span>
-                <span>Bilaspur Road, Fafadih, Raipur, Chhattisgarh</span>
+                <span>{(!settings.address || String(settings.address).includes('Mumbai')) ? 'Bilaspur Road, Fafadih, Raipur, Chhattisgarh' : settings.address}</span>
               </div>
               <div className="flex items-center gap-2.5 flex-wrap justify-center">
-                <span>{settings.gstin ? `GSTIN: ${settings.gstin}` : 'CG State Code 22'}</span>
+                <span>{(settings.gstin || settings.gstNumber) ? `GSTIN: ${settings.gstin || settings.gstNumber}` : `CG State Code ${settings.stateCode || '22'}`}</span>
                 <span className="hidden sm:inline text-[#d9d7d0]">|</span>
-                <span>© {new Date().getFullYear()} Maa Durga Auto</span>
+                <span>© {new Date().getFullYear()} {settings.showroomName || settings.dealershipName || 'Maa Durga Auto'}</span>
               </div>
             </div>
           </footer>

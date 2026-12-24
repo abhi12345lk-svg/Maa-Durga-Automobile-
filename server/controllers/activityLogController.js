@@ -1,7 +1,41 @@
 const ActivityLog = require('../models/ActivityLog');
 const { logActivity } = require('../services/activityLogger');
 
-// @desc Get paginated activity logs with filtering and analytics
+const buildAuditFilter = ({ search, modFilter, actionFilter, severityFilter, performedBy, startDate, endDate }) => {
+  const filter = {};
+  if (modFilter && modFilter !== 'ALL') filter.module = modFilter.toUpperCase();
+  if (actionFilter && actionFilter !== 'ALL') filter.action = actionFilter.toUpperCase();
+  if (severityFilter && severityFilter !== 'ALL') filter.severity = severityFilter.toUpperCase();
+  if (performedBy && performedBy !== 'ALL') {
+    filter.performedBy = new RegExp(`^${performedBy.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+  }
+  if (startDate || endDate) {
+    filter.timestamp = {};
+    if (startDate) {
+      const s = new Date(startDate);
+      s.setHours(0, 0, 0, 0);
+      filter.timestamp.$gte = s;
+    }
+    if (endDate) {
+      const end = new Date(endDate);
+      end.setHours(23, 59, 59, 999);
+      filter.timestamp.$lte = end;
+    }
+  }
+  if (search && search.trim()) {
+    const q = search.trim();
+    filter.$or = [
+      { logId: new RegExp(q, 'i') },
+      { description: new RegExp(q, 'i') },
+      { entityId: new RegExp(q, 'i') },
+      { performedBy: new RegExp(q, 'i') },
+      { userRole: new RegExp(q, 'i') }
+    ];
+  }
+  return filter;
+};
+
+// @desc Get paginated activity logs with filtering, analytics & actor list
 exports.getActivityLogs = async (req, res) => {
   try {
     const {
@@ -16,69 +50,39 @@ exports.getActivityLogs = async (req, res) => {
       limit = 50
     } = req.query;
 
-    const filter = {};
+    const filter = buildAuditFilter({
+      search, modFilter, actionFilter, severityFilter, performedBy, startDate, endDate
+    });
 
-    if (modFilter && modFilter !== 'ALL') {
-      filter.module = modFilter.toUpperCase();
-    }
+    const [total, logs, totalLogs, deleteCount, paymentsCount, criticalCount, distinctActors] = await Promise.all([
+      ActivityLog.countDocuments(filter),
+      ActivityLog.find(filter)
+        .sort({ timestamp: -1, createdAt: -1 })
+        .skip((Math.max(1, Number(page)) - 1) * Number(limit))
+        .limit(Number(limit)),
+      ActivityLog.countDocuments(),
+      ActivityLog.countDocuments({ action: 'DELETE' }),
+      ActivityLog.countDocuments({ action: 'PAYMENT' }),
+      ActivityLog.countDocuments({ severity: { $in: ['WARNING', 'CRITICAL'] } }),
+      ActivityLog.distinct('performedBy')
+    ]);
 
-    if (actionFilter && actionFilter !== 'ALL') {
-      filter.action = actionFilter.toUpperCase();
-    }
-
-    if (severityFilter && severityFilter !== 'ALL') {
-      filter.severity = severityFilter.toUpperCase();
-    }
-
-    if (performedBy && performedBy !== 'ALL') {
-      filter.performedBy = new RegExp(performedBy.trim(), 'i');
-    }
-
-    if (startDate || endDate) {
-      filter.timestamp = {};
-      if (startDate) filter.timestamp.$gte = new Date(startDate);
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        filter.timestamp.$lte = end;
-      }
-    }
-
-    if (search) {
-      const q = search.trim();
-      filter.$or = [
-        { logId: new RegExp(q, 'i') },
-        { description: new RegExp(q, 'i') },
-        { entityId: new RegExp(q, 'i') },
-        { performedBy: new RegExp(q, 'i') },
-        { userRole: new RegExp(q, 'i') }
-      ];
-    }
-
-    const total = await ActivityLog.countDocuments(filter);
-    const logs = await ActivityLog.find(filter)
-      .sort({ timestamp: -1 })
-      .skip((Number(page) - 1) * Number(limit))
-      .limit(Number(limit));
-
-    // Stats
-    const totalLogs = await ActivityLog.countDocuments();
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const todayCount = await ActivityLog.countDocuments({ timestamp: { $gte: today } });
-    const deleteCount = await ActivityLog.countDocuments({ action: 'DELETE' });
-    const paymentsCount = await ActivityLog.countDocuments({ action: 'PAYMENT' });
 
     res.json({
       success: true,
       total,
       page: Number(page),
       pages: Math.ceil(total / Number(limit)) || 1,
+      actorsList: (distinctActors || []).filter(Boolean).sort(),
       stats: {
         totalLogs,
         todayCount,
         deleteCount,
-        paymentsCount
+        paymentsCount,
+        criticalCount
       },
       data: logs
     });
@@ -113,33 +117,24 @@ exports.createActivityLog = async (req, res) => {
   }
 };
 
-// @desc Export activity logs to CSV
+// @desc Export activity logs to CSV (Protected)
 exports.exportActivityLogsCSV = async (req, res) => {
   try {
-    const { module: modFilter, action: actionFilter, search, startDate, endDate } = req.query;
-    const filter = {};
+    const {
+      module: modFilter,
+      action: actionFilter,
+      severity: severityFilter,
+      performedBy,
+      search,
+      startDate,
+      endDate
+    } = req.query;
 
-    if (modFilter && modFilter !== 'ALL') filter.module = modFilter.toUpperCase();
-    if (actionFilter && actionFilter !== 'ALL') filter.action = actionFilter.toUpperCase();
-    if (search) {
-      const q = search.trim();
-      filter.$or = [
-        { description: new RegExp(q, 'i') },
-        { entityId: new RegExp(q, 'i') },
-        { performedBy: new RegExp(q, 'i') }
-      ];
-    }
-    if (startDate || endDate) {
-      filter.timestamp = {};
-      if (startDate) filter.timestamp.$gte = new Date(startDate);
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        filter.timestamp.$lte = end;
-      }
-    }
+    const filter = buildAuditFilter({
+      search, modFilter, actionFilter, severityFilter, performedBy, startDate, endDate
+    });
 
-    const logs = await ActivityLog.find(filter).sort({ timestamp: -1 }).limit(1000);
+    const logs = await ActivityLog.find(filter).sort({ timestamp: -1 }).limit(2000);
 
     const headers = ['Timestamp', 'Log ID', 'Module', 'Action', 'Severity', 'Description', 'Entity Ref', 'User', 'Role', 'IP Address'];
     const rows = logs.map(l => [
@@ -156,7 +151,7 @@ exports.exportActivityLogsCSV = async (req, res) => {
     ]);
 
     const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Type', 'text/csv;charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename=MDA_Audit_Logs_${Date.now()}.csv`);
     res.status(200).send(csvContent);
   } catch (err) {
@@ -164,19 +159,19 @@ exports.exportActivityLogsCSV = async (req, res) => {
   }
 };
 
-// @desc Clear old activity logs (Admin only)
+// @desc Clear old activity logs (Master Admin only)
 exports.clearActivityLogs = async (req, res) => {
   try {
     const { days = 90 } = req.query;
     const cutoff = new Date(Date.now() - Number(days) * 24 * 60 * 60 * 1000);
     const result = await ActivityLog.deleteMany({ timestamp: { $lt: cutoff } });
-    
-    // Log this deletion itself
+
     await logActivity({
       action: 'DELETE',
-      module: 'SETTINGS',
-      description: `Pruned ${result.deletedCount} audit logs older than ${days} days.`,
+      module: 'SECURITY',
+      description: `Pruned ${result.deletedCount} archived audit logs older than ${days} days.`,
       severity: 'WARNING',
+      metadata: { days: Number(days), deletedCount: result.deletedCount },
       req
     });
 

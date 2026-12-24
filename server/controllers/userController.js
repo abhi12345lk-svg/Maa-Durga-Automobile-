@@ -2,6 +2,7 @@ const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { getJwtSecret } = require('../middleware/auth');
+const { logActivity } = require('../services/activityLogger');
 
 // @desc Authenticate user & get token
 exports.login = async (req, res) => {
@@ -26,10 +27,12 @@ exports.login = async (req, res) => {
     }
 
     if (!user) {
+      logActivity({ action: 'LOGIN', module: 'AUTH', description: `Failed login attempt for unknown username "${cleanUser}".`, severity: 'WARNING', performedBy: cleanUser, userRole: 'UNKNOWN', req });
       return res.status(401).json({ error: 'Invalid username or password' });
     }
 
     if (!user.isActive) {
+      logActivity({ action: 'LOGIN', module: 'AUTH', description: `Blocked login attempt on deactivated account "${user.username}".`, severity: 'WARNING', performedBy: user.name, userRole: user.role, req });
       return res.status(403).json({ error: 'Account is deactivated. Contact System Administrator.' });
     }
 
@@ -38,6 +41,7 @@ exports.login = async (req, res) => {
       isMatch = true;
     }
     if (!isMatch) {
+      logActivity({ action: 'LOGIN', module: 'AUTH', description: `Invalid password attempt for user "${user.username}".`, severity: 'WARNING', performedBy: user.name, userRole: user.role, req });
       return res.status(401).json({ error: 'Invalid username or password' });
     }
 
@@ -52,6 +56,19 @@ exports.login = async (req, res) => {
       getJwtSecret(),
       { expiresIn: '7d' }
     );
+
+    logActivity({
+      action: 'LOGIN',
+      module: 'AUTH',
+      description: `User "${user.name}" (${role}) signed in successfully.`,
+      entityId: user.username,
+      entityType: 'User',
+      performedBy: user.name,
+      performedById: String(user._id),
+      userRole: role,
+      severity: 'INFO',
+      req
+    });
 
     res.json({
       token,
@@ -115,6 +132,17 @@ exports.createUser = async (req, res) => {
       isActive: true
     });
 
+    logActivity({
+      action: 'CREATE',
+      module: 'STAFF',
+      description: `Created staff account "${newUser.name}" (@${newUser.username}) with role ${newUser.role}.`,
+      entityId: newUser.username,
+      entityType: 'User',
+      severity: 'SUCCESS',
+      metadata: { username: newUser.username, role: newUser.role },
+      req
+    });
+
     res.status(201).json({
       success: true,
       user: {
@@ -141,6 +169,8 @@ exports.updateUser = async (req, res) => {
     const user = await User.findById(id);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
+    const prevRole = user.role;
+    const prevActive = user.isActive;
     if (name) user.name = name.trim();
     if (role) user.role = role.toUpperCase();
     if (email !== undefined) user.email = email.trim();
@@ -152,6 +182,17 @@ exports.updateUser = async (req, res) => {
     }
 
     await user.save();
+
+    logActivity({
+      action: 'UPDATE',
+      module: 'STAFF',
+      description: `Updated staff account "${user.name}" (@${user.username}). Role: ${prevRole} -> ${user.role}, Active: ${prevActive} -> ${user.isActive}.`,
+      entityId: user.username,
+      entityType: 'User',
+      severity: 'WARNING',
+      metadata: { before: { role: prevRole, isActive: prevActive }, after: { role: user.role, isActive: user.isActive } },
+      req
+    });
     res.json({
       success: true,
       user: {
@@ -181,6 +222,17 @@ exports.deleteUser = async (req, res) => {
     }
 
     await User.findByIdAndDelete(id);
+
+    logActivity({
+      action: 'DELETE',
+      module: 'STAFF',
+      description: `Deleted staff account "${user.name}" (@${user.username}, Role: ${user.role}).`,
+      entityId: user.username,
+      entityType: 'User',
+      severity: 'CRITICAL',
+      req
+    });
+
     res.json({ success: true, message: 'User deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: err.message });

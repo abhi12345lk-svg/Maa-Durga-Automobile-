@@ -337,7 +337,7 @@ const buildAgentStatement = (payouts = [], records = []) => {
             ? (line.serviceType === 'Aadhaar / Name Correction' ? 'Name Correction' : line.serviceType === 'DRC (Duplicate RC)' ? 'DRC' : line.serviceType === 'Tax / Road Tax' ? 'Road Tax' : line.serviceType)
             : 'PUC / Tax / Other',
           amount,
-          reason: amount > 0 ? 'Agent ne RTO ko abhi nahi diya' : 'Amount baaki'
+          reason: amount > 0 ? 'Not yet deposited by agent at RTO' : 'Amount pending'
         });
       }
     });
@@ -349,7 +349,7 @@ const buildAgentStatement = (payouts = [], records = []) => {
         registrationNumber: '',
         serviceType: 'Advance',
         amount: unallocated,
-        reason: 'Gaadi par nahi laga, agent ke paas advance'
+        reason: 'Unallocated advance held by agent'
       });
     }
     row.given += given;

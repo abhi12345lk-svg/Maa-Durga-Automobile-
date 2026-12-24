@@ -3,29 +3,38 @@ const mongoose = require('mongoose');
 const paymentSchema = new mongoose.Schema({
   paymentId:       { type: String, required: true, unique: true },
   receiptNo:       { type: String },
-  
+
   direction:       { type: String, enum: ['IN', 'OUT'], default: 'IN' },
   paymentType:     { type: String, default: 'Payment In' }, // 'Payment In' | 'Payment Out'
-  
+
   category: {
     type: String,
     enum: [
       'VEHICLE_SALE',
+      'DOWN_PAYMENT',
       'VEHICLE_PURCHASE',
       'REPAIR_BILL',
       'FINANCE_EMI',
       'LOAN_EMI',
+      'LATE_FEE',
       'RTO_AGENT_FEE',
+      'RTO_EXPENSE',
       'SPARE_PARTS',
       'SHOWROOM_EXPENSE',
+      'WORKSHOP_LABOUR',
+      'FUEL',
+      'SALARY',
+      'RENT',
+      'TEA_SNACKS',
+      'OFFICE_EXPENSE',
       'OTHER'
     ],
     default: 'VEHICLE_SALE'
   },
-  
+
   amount:          { type: Number, required: true, min: 1 },
-  paymentMode:     { 
-    type: String, 
+  paymentMode:     {
+    type: String,
     default: 'Cash',
     set: (v) => {
       if (!v) return 'Cash';
@@ -38,21 +47,22 @@ const paymentSchema = new mongoose.Schema({
       return s;
     }
   },
-  
+
   partyId:         { type: String, default: '' },
   partyName:       { type: String, required: true, trim: true },
-  partyType:       { type: String, default: 'Customer' }, // Customer, Seller, Vendor, Agent
-  
+  partyPhone:      { type: String, default: '' },
+  partyType:       { type: String, default: 'Customer' }, // Customer, Seller, Vendor, Agent, Staff
+
   vehicleId:       { type: String, default: '' },
   vehicleRegNo:    { type: String, default: '' },
   vehicleName:     { type: String, default: '' },
-  
+
   referenceId:     { type: String, default: '' }, // Sale ID, Purchase ID, Loan ID, Repair ID
   transactionRef:  { type: String, default: '' }, // UPI Ref / UTR / Cheque number
-  
+
   paymentDate:     { type: Date, default: Date.now },
   status:          { type: String, enum: ['Cleared', 'Pending', 'Bounced'], default: 'Cleared' },
-  
+
   notes:           { type: String, default: '' },
   recordedBy:      { type: String, default: 'Admin' }
 }, { timestamps: true, strict: false });

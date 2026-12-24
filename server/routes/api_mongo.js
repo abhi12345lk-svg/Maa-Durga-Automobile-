@@ -1297,23 +1297,68 @@ router.get('/settings', requireAuth, async (req, res) => {
 
 const saveSettingsHandler = async (req, res) => {
   try {
+    const payload = { ...(req.body || {}) };
+    // Sync canonical & alias fields seamlessly
+    if (payload.showroomName && !payload.dealershipName) payload.dealershipName = payload.showroomName;
+    if (payload.dealershipName && !payload.showroomName) payload.showroomName = payload.dealershipName;
+    if (payload.gstin !== undefined) payload.gstNumber = payload.gstin;
+    if (payload.gstNumber !== undefined && payload.gstin === undefined) payload.gstin = payload.gstNumber;
+    if (payload.phone !== undefined) payload.contactPhone = payload.phone;
+    if (payload.contactPhone !== undefined && payload.phone === undefined) payload.phone = payload.contactPhone;
+    if (payload.email !== undefined) payload.contactEmail = payload.email;
+    if (payload.contactEmail !== undefined && payload.email === undefined) payload.email = payload.contactEmail;
+    if (payload.defaultTaxRate !== undefined) payload.defaultGstRate = Number(payload.defaultTaxRate);
+    if (payload.invoiceTerms !== undefined) payload.termsAndConditions = payload.invoiceTerms;
+
     let settings = await AppSetting.findOne();
+    const prevSnap = settings ? {
+      showroomName: settings.showroomName || settings.dealershipName,
+      gstin: settings.gstin || settings.gstNumber,
+      phone: settings.phone || settings.contactPhone,
+      defaultGraceDays: settings.defaultGraceDays,
+      defaultLateFeePerMonth: settings.defaultLateFeePerMonth
+    } : null;
+
     if (!settings) {
-      settings = new AppSetting(req.body);
+      settings = new AppSetting(payload);
     } else {
-      Object.assign(settings, req.body);
+      Object.assign(settings, payload);
     }
     await settings.save();
+
+    try {
+      const { logActivity } = require('../services/activityLogger');
+      logActivity({
+        action: 'SETTINGS_CHANGE',
+        module: 'SETTINGS',
+        description: `Updated Showroom Settings (${settings.showroomName || settings.dealershipName}, GSTIN: ${settings.gstin || 'Not Set'}, Grace: ${settings.defaultGraceDays || 7}d, Late Fee: ₹${settings.defaultLateFeePerMonth || 200}/mo).`,
+        entityId: 'SHOWROOM_CONFIG',
+        entityType: 'AppSetting',
+        severity: 'WARNING',
+        metadata: {
+          before: prevSnap,
+          after: {
+            showroomName: settings.showroomName || settings.dealershipName,
+            gstin: settings.gstin || settings.gstNumber,
+            phone: settings.phone || settings.contactPhone,
+            defaultGraceDays: settings.defaultGraceDays,
+            defaultLateFeePerMonth: settings.defaultLateFeePerMonth
+          }
+        },
+        req
+      });
+    } catch (_) {}
+
     res.json(settings);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
 
-router.post('/settings', requireAuth, saveSettingsHandler);
-router.put('/settings', requireAuth, saveSettingsHandler);
+router.post('/settings', requireAuth, authorize('ADMIN'), saveSettingsHandler);
+router.put('/settings', requireAuth, authorize('ADMIN'), saveSettingsHandler);
 
-router.post('/settings/logo', requireAuth, async (req, res) => {
+router.post('/settings/logo', requireAuth, authorize('ADMIN'), async (req, res) => {
   try {
     const finalUrl = req.body?.logo || req.body?.logoUrl || req.body?.data;
     if (!finalUrl) {
@@ -1326,6 +1371,20 @@ router.post('/settings/logo', requireAuth, async (req, res) => {
       settings.logoUrl = finalUrl;
     }
     await settings.save();
+
+    try {
+      const { logActivity } = require('../services/activityLogger');
+      logActivity({
+        action: 'SETTINGS_CHANGE',
+        module: 'SETTINGS',
+        description: 'Updated official showroom logo.',
+        entityId: 'SHOWROOM_LOGO',
+        entityType: 'AppSetting',
+        severity: 'INFO',
+        req
+      });
+    } catch (_) {}
+
     res.json({ success: true, logoUrl: finalUrl });
   } catch (err) {
     res.status(500).json({ error: err.message });

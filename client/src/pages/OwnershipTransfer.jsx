@@ -82,11 +82,13 @@ export default function OwnershipTransfer({ currentUser }) {
       setError('Please fill in Registration Number, Current Owner, and New Owner.');
       return;
     }
-    const sellerReady = formData.sellerOtpStatus === 'Exempted' || /^\d{4,8}$/.test(formData.sellerOtp || '');
-    const buyerReady = formData.buyerOtpStatus === 'Exempted' || /^\d{4,8}$/.test(formData.buyerOtp || '');
-    if (['In Process', 'Completed'].includes(formData.transferStatus) && (!sellerReady || !buyerReady)) {
-      setError('Enter the seller OTP and the buyer OTP before this file can go to RTO or be marked complete.');
-      return;
+    if (formData.transferStatus === 'Completed') {
+      const docsStr = String(formData.documentsSentToRTO || '').toLowerCase();
+      const missing = ['original rc', 'form 29', 'insurance', 'aadhaar'].filter(k => !docsStr.includes(k));
+      if (missing.length > 0) {
+        setError('Please tick all compulsory documents (Original RC, Form 29 & 30, Valid Insurance, Aadhaar) before marking Completed.');
+        return;
+      }
     }
     setError('');
     setSubmitting(true);
@@ -227,15 +229,6 @@ export default function OwnershipTransfer({ currentUser }) {
 
         <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Parivahan OTP Pending</span>
-            <span className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40"><UserCheck size={18} /></span>
-          </div>
-          <div className="text-3xl font-black text-rose-700 dark:text-rose-400 mt-3 num-tabular">{pendingOtpCount}</div>
-          <div className="text-xs font-semibold text-[#4b5563] dark:text-slate-400 mt-1">Seller / Buyer Aadhaar OTP awaited</div>
-        </div>
-
-        <div className="settings-card panel-card rounded-2xl p-5 shadow-xs border">
-          <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] dark:text-slate-300 uppercase tracking-wider">Completed &amp; Handed Over</span>
             <span className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#15803d] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40"><CheckCircle2 size={18} /></span>
           </div>
@@ -301,7 +294,6 @@ export default function OwnershipTransfer({ currentUser }) {
                 <th className="py-3 px-3.5">To (Buyer / New Owner)</th>
                 <th className="py-3 px-3.5">RTO Office & App No</th>
                 <th className="py-3 px-3.5">Submission Date</th>
-                <th className="py-3 px-3.5 text-center">Parivahan OTP</th>
                 <th className="py-3 px-3.5 text-center">Status</th>
                 <th className="py-3 px-3.5 text-right">Actions</th>
               </tr>
@@ -351,34 +343,25 @@ export default function OwnershipTransfer({ currentUser }) {
                       <td className="py-3 px-3.5 text-[#75736d]">
                         {t.rtoSubmissionDate ? new Date(t.rtoSubmissionDate).toLocaleDateString('en-IN') : 'N/A'}
                       </td>
-                      <td className="py-3 px-3.5">
-                        <div className="flex flex-col gap-1 items-start min-w-[140px]">
-                          {[
-                            ['Seller', t.sellerOtpStatus, t.sellerOtp],
-                            ['Buyer', t.buyerOtpStatus, t.buyerOtp]
-                          ].map(([label, otpStatus, code]) => {
-                            const done = otpStatus === 'Verified' || otpStatus === 'Exempted';
-                            const text = otpStatus === 'Exempted' ? 'NOC' : (code || 'Pending');
-                            return (
-                              <div key={label} className="flex items-center gap-1.5 w-full justify-between">
-                                <span className="text-[0.66rem] text-[#75736d] font-semibold">{label}:</span>
-                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.65rem] font-bold border ${
-                                  done
-                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                                    : 'bg-amber-50 text-amber-800 border-amber-300'
-                                }`}>
-                                  {done ? <CheckCircle2 size={10} className="text-emerald-600" /> : <Clock size={10} className="text-amber-600" />}
-                                  <span className="font-mono">{text}</span>
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </td>
                       <td className="py-3 px-3.5 text-center">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.68rem] font-semibold border ${statusBadge}`}>
-                          {status}
-                        </span>
+                        <select
+                          value={status}
+                          onChange={async (e) => {
+                            const nextStatus = e.target.value;
+                            try {
+                              await api.updateTransfer(t._id || t.transferId, { transferStatus: nextStatus });
+                              await fetchTransfers();
+                            } catch (err) {
+                              alert(err.message || 'Failed to update transfer status');
+                            }
+                          }}
+                          className={`px-2 py-1 rounded text-[0.7rem] font-semibold border cursor-pointer focus:outline-none ${statusBadge}`}
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="In Process">In Process</option>
+                          <option value="Completed">Completed</option>
+                          <option value="Rejected">Rejected</option>
+                        </select>
                       </td>
                       <td className="py-3 px-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -524,18 +507,55 @@ export default function OwnershipTransfer({ currentUser }) {
                     className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded font-semibold focus:outline-none"
                   >
                     <option value="Pending">Pending Submission</option>
-                    <option value="In Process" disabled={!(sellerReady && buyerReady)}>In Process at RTO</option>
-                    <option value="Completed" disabled={!(sellerReady && buyerReady)}>Completed (RC Handed Over)</option>
+                    <option value="In Process">In Process at RTO</option>
+                    <option value="Completed">Completed (RC Handed Over)</option>
                     <option value="Rejected">Rejected / Objections</option>
                   </select>
-                  {!(sellerReady && buyerReady) && (
-                    <p className="mt-1 text-[0.65rem] text-amber-800">RTO and completion stay locked until both OTP codes are saved.</p>
-                  )}
                   <p className="mt-1 text-[0.65rem] text-amber-800">A PUC certificate less than 6 months old is also required before this file can go to RTO.</p>
                 </div>
               </div>
 
               <div>
+                <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1.5">
+                  RTO Document Checklist (Tick Completed Docs)
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 bg-[#f6f6f4] border border-[#e5e4de] rounded-lg mb-2">
+                  {[
+                    { name: 'Original RC', req: true },
+                    { name: 'Form 29 & 30', req: true },
+                    { name: 'Valid Insurance', req: true },
+                    { name: 'Seller & Buyer Aadhaar', req: true },
+                    { name: 'Bank NOC / Form 35 (If Loan)', req: false }
+                  ].map((doc) => {
+                    const current = String(formData.documentsSentToRTO || '');
+                    const checked = current.toLowerCase().includes(doc.name.toLowerCase().split(' ')[0]) &&
+                      (doc.name !== 'Form 29 & 30' || current.toLowerCase().includes('form 29'));
+                    return (
+                      <label key={doc.name} className="flex items-center justify-between gap-2 px-2 py-1.5 bg-white rounded border border-[#e5e4de] cursor-pointer text-[0.72rem]">
+                        <span className="flex items-center gap-1.5 font-medium text-[#141413]">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const list = current.split(',').map(s => s.trim()).filter(Boolean);
+                              const nextList = e.target.checked
+                                ? Array.from(new Set([...list, doc.name]))
+                                : list.filter(x => !x.toLowerCase().includes(doc.name.toLowerCase().split(' ')[0]));
+                              setFormData({ ...formData, documentsSentToRTO: nextList.join(', ') });
+                            }}
+                            className="accent-[#141413]"
+                          />
+                          {doc.name}
+                        </span>
+                        <span className={`text-[0.65rem] font-bold px-1.5 py-0.5 rounded ${
+                          checked ? 'bg-emerald-50 text-emerald-700' : (doc.req ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500')
+                        }`}>
+                          {checked ? '✓ Done' : (doc.req ? 'Pending' : 'Optional')}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
                 <label className="block text-[0.72rem] font-medium text-[#75736d] mb-1">Documents Sent to RTO</label>
                 <input
                   type="text"
@@ -543,62 +563,6 @@ export default function OwnershipTransfer({ currentUser }) {
                   onChange={(e) => setFormData({ ...formData, documentsSentToRTO: e.target.value })}
                   className="w-full px-2.5 py-1.5 bg-[#f6f6f4] border border-[#e5e4de] rounded focus:outline-none"
                 />
-              </div>
-
-              {/* Parivahan Vahan 4.0 OTP Verification Box */}
-              <div className="p-3 bg-amber-50/70 rounded-lg border border-amber-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-[0.72rem] font-bold text-amber-900 uppercase tracking-wide flex items-center gap-1.5">
-                    <UserCheck size={14} className="text-[#c81e1e]" />
-                    Parivahan Aadhaar OTP Verification (Seller &amp; Buyer)
-                  </label>
-                  <span className="text-[0.65rem] text-[#75736d]">Both OTPs required for transfer</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  {[
-                    ['seller', 'Seller', 'sellerOtp', 'sellerOtpStatus'],
-                    ['buyer', 'Buyer', 'buyerOtp', 'buyerOtpStatus']
-                  ].map(([party, label, codeKey, statusKey]) => (
-                    <div key={party}>
-                      <label className="block text-[0.7rem] font-semibold text-[#141413] mb-1">{label} Parivahan OTP</label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={8}
-                        placeholder="4 to 8 digit code"
-                        value={formData[codeKey] || ''}
-                        disabled={formData[statusKey] === 'Exempted'}
-                        onChange={(e) => {
-                          const code = e.target.value.replace(/\D/g, '').slice(0, 8);
-                          setFormData({
-                            ...formData,
-                            [codeKey]: code,
-                            [statusKey]: code.length >= 4 ? 'Verified' : 'Pending'
-                          });
-                        }}
-                        className="w-full px-2.5 py-1.5 rounded font-mono text-xs border border-amber-300 bg-white focus:outline-none disabled:bg-slate-100"
-                      />
-                      <select
-                        value={formData[statusKey] === 'Exempted' ? 'Exempted' : (String(formData[codeKey] || '').length >= 4 ? 'Verified' : 'Pending')}
-                        onChange={(e) => {
-                          const next = e.target.value;
-                          setFormData({
-                            ...formData,
-                            [statusKey]: next,
-                            [codeKey]: next === 'Exempted' ? '' : formData[codeKey]
-                          });
-                        }}
-                        className={`mt-1 w-full px-2.5 py-1.5 rounded font-semibold text-xs border focus:outline-none ${
-                          formData[statusKey] === 'Pending' ? 'bg-white text-amber-800 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                        }`}
-                      >
-                        <option value="Pending">Pending</option>
-                        <option value="Verified" disabled={String(formData[codeKey] || '').length < 4}>Verified from this code</option>
-                        <option value="Exempted">Exempted / physical NOC</option>
-                      </select>
-                    </div>
-                  ))}
-                </div>
               </div>
 
               <div>

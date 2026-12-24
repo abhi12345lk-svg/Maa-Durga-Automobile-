@@ -36,7 +36,7 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
     
     events.push({
       id: `add-${vehicle.id}`,
-      date: vehicle.created_at || new Date().toISOString(),
+      date: vehicle.createdAt || vehicle.created_at || new Date().toISOString(),
       type: 'Added',
       icon: Clock,
       color: '#64748b',
@@ -48,14 +48,18 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
       const amt = Number(srv.totalRepairCost ?? srv.totalCost ?? srv.total_amount ?? 0);
       const ref = srv.repairId || srv.ticketNo || srv.ticket_number || 'Job Card';
       const descText = srv.repairDescription || srv.description || '';
+      const wfLabel =
+        srv.workflowType === 'WARRANTY_CLAIM' || srv.isWarrantyClaim ? 'Warranty Claim (30-Day)' :
+        srv.workflowType === 'PRE_DELIVERY_REFURBISHMENT' ? 'Pre-Delivery' : 'Customer Workshop';
       events.push({
         id: `srv-${srv._id || srv.id || ref}`,
         date: srv.repairDate || srv.service_date || srv.createdAt || srv.created_at,
         type: 'Service',
         icon: Wrench,
         color: '#ea580c',
-        title: `Service Job Card #${ref}${descText ? ` — ${descText}` : ''}`,
-        desc: `Amount: ₹${amt.toLocaleString('en-IN')} - ${srv.repairStatus || srv.status || 'Completed'}`
+        title: `[${wfLabel}] Job Card #${ref}${descText ? ` — ${descText}` : ''}`,
+        desc: `Parts: ₹${Number(srv.partsCost || 0).toLocaleString('en-IN')} | Labour: ₹${Number(srv.labourCharges || 0).toLocaleString('en-IN')} | Total: ₹${amt.toLocaleString('en-IN')} · ${srv.repairStatus || srv.status || 'Completed'}`,
+        partsList: Array.isArray(srv.partsUsed) ? srv.partsUsed : []
       });
     });
 
@@ -73,8 +77,8 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
 
     vehicleSales.forEach(sale => {
       events.push({
-        id: `sale-${sale.id}`,
-        date: sale.sale_date || sale.created_at,
+        id: `sale-${sale._id || sale.id || sale.saleId}`,
+        date: sale.saleDate || sale.sale_date || sale.createdAt || sale.created_at || new Date().toISOString(),
         type: 'Sale',
         icon: Receipt,
         color: '#16a34a',
@@ -94,9 +98,9 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
       onClose={onClose}
       title={`Vehicle History — ${vehicle.brand} ${vehicle.model}`}
       subtitle={`VIN: ${vehicle.vin || 'N/A'} | Reg: ${vehicle.registration_no || 'N/A'}`}
-      maxWidth="800px"
+      maxWidth="960px"
     >
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2.2fr', gap: '20px' }}>
         {/* Left Column: Summary */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div className="glass-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl" style={{ padding: '16px' }}>
@@ -147,7 +151,7 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
         </div>
 
         {/* Right Column: Timeline */}
-        <div className="glass-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl" style={{ padding: '20px', maxHeight: '500px', overflowY: 'auto' }}>
+        <div className="glass-card bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl" style={{ padding: '20px', maxHeight: '580px', overflowY: 'auto' }}>
           <h3 className="text-base font-bold text-slate-900 dark:text-white mb-5">Lifecycle Timeline</h3>
           
           {timeline.length === 0 ? (
@@ -188,6 +192,18 @@ export default function VehicleHistoryModal({ isOpen, onClose, vehicle, sales = 
                       <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                         {event.desc}
                       </div>
+                      {event.partsList && event.partsList.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {event.partsList.map((pt, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800"
+                            >
+                              {pt.name || pt.partName || 'Part'} (Qty: {pt.quantity || 1})
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

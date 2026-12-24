@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Search, Bell, Settings, LogOut, Menu, X, Hexagon, Sun, Moon
 } from 'lucide-react';
+import { api } from '../api';
 
 const Header = React.memo(function Header({ 
   activeTab, 
@@ -21,6 +22,8 @@ const Header = React.memo(function Header({
   onToggleTheme
 }) {
   const [bellOpen, setBellOpen] = useState(false);
+  const [bellTab, setBellTab] = useState('alerts');
+  const [recentUpdates, setRecentUpdates] = useState([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   
@@ -218,28 +221,69 @@ const Header = React.memo(function Header({
 
             {bellOpen && (
               <div className="absolute top-12 right-0 w-80 sm:w-96 bg-white rounded-lg border border-[#e6e5e1] shadow-xl overflow-hidden z-50">
-                <div className="px-4 py-3 border-b border-[#efeee9] bg-[#faf9f7] flex items-center justify-between">
-                  <span className="text-[0.75rem] font-semibold text-[#52514d] uppercase tracking-wider">Operational Alerts</span>
-                  <span className="text-[0.75rem] text-[#8a8882] tabular-nums">{alerts.length} active</span>
+                <div className="px-3 py-2 border-b border-[#efeee9] bg-[#faf9f7] flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setBellTab('alerts')}
+                    className={`flex-1 py-1.5 px-2 rounded text-[0.72rem] font-bold transition-colors ${
+                      bellTab === 'alerts' ? 'bg-[#171716] text-white' : 'text-[#52514d] hover:bg-[#efeee9]'
+                    }`}
+                  >
+                    Operational Alerts ({alerts.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBellTab('updates');
+                      if (recentUpdates.length === 0 && api?.getActivityLogs) {
+                        api.getActivityLogs().then(res => {
+                          const list = Array.isArray(res) ? res : (res?.logs || res?.data || []);
+                          const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
+                          setRecentUpdates(list.filter(l => new Date(l.createdAt || l.timestamp || Date.now()).getTime() >= cutoff).slice(0, 20));
+                        }).catch(() => {});
+                      }
+                    }}
+                    className={`flex-1 py-1.5 px-2 rounded text-[0.72rem] font-bold transition-colors ${
+                      bellTab === 'updates' ? 'bg-indigo-600 text-white' : 'text-[#52514d] hover:bg-[#efeee9]'
+                    }`}
+                  >
+                    Updates (3 Days)
+                  </button>
                 </div>
                 <div className="max-h-96 overflow-y-auto p-2 space-y-1">
-                  {alerts.length === 0 ? (
+                  {bellTab === 'alerts' ? (
+                    alerts.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-[#8a8882]">
+                        All clear — no pending operational alerts.
+                      </div>
+                    ) : (
+                      alerts.map((al, i) => (
+                        <button
+                          key={i}
+                          onClick={() => {
+                            if (onNavigate && al.tab) onNavigate(al.tab);
+                            setBellOpen(false);
+                          }}
+                          className="w-full text-left px-3.5 py-2.5 rounded-md hover:bg-[#f6f6f4] transition-colors flex flex-col gap-1"
+                        >
+                          <span className="text-[0.84rem] font-semibold text-[#171716]">{al.title}</span>
+                          <span className="text-[0.76rem] text-[#7a7872] leading-snug">{al.desc}</span>
+                        </button>
+                      ))
+                    )
+                  ) : recentUpdates.length === 0 ? (
                     <div className="py-8 text-center text-xs text-[#8a8882]">
-                      All clear — no pending operational alerts.
+                      No vehicle/module updates in the last 3 days.
                     </div>
                   ) : (
-                    alerts.map((al, i) => (
-                      <button
-                        key={i}
-                        onClick={() => {
-                          if (onNavigate && al.tab) onNavigate(al.tab);
-                          setBellOpen(false);
-                        }}
-                        className="w-full text-left px-3.5 py-2.5 rounded-md hover:bg-[#f6f6f4] transition-colors flex flex-col gap-1"
-                      >
-                        <span className="text-[0.84rem] font-semibold text-[#171716]">{al.title}</span>
-                        <span className="text-[0.76rem] text-[#7a7872] leading-snug">{al.desc}</span>
-                      </button>
+                    recentUpdates.map((u, idx) => (
+                      <div key={u._id || idx} className="px-3.5 py-2.5 rounded-md bg-[#faf9f7] border border-[#efeee9] flex flex-col gap-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[0.75rem] font-bold text-indigo-700">{u.module || u.action || 'Update'}</span>
+                          <span className="text-[0.65rem] text-[#8a8882]">{new Date(u.createdAt || u.timestamp || Date.now()).toLocaleDateString('en-IN')}</span>
+                        </div>
+                        <span className="text-[0.76rem] text-[#171716] leading-snug">{u.description || u.details || 'Record updated'}</span>
+                      </div>
                     ))
                   )}
                 </div>

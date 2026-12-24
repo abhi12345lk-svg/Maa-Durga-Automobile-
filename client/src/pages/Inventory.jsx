@@ -141,6 +141,7 @@ export default function Inventory({
     try {
       await api.uploadVehicleDocument({
         vehicle_id: selectedVehicleForDocs.id,
+        registrationNumber: selectedVehicleForDocs.registration_no || selectedVehicleForDocs.registrationNumber || '',
         document_type: newDocType,
         document_number: newDocNumber || `DOC-${Date.now().toString().slice(-6)}`,
         status: 'Verified',
@@ -452,6 +453,10 @@ export default function Inventory({
                       <span className="font-semibold text-slate-700 dark:text-slate-200">{vehicle.fuel}</span>
                     </div>
 
+                    <div className="flex items-center gap-2 col-span-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>Bought: <strong className="text-slate-700 dark:text-slate-200">{new Date(vehicle.purchaseDate || vehicle.purchase_date || vehicle.createdAt || Date.now()).toLocaleDateString('en-IN')}</strong></span>
+                    </div>
+
                     <div className="flex items-center gap-2 min-w-0" title={`Party/Owner: ${partyName}`}>
                       <div className="w-6 h-6 rounded-md bg-emerald-50 dark:bg-emerald-950/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                         <User size={13} />
@@ -534,10 +539,18 @@ export default function Inventory({
                           <span>Sell Vehicle</span>
                         </button>
                       ) : (
-                        <span className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl flex items-center gap-1 border border-slate-200 dark:border-slate-700">
-                          <CheckCircle2 size={13} className="text-emerald-600" />
-                          <span>Deal Closed</span>
-                        </span>
+                        <div className="text-right">
+                          <span className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl inline-flex items-center gap-1 border border-slate-200 dark:border-slate-700">
+                            <CheckCircle2 size={13} className="text-emerald-600" />
+                            <span>Deal Closed</span>
+                          </span>
+                          {(vehicle.buyerName || vehicle.soldTo || vehicle.saleDate || vehicle.soldDate) && (
+                            <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mt-1">
+                              {vehicle.buyerName || vehicle.soldTo ? `Sold to: ${vehicle.buyerName || vehicle.soldTo}` : 'Sold'}
+                              {(vehicle.saleDate || vehicle.soldDate) ? ` · ${new Date(vehicle.saleDate || vehicle.soldDate).toLocaleDateString('en-IN')}` : ''}
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

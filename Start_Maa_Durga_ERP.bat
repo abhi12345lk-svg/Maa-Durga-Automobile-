@@ -26,3 +26,6 @@ echo Application is opening in a standalone desktop window...
 npm run electron:start
 
 exit /b 0
+
+
+

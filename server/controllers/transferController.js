@@ -50,12 +50,7 @@ const applyPartyOtp = (record, party, code, requestedStatus) => {
   return null;
 };
 
-const otpGateError = (record) => {
-  const step = record.transferStatus || record.status;
-  if (step !== 'In Process' && step !== 'Completed') return null;
-  if (partyReady(record.sellerOtpStatus) && partyReady(record.buyerOtpStatus)) return null;
-  return 'Both seller and buyer OTP must be entered before this file can go to RTO or be marked complete.';
-};
+const otpGateError = () => null;
 
 // @desc Get all ownership transfers
 exports.getTransfers = async (req, res) => {
@@ -268,7 +263,58 @@ exports.updateTransfer = async (req, res) => {
     }
     transfer.status = transfer.transferStatus || transfer.status;
 
+    if ((transfer.transferStatus || transfer.status) === 'Completed' && transfer.registrationNumber) {
+      const VehicleDocument = require('../models/VehicleDocument');
+      const VehiclePurchase = require('../models/VehiclePurchase');
+      const [docCount, purDoc] = await Promise.all([
+        VehicleDocument.countDocuments({
+          $or: [
+            { registrationNumber: transfer.registrationNumber },
+            ...(transfer.linkedVehicleId ? [{ vehicleId: transfer.linkedVehicleId }, { vehicle_id: transfer.linkedVehicleId }] : [])
+          ]
+        }),
+        VehiclePurchase.findOne({ registrationNumber: transfer.registrationNumber })
+      ]);
+      const hasPurchaseDocs = Boolean(
+        purDoc && (
+          purDoc.rcPhotoUrl ||
+          purDoc.rcPhoto ||
+          (Array.isArray(purDoc.documentsReceived) && purDoc.documentsReceived.length > 0) ||
+          (Array.isArray(purDoc.vehicleImages) && purDoc.vehicleImages.length > 0) ||
+          (Array.isArray(purDoc.paperFiles) && purDoc.paperFiles.length > 0) ||
+          (Array.isArray(purDoc.documents) && purDoc.documents.length > 0)
+        )
+      );
+      if (docCount === 0 && !hasPurchaseDocs) {
+        return res.status(400).json({
+          error: 'Upload original vehicle documents (RC / Form 29-30 / Insurance / Aadhaar) in Vehicle Purchases or Vehicle Documents before marking Ownership Transfer Completed.'
+        });
+      }
+      const RtoRecord = require('../models/RtoRecord');
+      const taxDone = await RtoRecord.findOne({
+        registrationNumber: transfer.registrationNumber,
+        serviceType: { $in: ['Tax / Road Tax', 'Tax'] },
+        $or: [{ serviceStatus: 'Completed' }, { status: 'Completed' }]
+      });
+      if (!taxDone) {
+        return res.status(400).json({
+          error: 'Complete Road Tax (Tax / Road Tax) in RTO Management before marking Ownership Transfer Completed.'
+        });
+      }
+    }
+
     await transfer.save();
+    // Auto-sync Ownership Transfer status into RTO Management
+    try {
+      const RtoRecord = require('../models/RtoRecord');
+      const nextSt = transfer.transferStatus || transfer.status;
+      if (transfer.registrationNumber && nextSt) {
+        await RtoRecord.updateMany(
+          { registrationNumber: transfer.registrationNumber, serviceType: { $in: ['Ownership Transfer', 'Seller to Transfer'] } },
+          { $set: { serviceStatus: nextSt, status: nextSt } }
+        );
+      }
+    } catch (_) {}
     await syncVehicleRtoCost(transfer.registrationNumber);
     res.json(transfer);
   } catch (err) {
@@ -323,6 +369,46 @@ exports.updateOtpStatus = async (req, res) => {
 
     const gateErr = otpGateError(transfer);
     if (gateErr) return res.status(400).json({ error: gateErr });
+
+    if ((transfer.transferStatus || transfer.status) === 'Completed' && transfer.registrationNumber) {
+      const VehicleDocument = require('../models/VehicleDocument');
+      const VehiclePurchase = require('../models/VehiclePurchase');
+      const [docCount, purDoc] = await Promise.all([
+        VehicleDocument.countDocuments({
+          $or: [
+            { registrationNumber: transfer.registrationNumber },
+            ...(transfer.linkedVehicleId ? [{ vehicleId: transfer.linkedVehicleId }, { vehicle_id: transfer.linkedVehicleId }] : [])
+          ]
+        }),
+        VehiclePurchase.findOne({ registrationNumber: transfer.registrationNumber })
+      ]);
+      const hasPurchaseDocs = Boolean(
+        purDoc && (
+          purDoc.rcPhotoUrl ||
+          purDoc.rcPhoto ||
+          (Array.isArray(purDoc.documentsReceived) && purDoc.documentsReceived.length > 0) ||
+          (Array.isArray(purDoc.vehicleImages) && purDoc.vehicleImages.length > 0) ||
+          (Array.isArray(purDoc.paperFiles) && purDoc.paperFiles.length > 0) ||
+          (Array.isArray(purDoc.documents) && purDoc.documents.length > 0)
+        )
+      );
+      if (docCount === 0 && !hasPurchaseDocs) {
+        return res.status(400).json({
+          error: 'Upload original vehicle documents (RC / Form 29-30 / Insurance / Aadhaar) in Vehicle Purchases or Vehicle Documents before marking Ownership Transfer Completed.'
+        });
+      }
+      const RtoRecord = require('../models/RtoRecord');
+      const taxDone = await RtoRecord.findOne({
+        registrationNumber: transfer.registrationNumber,
+        serviceType: { $in: ['Tax / Road Tax', 'Tax'] },
+        $or: [{ serviceStatus: 'Completed' }, { status: 'Completed' }]
+      });
+      if (!taxDone) {
+        return res.status(400).json({
+          error: 'Complete Road Tax (Tax / Road Tax) in RTO Management before marking Ownership Transfer Completed.'
+        });
+      }
+    }
 
     await transfer.save();
     res.json({
