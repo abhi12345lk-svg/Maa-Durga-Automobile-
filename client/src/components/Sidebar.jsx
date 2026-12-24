@@ -102,11 +102,15 @@ const Sidebar = React.memo(function Sidebar({
 
       {/* Sidebar Container */}
       <aside 
-        className={`fixed inset-y-0 left-0 z-50 bg-[#141413] text-[#c7c5be] flex flex-col transition-all duration-300 ease-in-out border-r border-[#262523] lg:relative ${
+        className={`fixed inset-y-0 left-0 z-50 h-[100dvh] lg:h-auto w-[min(264px,85vw)] bg-[#141413] text-[#c7c5be] flex flex-col transition-all duration-300 ease-in-out border-r border-[#262523] lg:relative ${
+          mobileOpen
+            ? 'translate-x-0 shadow-2xl pointer-events-auto'
+            : '-translate-x-full pointer-events-none lg:pointer-events-auto'
+        } ${
           sidebarOpen 
-            ? 'w-[264px] min-w-[264px] translate-x-0' 
-            : '-translate-x-full lg:w-0 lg:min-w-0 lg:overflow-hidden lg:border-none lg:p-0'
-        } ${mobileOpen ? '!w-[264px] !translate-x-0 shadow-2xl' : ''}`}
+            ? 'lg:translate-x-0 lg:w-[264px] lg:min-w-[264px]' 
+            : 'lg:-translate-x-full lg:w-0 lg:min-w-0 lg:overflow-hidden lg:border-none lg:p-0'
+        }`}
       >
         {/* Brand Header */}
         <div className="flex items-center justify-between px-4 py-4 border-b border-[#242321] whitespace-nowrap overflow-hidden">
