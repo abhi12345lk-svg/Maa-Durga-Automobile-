@@ -124,7 +124,15 @@ const Sidebar = React.memo(function Sidebar({
             </div>
           </div>
           <button 
-            onClick={onToggleSidebar || onCloseMobile} 
+            onClick={() => {
+              if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                if (onCloseMobile) onCloseMobile();
+              } else if (onToggleSidebar) {
+                onToggleSidebar();
+              } else if (onCloseMobile) {
+                onCloseMobile();
+              }
+            }}
             className="p-1.5 rounded-md bg-[#232220] text-[#b4b2aa] hover:text-white transition-colors cursor-pointer shrink-0"
             title="Collapse sidebar"
             aria-label="Collapse sidebar"

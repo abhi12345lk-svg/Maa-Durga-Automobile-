@@ -336,11 +336,11 @@ export default function Inventory({
 
       {/* Grid, Table, or Costing View */}
       {filteredVehicles.length === 0 ? (
-        <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '50px 20px', textAlign: 'center', color: '#64748b' }}>
-          <div style={{ fontSize: '1rem', fontWeight: 600, color: '#0f172a', marginBottom: '4px' }}>
+        <div className="bg-white dark:bg-[#1e293b] p-4 md:p-6 py-12 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 w-full overflow-hidden text-center text-slate-500 dark:text-slate-400">
+          <div className="text-base font-semibold text-slate-900 dark:text-white mb-1">
             No Vehicles Found
           </div>
-          <p style={{ fontSize: '0.82rem' }}>
+          <p className="text-xs">
             Try adjusting your search terms or lifecycle filters.
           </p>
         </div>

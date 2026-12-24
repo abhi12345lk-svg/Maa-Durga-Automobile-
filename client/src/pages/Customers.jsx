@@ -409,7 +409,7 @@ export default function Customers({ currentUser }) {
               <tr className="bg-[#f6f6f4] border-b border-[#e5e4de] text-[#75736d] uppercase font-semibold">
                 <th className="py-3 px-3.5">Party &amp; Contact</th>
                 <th className="py-3 px-3.5">Role</th>
-                <th className="py-3 px-3.5">Vehicle Chain (Kisne Kisko Kab Becha)</th>
+                <th className="py-3 px-3.5">Vehicle Deal Chain (Seller → Buyer &amp; Dates)</th>
                 <th className="py-3 px-3.5 text-right">Deal Value &amp; Dues</th>
                 <th className="py-3 px-3.5 text-right">Actions</th>
               </tr>
@@ -913,7 +913,7 @@ export default function Customers({ currentUser }) {
                                 </div>
                               </div>
                               <div>
-                                <div className="text-[0.65rem] font-bold uppercase text-blue-800">Forward Sale Status (Kisko Biki)</div>
+                                <div className="text-[0.65rem] font-bold uppercase text-blue-800">Forward Sale Status (Sold To Buyer)</div>
                                 {pur.downstreamSale ? (
                                   <div className="text-xs text-[#141413] mt-0.5">
                                     Sold to <strong>{pur.downstreamSale.buyerName}</strong> {pur.downstreamSale.buyerPhone ? `(${pur.downstreamSale.buyerPhone})` : ''}

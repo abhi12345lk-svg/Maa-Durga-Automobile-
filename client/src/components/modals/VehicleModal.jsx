@@ -317,10 +317,9 @@ export default function VehicleModal({ isOpen, onClose, onSave, vehicle }) {
             <div className="form-group">
               <label className="form-label">Lifecycle Stage *</label>
               <select
-                className="form-select"
+                className="form-select font-semibold text-blue-600 dark:text-blue-400"
                 value={form.lifecycle_stage}
                 onChange={(e) => setForm({ ...form, lifecycle_stage: e.target.value })}
-                style={{ fontWeight: 600, color: '#2563eb' }}
               >
                 <option value="PURCHASED">1. PURCHASED (Inward In-Transit)</option>
                 <option value="INSPECTION_PENDING">2. INSPECTION PENDING</option>

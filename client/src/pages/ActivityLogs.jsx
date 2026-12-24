@@ -583,7 +583,7 @@ export default function ActivityLogs() {
               <button onClick={() => setSelectedLog(null)} className="p-1 rounded hover:bg-slate-100"><X size={18} /></button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border">
               <div><span className="text-slate-500 block">Section</span><strong>{getModuleBadge(selectedLog.module).label}</strong></div>
               <div><span className="text-slate-500 block">Activity Type</span><strong>{getActionBadge(selectedLog.action).label}</strong></div>
               <div><span className="text-slate-500 block">Staff Member</span><strong>{selectedLog.performedBy || 'Admin'}</strong></div>
@@ -604,7 +604,7 @@ export default function ActivityLogs() {
                 return (
                   <div>
                     <span className="text-slate-500 font-bold uppercase text-[0.65rem] block mb-1.5">What Changed</span>
-                    <div className="overflow-hidden rounded-xl border border-slate-200">
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
                           <tr className="bg-slate-50 border-b text-[0.66rem] uppercase text-slate-500">
@@ -637,7 +637,7 @@ export default function ActivityLogs() {
               return (
                 <div>
                   <span className="text-slate-500 font-bold uppercase text-[0.65rem] block mb-1.5">Extra Details</span>
-                  <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border">
                     {displayPairs.map(([k, v]) => (
                       <div key={k}>
                         <span className="text-[0.65rem] text-slate-500 block">{formatLabel(k)}</span>

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  CreditCard, Search, Plus, Calendar, DollarSign, Printer,
-  ArrowUpRight, ArrowDownRight, CheckCircle2, Clock, X, Download,
-  Banknote, Landmark, Smartphone, Edit3, Trash2, MessageCircle, Wallet, Filter
+  Search, Plus, Calendar, Printer,
+  ArrowUpRight, ArrowDownRight, CheckCircle2, X, Download,
+  Banknote, Landmark, Smartphone, Edit3, Trash2, MessageCircle, Wallet,
+  BookOpen, ArrowRight, LayoutList, Layers
 } from 'lucide-react';
 import { api } from '../api';
 import { openWhatsApp } from '../utils/whatsapp';
@@ -24,6 +25,18 @@ const formatDate = (d) => {
   const dt = new Date(d);
   if (Number.isNaN(dt.getTime())) return '—';
   return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+const formatDayBanner = (isoDay) => {
+  if (!isoDay) return 'Unknown Date';
+  const todayIso = toIsoDate(new Date());
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const yesterdayIso = toIsoDate(y);
+  const label = formatDate(`${isoDay}T12:00:00`);
+  if (isoDay === todayIso) return `${label} · Today`;
+  if (isoDay === yesterdayIso) return `${label} · Yesterday`;
+  return label;
 };
 
 const CATEGORY_LABELS = {
@@ -59,9 +72,11 @@ export default function Payments({
   sales = [],
   initialPaymentData,
   onClearInitialPaymentData,
-  onRefreshData
+  onRefreshData,
+  onNavigate
 }) {
   const [activeTab, setActiveTab] = useState('CASHBOOK'); // 'CASHBOOK' | 'PAYMENT_IN' | 'PAYMENT_OUT' | 'EXPENSES' | 'PENDING'
+  const [dayGrouped, setDayGrouped] = useState(true);
   const [payments, setPayments] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [expenseCategories, setExpenseCategories] = useState([]);
@@ -229,6 +244,26 @@ export default function Payments({
     });
   }, [payments, activeTab]);
 
+  // Daybook groups
+  const groupedDays = useMemo(() => {
+    const groups = [];
+    const map = new Map();
+    filteredPayments.forEach((p) => {
+      const isoDay = toIsoDate(p.paymentDate || p.createdAt);
+      if (!map.has(isoDay)) {
+        const g = { isoDay, label: formatDayBanner(isoDay), totalIn: 0, totalOut: 0, items: [] };
+        map.set(isoDay, g);
+        groups.push(g);
+      }
+      const grp = map.get(isoDay);
+      const amt = Number(p.amount || 0);
+      if (p.direction === 'IN') grp.totalIn += amt;
+      else grp.totalOut += amt;
+      grp.items.push(p);
+    });
+    return groups;
+  }, [filteredPayments]);
+
   const pendingInvoices = useMemo(() => {
     return (sales || [])
       .filter(s => {
@@ -250,6 +285,12 @@ export default function Payments({
   }, [sales]);
 
   const totalPendingReceivable = useMemo(() => pendingInvoices.reduce((sum, item) => sum + item.balanceDue, 0), [pendingInvoices]);
+
+  const handleOpenCustomerKhata = (partyName) => {
+    if (!onNavigate) return;
+    try { sessionStorage.setItem('mda_ledger_focus_customer', partyName || ''); } catch {}
+    onNavigate('customer-ledger');
+  };
 
   const handleSubmitPaymentIn = async (e) => {
     e.preventDefault();
@@ -439,6 +480,92 @@ export default function Payments({
 
   const mb = cashbookSummary.modeBalances || { cash: { in: 0, out: 0, net: 0 }, bank: { in: 0, out: 0, net: 0 }, upi: { in: 0, out: 0, net: 0 } };
 
+  const renderEntryRow = (p) => {
+    const isIn = p.direction === 'IN';
+    const hasCustomerKhata = onNavigate && (p.partyType === 'Customer' || p.partyId);
+    return (
+      <tr key={p._id || p.paymentId} className="hover:bg-[#fbfbfa] transition-colors">
+        <td className="py-3 px-4 whitespace-nowrap">
+          <div className="font-mono font-semibold text-[#141413] flex items-center gap-1.5">
+            <span className={`w-2 h-2 rounded-full ${isIn ? 'bg-emerald-600' : 'bg-red-600'}`} />
+            <span>{p.receiptNo || p.paymentId}</span>
+          </div>
+          <div className="text-[0.68rem] text-[#7a7872] mt-0.5">{formatDate(p.paymentDate || p.createdAt)}</div>
+        </td>
+        <td className="py-3 px-4">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-bold text-[#141413]">{p.partyName}</span>
+            {hasCustomerKhata && (
+              <button
+                onClick={() => handleOpenCustomerKhata(p.partyName)}
+                className="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[0.62rem] font-bold cursor-pointer"
+                title="Open Customer Ledger & Passbook"
+              >
+                Ledger →
+              </button>
+            )}
+          </div>
+          <div className="text-[0.68rem] text-[#7a7872]">{p.partyType || 'Party'} {p.partyPhone ? `· ${p.partyPhone}` : ''}</div>
+        </td>
+        <td className="py-3 px-4 max-w-xs">
+          <span className={`inline-flex px-2 py-0.5 rounded-full text-[0.66rem] font-bold ${
+            isIn ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'
+          }`}>
+            {getCatLabel(p.category)}
+          </span>
+          {p.vehicleRegNo && (
+            <span className="vehicle-plate-badge text-[0.62rem] px-1.5 py-0.5 ml-1.5">{p.vehicleRegNo}</span>
+          )}
+          {p.notes && <div className="text-[0.7rem] text-[#64748b] truncate mt-0.5">{p.notes}</div>}
+        </td>
+        <td className="py-3 px-4 whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded text-[0.68rem] font-bold bg-[#f0efe9] text-[#374151]">{p.paymentMode}</span>
+          {p.transactionRef && <div className="text-[0.65rem] text-[#8a8882] font-mono mt-0.5">Ref: {p.transactionRef}</div>}
+        </td>
+        <td className={`py-3 px-4 text-right font-black whitespace-nowrap num-tabular text-sm ${isIn ? 'text-[#137333]' : 'text-[#c81e1e]'}`}>
+          {isIn ? `+${formatINR(p.amount)}` : `-${formatINR(p.amount)}`}
+        </td>
+        <td className="py-3 px-4 text-right font-extrabold text-[#141413] whitespace-nowrap num-tabular">
+          {formatINR(p.runningBalance)}
+        </td>
+        <td className="py-3 px-4 text-right whitespace-nowrap">
+          <div className="inline-flex items-center gap-1">
+            <button
+              onClick={() => { setSelectedReceipt(p); setIsReceiptModalOpen(true); }}
+              className="p-1.5 text-[#55534e] hover:text-[#141413] hover:bg-[#f0efe9] rounded-md cursor-pointer"
+              title="Print Official Voucher"
+            >
+              <Printer size={13} />
+            </button>
+            {p.partyPhone && (
+              <button
+                onClick={() => handleWhatsAppReceipt(p)}
+                className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-md cursor-pointer"
+                title="Send WhatsApp Receipt"
+              >
+                <MessageCircle size={13} />
+              </button>
+            )}
+            <button
+              onClick={() => setEditingPayment({ ...p, editDate: toIsoDate(p.paymentDate || p.createdAt) })}
+              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md cursor-pointer"
+              title="Edit Entry"
+            >
+              <Edit3 size={13} />
+            </button>
+            <button
+              onClick={() => handleDeletePayment(p)}
+              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md cursor-pointer"
+              title="Delete Entry"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
+        </td>
+      </tr>
+    );
+  };
+
   return (
     <div className="space-y-5">
       {toastMsg && (
@@ -449,49 +576,67 @@ export default function Payments({
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#e6e5e1] pb-5">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Payments & Cashbook Management</h1>
-            <span className="px-2 py-0.5 text-[0.75rem] font-bold bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Payments &amp; Cashbook Management</h1>
+            <span className="px-2 py-0.5 text-[0.72rem] font-bold bg-[#f0efe9] text-[#55534e] rounded border border-[#e0dfd8]">
               Module 5
             </span>
           </div>
           <p className="text-[0.875rem] font-medium text-[#4b5563] mt-1">
-            Cash drawer balance, bank & UPI liquidity, expense vouchers, daily closing & official receipts.
+            Showroom Cash Drawer, Bank &amp; UPI balances, daily closing &amp; expense vouchers.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {onNavigate && (
+            <button
+              onClick={() => onNavigate('customer-ledger')}
+              className="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 px-3 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+              title="View customer-wise passbook & dues"
+            >
+              <BookOpen size={14} />
+              <span>Open Customer Ledger</span>
+              <ArrowRight size={13} />
+            </button>
+          )}
           <button
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 bg-white hover:bg-[#f0efe9] text-[#141413] border border-[#e6e5e1] px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-[#f0efe9] text-[#141413] border border-[#e6e5e1] px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
           >
             <Download size={14} /> Export CSV
           </button>
           <button
             onClick={handlePrintRegister}
-            className="inline-flex items-center gap-1.5 bg-white hover:bg-[#f0efe9] text-[#141413] border border-[#e6e5e1] px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-[#f0efe9] text-[#141413] border border-[#e6e5e1] px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
           >
             <Printer size={14} /> Print Cashbook
           </button>
           <button
             onClick={() => { setErrorMsg(''); setFormIn(defaultFormIn()); setIsAddInModalOpen(true); }}
-            className="inline-flex items-center gap-1.5 bg-[#137333] hover:bg-[#0f5c29] text-white px-3.5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors"
+            className="inline-flex items-center gap-1.5 bg-[#137333] hover:bg-[#0f5c29] text-white px-3.5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors cursor-pointer"
           >
-            <Plus size={14} /> Record Receipt (In)
+            <Plus size={14} /> Receipt (In)
           </button>
           <button
             onClick={() => { setErrorMsg(''); setFormOut(defaultFormOut()); setIsAddOutModalOpen(true); }}
-            className="inline-flex items-center gap-1.5 bg-[#141413] hover:bg-[#2b2a27] text-white px-3.5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors"
+            className="inline-flex items-center gap-1.5 bg-[#141413] hover:bg-[#2b2a27] text-white px-3.5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors cursor-pointer"
           >
-            <Plus size={14} /> Expense / Voucher (Out)
+            <Plus size={14} /> Expense / Out
           </button>
         </div>
       </div>
 
-      {/* Mode-Wise Drawer / Bank / UPI Liquidity KPI Cards */}
+      {/* Clickable Mode-Wise Drawer / Bank / UPI Liquidity KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+        <button
+          type="button"
+          onClick={() => setModeFilter(modeFilter === 'Cash' ? 'ALL' : 'Cash')}
+          className={`text-left bg-white p-4 rounded-xl border transition-all cursor-pointer ${
+            modeFilter === 'Cash' ? 'border-emerald-600 ring-2 ring-emerald-200 shadow-sm' : 'border-[#e6e5e1] shadow-xs hover:border-emerald-300'
+          }`}
+          title="Click to filter Cash drawer entries"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Cash in Drawer (Net)</span>
             <div className="w-7 h-7 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center"><Banknote size={14} /></div>
@@ -499,14 +644,20 @@ export default function Payments({
           <span className={`text-2xl sm:text-3xl font-black mt-2 block num-tabular ${mb.cash.net >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
             {formatINR(mb.cash.net)}
           </span>
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#4b5563] mt-1 num-tabular">
-            <span className="text-emerald-700">In: {formatINR(mb.cash.in)}</span>
-            <span>·</span>
-            <span className="text-red-700">Out: {formatINR(mb.cash.out)}</span>
+          <div className="flex items-center justify-between text-xs font-semibold text-[#4b5563] mt-1 num-tabular">
+            <span><span className="text-emerald-700">In: {formatINR(mb.cash.in)}</span> · <span className="text-red-700">Out: {formatINR(mb.cash.out)}</span></span>
+            <span className="text-[0.65rem] text-emerald-700 font-bold">{modeFilter === 'Cash' ? 'Filtered ✓' : 'Click to filter'}</span>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+        <button
+          type="button"
+          onClick={() => setModeFilter(modeFilter === 'Bank Transfer' ? 'ALL' : 'Bank Transfer')}
+          className={`text-left bg-white p-4 rounded-xl border transition-all cursor-pointer ${
+            modeFilter === 'Bank Transfer' ? 'border-blue-600 ring-2 ring-blue-200 shadow-sm' : 'border-[#e6e5e1] shadow-xs hover:border-blue-300'
+          }`}
+          title="Click to filter Bank / Cheque entries"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Bank / Cheque (Net)</span>
             <div className="w-7 h-7 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center"><Landmark size={14} /></div>
@@ -514,14 +665,20 @@ export default function Payments({
           <span className={`text-2xl sm:text-3xl font-black mt-2 block num-tabular ${mb.bank.net >= 0 ? 'text-blue-700' : 'text-red-700'}`}>
             {formatINR(mb.bank.net)}
           </span>
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#4b5563] mt-1 num-tabular">
-            <span className="text-emerald-700">In: {formatINR(mb.bank.in)}</span>
-            <span>·</span>
-            <span className="text-red-700">Out: {formatINR(mb.bank.out)}</span>
+          <div className="flex items-center justify-between text-xs font-semibold text-[#4b5563] mt-1 num-tabular">
+            <span><span className="text-emerald-700">In: {formatINR(mb.bank.in)}</span> · <span className="text-red-700">Out: {formatINR(mb.bank.out)}</span></span>
+            <span className="text-[0.65rem] text-blue-700 font-bold">{modeFilter === 'Bank Transfer' ? 'Filtered ✓' : 'Click to filter'}</span>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+        <button
+          type="button"
+          onClick={() => setModeFilter(modeFilter === 'UPI' ? 'ALL' : 'UPI')}
+          className={`text-left bg-white p-4 rounded-xl border transition-all cursor-pointer ${
+            modeFilter === 'UPI' ? 'border-violet-600 ring-2 ring-violet-200 shadow-sm' : 'border-[#e6e5e1] shadow-xs hover:border-violet-300'
+          }`}
+          title="Click to filter UPI / QR entries"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">UPI / QR Wallet (Net)</span>
             <div className="w-7 h-7 rounded-full bg-violet-50 text-violet-700 flex items-center justify-center"><Smartphone size={14} /></div>
@@ -529,14 +686,17 @@ export default function Payments({
           <span className={`text-2xl sm:text-3xl font-black mt-2 block num-tabular ${mb.upi.net >= 0 ? 'text-violet-700' : 'text-red-700'}`}>
             {formatINR(mb.upi.net)}
           </span>
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#4b5563] mt-1 num-tabular">
-            <span className="text-emerald-700">In: {formatINR(mb.upi.in)}</span>
-            <span>·</span>
-            <span className="text-red-700">Out: {formatINR(mb.upi.out)}</span>
+          <div className="flex items-center justify-between text-xs font-semibold text-[#4b5563] mt-1 num-tabular">
+            <span><span className="text-emerald-700">In: {formatINR(mb.upi.in)}</span> · <span className="text-red-700">Out: {formatINR(mb.upi.out)}</span></span>
+            <span className="text-[0.65rem] text-violet-700 font-bold">{modeFilter === 'UPI' ? 'Filtered ✓' : 'Click to filter'}</span>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+        <button
+          type="button"
+          onClick={() => { setModeFilter('ALL'); setActiveTab(activeTab === 'PENDING' ? 'CASHBOOK' : 'PENDING'); }}
+          className="text-left bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs hover:border-slate-400 transition-all cursor-pointer"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#374151] uppercase tracking-wider">Total Net Liquidity</span>
             <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center"><Wallet size={14} /></div>
@@ -547,7 +707,7 @@ export default function Payments({
           <div className="text-xs font-semibold text-[#c2410c] mt-1 num-tabular">
             Pending Sales Due: {formatINR(totalPendingReceivable)} ({pendingInvoices.length})
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Filters, Search & Calendar Date Range */}
@@ -565,7 +725,7 @@ export default function Payments({
               <button
                 key={t.id}
                 onClick={() => setActiveTab(t.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
                   activeTab === t.id ? 'bg-[#141413] text-white' : 'bg-[#fbfbfa] text-[#55534e] hover:bg-[#f0efe9] border border-[#e6e5e1]'
                 }`}
               >
@@ -576,7 +736,7 @@ export default function Payments({
 
           {activeTab !== 'PENDING' && (
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 sm:w-56">
+              <div className="relative flex-1 sm:w-52">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
                 <input
                   type="text"
@@ -607,6 +767,24 @@ export default function Payments({
                   <option key={k} value={k}>{v}</option>
                 ))}
               </select>
+              <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setDayGrouped(true)}
+                  className={`px-2 py-1 rounded-md text-[0.68rem] font-bold flex items-center gap-1 cursor-pointer ${dayGrouped ? 'bg-white text-[#141413] shadow-2xs' : 'text-slate-600'}`}
+                  title="Group entries by Date (Daybook)"
+                >
+                  <Layers size={12} /> Daybook
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDayGrouped(false)}
+                  className={`px-2 py-1 rounded-md text-[0.68rem] font-bold flex items-center gap-1 cursor-pointer ${!dayGrouped ? 'bg-white text-[#141413] shadow-2xs' : 'text-slate-600'}`}
+                  title="Flat chronological list"
+                >
+                  <LayoutList size={12} /> Flat
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -639,7 +817,7 @@ export default function Payments({
                 <button
                   key={p.id}
                   onClick={() => applyDatePreset(p.id)}
-                  className={`px-2.5 py-1 rounded-md text-[0.7rem] font-semibold border ${
+                  className={`px-2.5 py-1 rounded-md text-[0.7rem] font-semibold border cursor-pointer ${
                     datePreset === p.id ? 'bg-[#141413] text-white border-[#141413]' : 'bg-[#fbfbfa] text-[#4b5563] border-[#e6e5e1]'
                   }`}
                 >
@@ -667,7 +845,7 @@ export default function Payments({
             <button
               key={c.category}
               onClick={() => setCategoryFilter(categoryFilter === c.category ? 'ALL' : c.category)}
-              className={`px-2.5 py-1 rounded-lg border font-semibold ${
+              className={`px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
                 categoryFilter === c.category ? 'bg-[#141413] text-white border-[#141413]' : 'bg-red-50/70 text-red-900 border-red-200'
               }`}
             >
@@ -685,7 +863,7 @@ export default function Payments({
               <thead>
                 <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] uppercase tracking-wider font-semibold text-[0.68rem]">
                   <th className="py-3 px-4">Invoice #</th>
-                  <th className="py-3 px-4">Customer & Phone</th>
+                  <th className="py-3 px-4">Customer &amp; Phone</th>
                   <th className="py-3 px-4">Vehicle Details</th>
                   <th className="py-3 px-4">Invoice Total</th>
                   <th className="py-3 px-4">Paid So Far</th>
@@ -726,7 +904,7 @@ export default function Payments({
                             setErrorMsg('');
                             setIsAddInModalOpen(true);
                           }}
-                          className="px-3 py-1.5 bg-[#137333] hover:bg-[#0f5c29] text-white text-xs font-semibold rounded-lg"
+                          className="px-3 py-1.5 bg-[#137333] hover:bg-[#0f5c29] text-white text-xs font-semibold rounded-lg cursor-pointer"
                         >
                           Collect Payment
                         </button>
@@ -738,94 +916,80 @@ export default function Payments({
             </table>
           </div>
         </div>
+      ) : dayGrouped ? (
+        /* DATE-GROUPED DAYBOOK VIEW */
+        <div className="space-y-4">
+          {loading ? (
+            <div className="bg-white rounded-xl border border-[#e6e5e1] p-12 text-center text-xs text-[#8a8882]">Loading cashbook entries...</div>
+          ) : groupedDays.length === 0 ? (
+            <div className="bg-white rounded-xl border border-[#e6e5e1] p-12 text-center text-xs text-[#8a8882]">No cashbook entries match your selected filters.</div>
+          ) : (
+            groupedDays.map((grp) => {
+              const dayNet = grp.totalIn - grp.totalOut;
+              return (
+                <div key={grp.isoDay} className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 border-b border-[#e6e5e1] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="font-extrabold text-[#141413] flex items-center gap-2">
+                      <Calendar size={14} className="text-[#c81e1e]" />
+                      <span>{grp.label}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-bold text-[0.65rem]">
+                        {grp.items.length} {grp.items.length === 1 ? 'Entry' : 'Entries'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 font-bold num-tabular text-[0.72rem]">
+                      <span className="text-emerald-700">Inflow: +{formatINR(grp.totalIn)}</span>
+                      <span className="text-red-700">Outflow: -{formatINR(grp.totalOut)}</span>
+                      <span className={`px-2 py-0.5 rounded ${dayNet >= 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}`}>
+                        Day Net: {dayNet >= 0 ? `+${formatINR(dayNet)}` : formatINR(dayNet)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] uppercase tracking-wider font-semibold text-[0.66rem]">
+                          <th className="py-2.5 px-4">Voucher &amp; Date</th>
+                          <th className="py-2.5 px-4">Party</th>
+                          <th className="py-2.5 px-4">Category &amp; Details</th>
+                          <th className="py-2.5 px-4">Mode</th>
+                          <th className="py-2.5 px-4 text-right">Amount (+ / -)</th>
+                          <th className="py-2.5 px-4 text-right">Cashbook Bal</th>
+                          <th className="py-2.5 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#f0efe9]">
+                        {grp.items.map(renderEntryRow)}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
       ) : (
+        /* FLAT CHRONOLOGICAL TABLE */
         <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] uppercase tracking-wider font-semibold text-[0.68rem]">
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Voucher #</th>
-                  <th className="py-3 px-4">Party & Type</th>
-                  <th className="py-3 px-4">Category & Notes</th>
-                  <th className="py-3 px-4">Vehicle</th>
-                  <th className="py-3 px-4">Mode & Ref</th>
-                  <th className="py-3 px-4 text-right">Inflow (+)</th>
-                  <th className="py-3 px-4 text-right">Outflow (-)</th>
+                  <th className="py-3 px-4">Voucher &amp; Date</th>
+                  <th className="py-3 px-4">Party</th>
+                  <th className="py-3 px-4">Category &amp; Details</th>
+                  <th className="py-3 px-4">Mode</th>
+                  <th className="py-3 px-4 text-right">Amount (+ / -)</th>
                   <th className="py-3 px-4 text-right">Cashbook Bal</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f0efe9]">
                 {loading ? (
-                  <tr><td colSpan={10} className="py-12 text-center text-[#8a8882]">Loading cashbook entries...</td></tr>
+                  <tr><td colSpan={7} className="py-12 text-center text-[#8a8882]">Loading cashbook entries...</td></tr>
                 ) : filteredPayments.length === 0 ? (
-                  <tr><td colSpan={10} className="py-12 text-center text-[#8a8882]">No cashbook entries match your selected filters.</td></tr>
+                  <tr><td colSpan={7} className="py-12 text-center text-[#8a8882]">No cashbook entries match your selected filters.</td></tr>
                 ) : (
-                  filteredPayments.map((p) => {
-                    const isIn = p.direction === 'IN';
-                    return (
-                      <tr key={p._id || p.paymentId} className="hover:bg-[#fbfbfa] transition-colors">
-                        <td className="py-3 px-4 font-mono whitespace-nowrap">{formatDate(p.paymentDate || p.createdAt)}</td>
-                        <td className="py-3 px-4 font-mono font-semibold whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
-                            <span className={`w-1.5 h-1.5 rounded-full ${isIn ? 'bg-emerald-600' : 'bg-red-600'}`} />
-                            {p.receiptNo || p.paymentId}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="font-semibold text-[#141413]">{p.partyName}</div>
-                          <div className="text-[0.68rem] text-[#7a7872]">{p.partyType || 'Party'} {p.partyPhone ? `· ${p.partyPhone}` : ''}</div>
-                        </td>
-                        <td className="py-3 px-4 max-w-xs">
-                          <div className="font-semibold text-[#141413]">{getCatLabel(p.category)}</div>
-                          {p.notes && <div className="text-[0.7rem] text-[#7a7872] truncate">{p.notes}</div>}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-[#55534e] whitespace-nowrap">{p.vehicleRegNo || '—'}</td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded text-[0.68rem] font-semibold bg-[#f0efe9] text-[#374151]">{p.paymentMode}</span>
-                          {p.transactionRef && <div className="text-[0.65rem] text-[#8a8882] font-mono mt-0.5">Ref: {p.transactionRef}</div>}
-                        </td>
-                        <td className="py-3 px-4 text-right font-bold text-[#137333] whitespace-nowrap">{isIn ? formatINR(p.amount) : '—'}</td>
-                        <td className="py-3 px-4 text-right font-bold text-[#c81e1e] whitespace-nowrap">{!isIn ? formatINR(p.amount) : '—'}</td>
-                        <td className="py-3 px-4 text-right font-extrabold text-[#141413] whitespace-nowrap">{formatINR(p.runningBalance)}</td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              onClick={() => { setSelectedReceipt(p); setIsReceiptModalOpen(true); }}
-                              className="p-1.5 text-[#55534e] hover:text-[#141413] hover:bg-[#f0efe9] rounded-md"
-                              title="Print Official Voucher"
-                            >
-                              <Printer size={13} />
-                            </button>
-                            {p.partyPhone && (
-                              <button
-                                onClick={() => handleWhatsAppReceipt(p)}
-                                className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-md"
-                                title="Send WhatsApp Receipt"
-                              >
-                                <MessageCircle size={13} />
-                              </button>
-                            )}
-                            <button
-                              onClick={() => setEditingPayment({ ...p, editDate: toIsoDate(p.paymentDate || p.createdAt) })}
-                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                              title="Edit Entry"
-                            >
-                              <Edit3 size={13} />
-                            </button>
-                            <button
-                              onClick={() => handleDeletePayment(p)}
-                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                              title="Delete Entry"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
+                  filteredPayments.map(renderEntryRow)
                 )}
               </tbody>
             </table>
@@ -867,7 +1031,7 @@ export default function Payments({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Payer Name *</label>
                   <input type="text" required value={formIn.partyName} onChange={(e) => setFormIn({ ...formIn, partyName: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="Customer name" />
@@ -878,7 +1042,7 @@ export default function Payments({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Amount Received (₹) *</label>
                   <input type="number" required min="1" value={formIn.amount} onChange={(e) => setFormIn({ ...formIn, amount: e.target.value })} className="w-full border rounded-lg px-3 py-2 font-bold" />
@@ -894,7 +1058,7 @@ export default function Payments({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Receipt Category</label>
                   <select value={formIn.category} onChange={(e) => setFormIn({ ...formIn, category: e.target.value })} className="w-full border rounded-lg px-3 py-2">
@@ -911,11 +1075,11 @@ export default function Payments({
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">Vehicle Reg No</label>
-                  <input type="text" value={formIn.vehicleRegNo} onChange={(e) => setFormIn({ ...formIn, vehicleRegNo: e.target.value.toUpperCase() })} className="w-full border rounded-lg px-3 py-2 font-mono" placeholder="CG-04-..." />
+                  <input type="text" value={formIn.vehicleRegNo} onChange={(e) => setFormIn({ ...formIn, vehicleRegNo: e.target.value.toUpperCase() })} className="w-full border rounded-lg px-3 py-2 font-mono" placeholder="CG04..." />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Receipt Date</label>
                   <input type="date" value={formIn.paymentDate} onChange={(e) => setFormIn({ ...formIn, paymentDate: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
@@ -953,24 +1117,39 @@ export default function Payments({
             <form onSubmit={handleSubmitPaymentOut} className="p-4 space-y-3 text-xs">
               {errorMsg && <div className="p-2.5 bg-red-50 text-red-700 rounded-md border border-red-200">{errorMsg}</div>}
 
-              {/* Quick Expense Presets */}
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { label: 'Staff Salary', cat: 'SALARY', notes: 'Monthly Staff Salary / Advance' },
-                  { label: 'Shop Rent', cat: 'RENT', notes: 'Showroom Yard Monthly Rent' },
-                  { label: 'Fuel / Petrol', cat: 'FUEL', notes: 'Vehicle Fuel Expense' },
-                  { label: 'Tea & Snacks', cat: 'TEA_SNACKS', notes: 'Daily Showroom Tea & Hospitality' },
-                  { label: 'Electricity/Office', cat: 'OFFICE_EXPENSE', notes: 'Electricity / Internet Bill' }
-                ].map(p => (
-                  <button
-                    key={p.cat}
-                    type="button"
-                    onClick={() => setFormOut(prev => ({ ...prev, category: p.cat, notes: p.notes }))}
-                    className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[0.68rem]"
-                  >
-                    {p.label}
-                  </button>
-                ))}
+              {/* Quick Expense Templates */}
+              <div>
+                <div className="text-[0.68rem] font-bold text-[#64748b] uppercase mb-1.5">1-Click Quick Templates:</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: 'Tea & Snacks', cat: 'TEA_SNACKS', party: 'Local Tea Stall', notes: 'Daily Showroom Tea & Hospitality' },
+                    { label: 'Fuel / Petrol', cat: 'FUEL', party: 'Petrol Pump', notes: 'Vehicle Fuel Expense' },
+                    { label: 'Electricity / Wi-Fi', cat: 'OFFICE_EXPENSE', party: 'CSPDCL / Internet', notes: 'Electricity / Internet Bill' },
+                    { label: 'Showroom Rent', cat: 'RENT', party: 'Showroom Landlord', notes: 'Showroom Yard Monthly Rent' },
+                    { label: 'Staff Salary', cat: 'SALARY', party: 'Showroom Staff', notes: 'Monthly Staff Salary / Advance' },
+                    { label: 'RTO Cash', cat: 'RTO_EXPENSE', party: 'RTO Office / Agent', notes: 'RTO Paperwork & Fee Expense' },
+                    { label: 'Workshop Labour', cat: 'WORKSHOP_LABOUR', party: 'Workshop Mechanic', notes: 'Workshop Labour Payout' },
+                    { label: 'Spare Parts', cat: 'SPARE_PARTS', party: 'Auto Spares Distributor', notes: 'Spare Parts Purchase' }
+                  ].map(p => (
+                    <button
+                      key={p.cat}
+                      type="button"
+                      onClick={() => setFormOut(prev => ({
+                        ...prev,
+                        category: p.cat,
+                        partyName: prev.partyName || p.party,
+                        notes: p.notes
+                      }))}
+                      className={`px-2 py-1 rounded-md border font-semibold text-[0.68rem] cursor-pointer transition-colors ${
+                        formOut.category === p.cat
+                          ? 'bg-[#141413] text-white border-[#141413]'
+                          : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div>
@@ -978,7 +1157,7 @@ export default function Payments({
                 <input type="text" required value={formOut.partyName} onChange={(e) => setFormOut({ ...formOut, partyName: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="e.g. Raipur Auto Spares, Landlord, Staff" />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Amount Paid (₹) *</label>
                   <input type="number" required min="1" value={formOut.amount} onChange={(e) => setFormOut({ ...formOut, amount: e.target.value })} className="w-full border rounded-lg px-3 py-2 font-bold" />
@@ -994,7 +1173,7 @@ export default function Payments({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Expense / Payout Category</label>
                   <select value={formOut.category} onChange={(e) => setFormOut({ ...formOut, category: e.target.value })} className="w-full border rounded-lg px-3 py-2">
@@ -1002,7 +1181,7 @@ export default function Payments({
                     <option value="SALARY">Staff Salary / Advance</option>
                     <option value="RENT">Showroom Yard Rent</option>
                     <option value="FUEL">Fuel / Petrol / Diesel</option>
-                    <option value="TEA_SNACKS">Tea & Refreshment</option>
+                    <option value="TEA_SNACKS">Tea &amp; Refreshment</option>
                     <option value="OFFICE_EXPENSE">Electricity / Office Bill</option>
                     <option value="SPARE_PARTS">Spare Parts Purchase</option>
                     <option value="WORKSHOP_LABOUR">Workshop Labour Payout</option>
@@ -1013,11 +1192,11 @@ export default function Payments({
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">Vehicle Reg No (Optional)</label>
-                  <input type="text" value={formOut.vehicleRegNo} onChange={(e) => setFormOut({ ...formOut, vehicleRegNo: e.target.value.toUpperCase() })} className="w-full border rounded-lg px-3 py-2 font-mono" placeholder="e.g. CG-04-..." />
+                  <input type="text" value={formOut.vehicleRegNo} onChange={(e) => setFormOut({ ...formOut, vehicleRegNo: e.target.value.toUpperCase() })} className="w-full border rounded-lg px-3 py-2 font-mono" placeholder="e.g. CG04..." />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Voucher Date</label>
                   <input type="date" value={formOut.paymentDate} onChange={(e) => setFormOut({ ...formOut, paymentDate: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
@@ -1057,7 +1236,7 @@ export default function Payments({
                 <label className="block font-semibold mb-1">Party Name *</label>
                 <input type="text" required value={editingPayment.partyName} onChange={(e) => setEditingPayment({ ...editingPayment, partyName: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Amount (₹) *</label>
                   <input type="number" required min="1" value={editingPayment.amount} onChange={(e) => setEditingPayment({ ...editingPayment, amount: e.target.value })} className="w-full border rounded-lg px-3 py-2 font-bold" />
@@ -1072,7 +1251,7 @@ export default function Payments({
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Category</label>
                   <select value={editingPayment.category} onChange={(e) => setEditingPayment({ ...editingPayment, category: e.target.value })} className="w-full border rounded-lg px-3 py-2">

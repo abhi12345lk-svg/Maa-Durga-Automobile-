@@ -415,6 +415,57 @@ export default function Login({ onLogin }) {
             display: flex;
           }
         }
+
+        /* Explicit Dark Theme Support on Login Screen */
+        .dark .mda-auth,
+        [data-theme='dark'] .mda-auth,
+        .dark .mda-auth-right,
+        [data-theme='dark'] .mda-auth-right {
+          background: #0f172a;
+          color: #f8fafc;
+        }
+        .dark .mda-auth-left,
+        [data-theme='dark'] .mda-auth-left {
+          background: #090d16;
+          border-right-color: #1e293b;
+        }
+        .dark .mda-right-top,
+        .dark .mda-form-sub,
+        .dark .mda-right-footer,
+        [data-theme='dark'] .mda-right-top,
+        [data-theme='dark'] .mda-form-sub,
+        [data-theme='dark'] .mda-right-footer {
+          color: #94a3b8;
+          border-top-color: #1e293b;
+        }
+        .dark .mda-form-title,
+        .dark .mda-label,
+        .dark .mda-mobile-brand-name,
+        [data-theme='dark'] .mda-form-title,
+        [data-theme='dark'] .mda-label,
+        [data-theme='dark'] .mda-mobile-brand-name {
+          color: #f8fafc !important;
+        }
+        .dark .mda-input,
+        [data-theme='dark'] .mda-input {
+          background: #1e293b;
+          border-color: #334155;
+          color: #f8fafc;
+        }
+        .dark .mda-input:focus,
+        [data-theme='dark'] .mda-input:focus {
+          border-color: #ef4444;
+          box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+        }
+        .dark .mda-submit,
+        [data-theme='dark'] .mda-submit {
+          background: #c81e1e;
+          color: #ffffff;
+        }
+        .dark .mda-submit:hover:not(:disabled),
+        [data-theme='dark'] .mda-submit:hover:not(:disabled) {
+          background: #a61717;
+        }
       ` }} />
 
       {/* Left Editorial Column */}
@@ -478,7 +529,7 @@ export default function Login({ onLogin }) {
           <div className="mda-mobile-brand">
             <div className="mda-monogram">MD</div>
             <div>
-              <div style={{ fontFamily: 'Outfit, Inter, sans-serif', fontWeight: 700, fontSize: '1rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: '#171716' }}>
+              <div className="mda-mobile-brand-name" style={{ fontFamily: 'Outfit, Inter, sans-serif', fontWeight: 700, fontSize: '1rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: '#171716' }}>
                 Maa Durga Auto
               </div>
               <div style={{ fontSize: '0.74rem', color: '#7a7872' }}>Raipur, Chhattisgarh</div>

@@ -554,7 +554,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-full w-full bg-[#f6f6f4] overflow-hidden font-sans text-[#171716]">
+    <div className="flex h-full w-full bg-[#f6f6f4] dark:bg-[#0f172a] overflow-hidden font-sans text-[#171716] dark:text-slate-100">
       {/* Toast Notification */}
       {toast && (
         <div className={`fixed bottom-5 right-5 z-[2000] flex items-center gap-2.5 px-4 py-2.5 rounded-lg shadow-lg text-[0.83rem] font-medium text-white border transition-all ${toast.type === 'success' ? 'bg-[#171716] border-[#2e2d2a]' : 'bg-[#991b1b] border-[#b91c1c]'}`}>
@@ -576,7 +576,7 @@ export default function App() {
         onToggleSidebar={toggleSidebar}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-[#f6f6f4] relative">
+      <div className="flex-1 flex flex-col min-w-0 h-full max-w-full overflow-hidden bg-[#f6f6f4] dark:bg-[#0f172a] relative">
         <Header 
           activeTab={activeTab}
           onNavigate={setActiveTab}
@@ -606,7 +606,8 @@ export default function App() {
           ]}
         />
 
-        <main className="flex-1 overflow-y-auto w-full p-3 sm:p-4 md:p-6 lg:p-8 custom-scrollbar">
+        <main className="flex-1 overflow-y-auto w-full flex flex-col custom-scrollbar">
+          <div className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 w-full min-w-0">
           {dbError && (
             <div className="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold">
               <div className="flex items-center gap-2">
@@ -766,6 +767,7 @@ export default function App() {
                 <CustomerLedger 
                   currentUser={currentUser}
                   settings={settings}
+                  onNavigate={setActiveTab}
                 />
               )}
 
@@ -777,6 +779,7 @@ export default function App() {
                   sales={sales}
                   settings={settings}
                   initialPaymentData={initialPaymentData}
+                  onNavigate={setActiveTab}
                   onRefreshData={loadAllData}
                   onClearInitialPaymentData={() => setInitialPaymentData(null)}
                 />
@@ -818,10 +821,11 @@ export default function App() {
               )}
             </>
           )}
+          </div>
 
           {/* Dealership Application Footer */}
-          <footer className="mt-auto px-6 py-3.5 bg-white border-t border-[#e6e5e1]">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-3 text-[0.75rem] font-medium text-[#7a7872]">
+          <footer className="mt-auto px-4 sm:px-6 py-3.5 bg-white dark:bg-[#1e293b] border-t border-[#e6e5e1] dark:border-slate-700 w-full shrink-0">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-2 md:gap-3 text-[0.75rem] font-medium text-[#7a7872] text-center md:text-left">
               <div className="flex items-center gap-2.5">
                 <span className="text-[#171716] font-semibold tracking-wide uppercase">{settings.showroomName || settings.dealershipName || settings.showroom_name || 'MAA DURGA AUTO'}</span>
                 <span className="hidden sm:inline text-[#d9d7d0]">|</span>

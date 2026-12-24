@@ -782,6 +782,7 @@ export default function FinanceManagement({ settings = {} }) {
               {(() => {
                 const sbSched = getFinanceBreakdown(selectedAccount);
                 return (
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] font-semibold text-[0.68rem] uppercase">
@@ -966,6 +967,7 @@ export default function FinanceManagement({ settings = {} }) {
                   })}
                 </tbody>
               </table>
+              </div>
                 );
               })()}
 
@@ -1006,6 +1008,7 @@ export default function FinanceManagement({ settings = {} }) {
                           No late EMIs — all installments are within the due date + {selectedAccount.graceDays || 7} days grace period (₹0).
                         </div>
                       ) : (
+                        <div className="overflow-x-auto">
                         <table className="w-full text-left text-[0.7rem] border-collapse bg-white rounded overflow-hidden border border-amber-200">
                           <thead>
                             <tr className="bg-amber-50 border-b border-amber-200 text-[#7a7872] uppercase text-[0.62rem]">
@@ -1047,6 +1050,7 @@ export default function FinanceManagement({ settings = {} }) {
                             ))}
                           </tbody>
                         </table>
+                        </div>
                       )}
                     </div>
 
@@ -1141,6 +1145,7 @@ export default function FinanceManagement({ settings = {} }) {
                       {sb.manualOverdueLog.length === 0 ? (
                         <div className="text-[0.7rem] text-[#7a7872]">No manual extra-month overdue interest has been added.</div>
                       ) : (
+                        <div className="overflow-x-auto">
                         <table className="w-full text-left text-[0.7rem] border-collapse bg-white rounded border border-blue-200">
                           <thead>
                             <tr className="bg-blue-50 border-b border-blue-200 text-[#7a7872] uppercase text-[0.62rem]">
@@ -1175,6 +1180,7 @@ export default function FinanceManagement({ settings = {} }) {
                             ))}
                           </tbody>
                         </table>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -2499,6 +2505,7 @@ export default function FinanceManagement({ settings = {} }) {
                         No late EMI fees — all EMIs are within the grace period ({selectedAccount.graceDays || 7} days).
                       </div>
                     ) : (
+                      <div className="overflow-x-auto">
                       <table className="w-full text-left text-[0.7rem] border-collapse bg-white rounded border border-amber-200">
                         <thead>
                           <tr className="bg-amber-50 border-b border-amber-200 text-[#7a7872] uppercase text-[0.62rem]">
@@ -2538,6 +2545,7 @@ export default function FinanceManagement({ settings = {} }) {
                           ))}
                         </tbody>
                       </table>
+                      </div>
                     )}
                   </div>
 
@@ -2624,6 +2632,7 @@ export default function FinanceManagement({ settings = {} }) {
                     {vb.manualOverdueLog.length === 0 ? (
                       <div className="text-[0.7rem] text-[#7a7872]">No manual extra-month overdue interest has been added.</div>
                     ) : (
+                      <div className="overflow-x-auto">
                       <table className="w-full text-left text-[0.7rem] border-collapse bg-white rounded border border-blue-200">
                         <thead>
                           <tr className="bg-blue-50 border-b border-blue-200 text-[#7a7872] uppercase text-[0.62rem]">
@@ -2658,6 +2667,7 @@ export default function FinanceManagement({ settings = {} }) {
                           ))}
                         </tbody>
                       </table>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -2671,6 +2681,7 @@ export default function FinanceManagement({ settings = {} }) {
                   {payHist.length === 0 ? (
                     <div className="text-[0.7rem] text-[#7a7872] py-2">No EMI payments have been recorded yet.</div>
                   ) : (
+                    <div className="overflow-x-auto">
                     <table className="w-full text-left text-[0.7rem] border-collapse">
                       <thead>
                         <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] uppercase text-[0.62rem]">
@@ -2693,6 +2704,7 @@ export default function FinanceManagement({ settings = {} }) {
                         ))}
                       </tbody>
                     </table>
+                    </div>
                   )}
                 </div>
 
@@ -2911,7 +2923,7 @@ export default function FinanceManagement({ settings = {} }) {
               }}
               className="p-5 space-y-3.5 text-xs"
             >
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[0.7rem] font-semibold text-[#141413] mb-1">Due Fee Amount (₹) *</label>
                   <input
@@ -2934,7 +2946,7 @@ export default function FinanceManagement({ settings = {} }) {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[0.7rem] font-semibold text-[#141413] mb-1">Payment Mode *</label>
                   <select

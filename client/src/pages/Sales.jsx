@@ -776,7 +776,7 @@ export default function Sales({
                     </div>
 
                     {workProofData.preDeliveryRefurbishment?.jobs?.length > 0 ? (
-                      <div className="border border-slate-200 rounded-xl overflow-hidden">
+                      <div className="border border-slate-200 rounded-xl overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[0.65rem]">
                             <tr>

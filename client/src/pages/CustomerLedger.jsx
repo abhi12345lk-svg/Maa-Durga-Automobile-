@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   BookOpen, Search, Plus, Download, Printer, ArrowUpRight, ArrowDownLeft,
   Calendar, Filter, RefreshCw, X, CheckCircle2, FileText, Users, Car,
-  MessageCircle, ArrowLeft, Wallet, Receipt, Wrench, Banknote, ChevronRight
+  MessageCircle, ArrowLeft, Wallet, Receipt, Wrench, Banknote, ChevronRight,
+  ArrowRight, Clock
 } from 'lucide-react';
 import { api } from '../api';
 import { openWhatsApp } from '../utils/whatsapp';
@@ -30,28 +31,36 @@ const toIsoDate = (d) => {
 };
 
 const CATEGORY_META = {
-  VEHICLE_SALE: { label: 'Vehicle Sale', color: '#4f46e5', bg: '#eef2ff' },
-  SALE: { label: 'Sale', color: '#4f46e5', bg: '#eef2ff' },
-  DOWN_PAYMENT: { label: 'Down Payment', color: '#059669', bg: '#ecfdf5' },
-  FINANCE_CHARGES: { label: 'Finance Charges', color: '#7c3aed', bg: '#f5f3ff' },
-  FINANCE_DISBURSEMENT: { label: 'Finance Plan', color: '#7c3aed', bg: '#f5f3ff' },
-  EMI_PAYMENT: { label: 'EMI / Repayment', color: '#10b981', bg: '#ecfdf5' },
-  EMI: { label: 'EMI Payment', color: '#10b981', bg: '#ecfdf5' },
-  LATE_FEE: { label: 'Late / Overdue Fee', color: '#d97706', bg: '#fffbeb' },
-  PENALTY: { label: 'Penalty', color: '#dc2626', bg: '#fef2f2' },
-  REPAIR_BILL: { label: 'Workshop Bill', color: '#ea580c', bg: '#fff7ed' },
-  REPAIR: { label: 'Workshop Bill', color: '#ea580c', bg: '#fff7ed' },
-  SPARE_PARTS: { label: 'Spare Parts', color: '#0284c7', bg: '#f0f9ff' },
-  LOAN_ADVANCE: { label: 'Loan Disbursed', color: '#9333ea', bg: '#faf5ff' },
-  RTO: { label: 'RTO Charges', color: '#475569', bg: '#f1f5f9' },
-  REFUND: { label: 'Rebate / Refund', color: '#0d9488', bg: '#f0fdfa' },
-  OPENING_BALANCE: { label: 'Opening Balance', color: '#334155', bg: '#f8fafc' },
-  OTHER: { label: 'Adjustment', color: '#64748b', bg: '#f8fafc' }
+  VEHICLE_SALE: { label: 'Vehicle Sale', pill: 'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60' },
+  SALE: { label: 'Sale', pill: 'bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60' },
+  DOWN_PAYMENT: { label: 'Down Payment', pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60' },
+  FINANCE_CHARGES: { label: 'Finance Charges', pill: 'bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800/60' },
+  FINANCE_DISBURSEMENT: { label: 'Finance Plan', pill: 'bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800/60' },
+  EMI_PAYMENT: { label: 'EMI / Repayment', pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60' },
+  EMI: { label: 'EMI Payment', pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60' },
+  LATE_FEE: { label: 'Late / Overdue Fee', pill: 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60' },
+  PENALTY: { label: 'Penalty', pill: 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800/60' },
+  REPAIR_BILL: { label: 'Workshop Bill', pill: 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60' },
+  REPAIR: { label: 'Workshop Bill', pill: 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60' },
+  SPARE_PARTS: { label: 'Spare Parts', pill: 'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/60' },
+  LOAN_ADVANCE: { label: 'Loan Disbursed', pill: 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800/60' },
+  RTO: { label: 'RTO Charges', pill: 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' },
+  REFUND: { label: 'Rebate / Refund', pill: 'bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60' },
+  OPENING_BALANCE: { label: 'Opening Balance', pill: 'bg-slate-50 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' },
+  OTHER: { label: 'Adjustment', pill: 'bg-slate-50 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }
 };
 
-const getCatMeta = (cat) => CATEGORY_META[cat] || { label: (cat || 'Other').replace(/_/g, ' '), color: '#64748b', bg: '#f8fafc' };
+const getCatMeta = (cat) => CATEGORY_META[cat] || { label: (cat || 'Other').replace(/_/g, ' '), pill: 'bg-slate-50 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' };
 
-const CustomerLedger = ({ settings = {} }) => {
+const getCatIcon = (cat) => {
+  if (cat === 'VEHICLE_SALE' || cat === 'SALE') return Car;
+  if (cat === 'REPAIR_BILL' || cat === 'REPAIR' || cat === 'SPARE_PARTS') return Wrench;
+  if (cat === 'LATE_FEE' || cat === 'PENALTY') return Clock;
+  if (cat === 'FINANCE_CHARGES' || cat === 'FINANCE_DISBURSEMENT' || cat === 'LOAN_ADVANCE') return Banknote;
+  return Receipt;
+};
+
+const CustomerLedger = ({ settings = {}, onNavigate }) => {
   const [entries, setEntries] = useState([]);
   const [customerSummaries, setCustomerSummaries] = useState([]);
   const [vehiclesList, setVehiclesList] = useState([]);
@@ -75,6 +84,8 @@ const CustomerLedger = ({ settings = {} }) => {
 
   // View Mode: 'summary' | 'transactions'
   const [activeTab, setActiveTab] = useState('summary');
+  // Quick Status Filter Pills
+  const [dueStatusPill, setDueStatusPill] = useState('ALL'); // 'ALL' | 'DUE' | 'SETTLED' | 'LATE'
 
   // Filters
   const [search, setSearch] = useState('');
@@ -115,14 +126,23 @@ const CustomerLedger = ({ settings = {} }) => {
     setTimeout(() => setToast(null), 4000);
   };
 
+  // Pick up customer focus handoff from Cashbook ("Khata ->") if present
+  useEffect(() => {
+    try {
+      const focusNameOrId = sessionStorage.getItem('mda_ledger_focus_customer');
+      if (focusNameOrId) {
+        sessionStorage.removeItem('mda_ledger_focus_customer');
+        setSearch(focusNameOrId);
+      }
+    } catch {}
+  }, []);
+
   const fetchCustomersList = useCallback(async () => {
     try {
       const custRes = await api.getCustomers();
       const arr = Array.isArray(custRes) ? custRes : (custRes?.data || []);
       setCustomers(arr);
-    } catch {
-      // Ignore optional dropdown fallback
-    }
+    } catch {}
   }, []);
 
   const fetchLedgerOverview = useCallback(async () => {
@@ -184,20 +204,11 @@ const CustomerLedger = ({ settings = {} }) => {
     }
   }, [selectedVehicleReg, categoryFilter, typeFilter, fromDate, toDate]);
 
+  useEffect(() => { fetchCustomersList(); }, [fetchCustomersList]);
+  useEffect(() => { fetchLedgerOverview(); }, [fetchLedgerOverview]);
   useEffect(() => {
-    fetchCustomersList();
-  }, [fetchCustomersList]);
-
-  useEffect(() => {
-    fetchLedgerOverview();
-  }, [fetchLedgerOverview]);
-
-  useEffect(() => {
-    if (selectedCustomerId !== 'ALL') {
-      fetchCustomerPassbook(selectedCustomerId);
-    } else {
-      setCustomerPassbook(null);
-    }
+    if (selectedCustomerId !== 'ALL') fetchCustomerPassbook(selectedCustomerId);
+    else setCustomerPassbook(null);
   }, [selectedCustomerId, fetchCustomerPassbook]);
 
   const handleSyncRecords = async () => {
@@ -206,9 +217,7 @@ const CustomerLedger = ({ settings = {} }) => {
       const res = await api.syncCustomerLedger();
       showNotice(res.message || 'All customer records synchronized cleanly.');
       await fetchLedgerOverview();
-      if (selectedCustomerId !== 'ALL') {
-        await fetchCustomerPassbook(selectedCustomerId);
-      }
+      if (selectedCustomerId !== 'ALL') await fetchCustomerPassbook(selectedCustomerId);
     } catch (err) {
       showNotice(err.message || 'Sync failed', 'error');
     } finally {
@@ -257,12 +266,12 @@ const CustomerLedger = ({ settings = {} }) => {
     setSelectedVehicleReg('ALL');
     setCategoryFilter('ALL');
     setTypeFilter('ALL');
+    setDueStatusPill('ALL');
     setFromDate('');
     setToDate('');
     setDatePreset('ALL');
   };
 
-  // Merge customer options from both customerSummaries and Customer master list
   const customerDropdownOptions = useMemo(() => {
     const map = new Map();
     customerSummaries.forEach((s) => {
@@ -287,7 +296,16 @@ const CustomerLedger = ({ settings = {} }) => {
     return Array.from(map.values()).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   }, [customerSummaries, customers]);
 
-  const handleOpenManualModal = (prefillCustomerId = '') => {
+  const filteredSummaries = useMemo(() => {
+    return customerSummaries.filter((c) => {
+      if (dueStatusPill === 'DUE') return Number(c.netBalance || 0) > 0;
+      if (dueStatusPill === 'SETTLED') return Number(c.netBalance || 0) <= 0;
+      if (dueStatusPill === 'LATE') return Number(c.lateFeesTotal || 0) > 0;
+      return true;
+    });
+  }, [customerSummaries, dueStatusPill]);
+
+  const handleOpenManualModal = (prefillCustomerId = '', presetType = 'CREDIT', presetNotes = '') => {
     const cid = prefillCustomerId || (selectedCustomerId !== 'ALL' ? selectedCustomerId : '');
     const matched = customerDropdownOptions.find((c) => c.customerId === cid);
     setEntryForm({
@@ -295,13 +313,13 @@ const CustomerLedger = ({ settings = {} }) => {
       customerName: matched?.name || '',
       customerPhone: matched?.phone || '',
       date: toIsoDate(new Date()),
-      transactionType: 'CREDIT',
-      category: 'EMI_PAYMENT',
+      transactionType: presetType,
+      category: presetType === 'CREDIT' ? 'EMI_PAYMENT' : 'LATE_FEE',
       amount: '',
       paymentMode: 'Cash',
       vehicleRegNo: selectedVehicleReg !== 'ALL' ? selectedVehicleReg : '',
       referenceNo: '',
-      notes: ''
+      notes: presetNotes
     });
     setShowEntryModal(true);
   };
@@ -341,7 +359,7 @@ const CustomerLedger = ({ settings = {} }) => {
       return;
     }
 
-    const headers = ['Date', 'Reference #', 'Customer ID', 'Customer Name', 'Phone', 'Vehicle Reg', 'Category', 'Details', 'Debit (Dr)', 'Credit (Cr)', 'Running Balance', 'Mode'];
+    const headers = ['Date', 'Reference #', 'Customer ID', 'Customer Name', 'Phone', 'Vehicle Reg', 'Category', 'Details', 'Billed / Debit (Dr)', 'Paid / Credit (Cr)', 'Running Balance', 'Mode'];
     const csvRows = [
       headers.join(','),
       ...rows.map((r) => {
@@ -455,9 +473,9 @@ const CustomerLedger = ({ settings = {} }) => {
                 ${isSingle ? '' : '<th>Customer</th>'}
                 <th>Vehicle</th>
                 <th>Category / Particulars</th>
-                <th class="num">Debit (Dr)</th>
-                <th class="num">Credit (Cr)</th>
-                <th class="num">Running Bal</th>
+                <th class="num">Billed (Dr)</th>
+                <th class="num">Paid (Cr)</th>
+                <th class="num">Balance</th>
               </tr>
             </thead>
             <tbody>
@@ -501,7 +519,8 @@ const CustomerLedger = ({ settings = {} }) => {
     setTimeout(() => w.print(), 300);
   };
 
-  const handleShareWhatsApp = (custSummaryOrPassbook) => {
+  const handleShareWhatsApp = (custSummaryOrPassbook, e) => {
+    if (e) e.stopPropagation();
     const isPassbook = Boolean(custSummaryOrPassbook?.customer);
     const name = isPassbook ? custSummaryOrPassbook.customer?.name : custSummaryOrPassbook.customerName;
     const phone = isPassbook ? (custSummaryOrPassbook.customer?.mobile || custSummaryOrPassbook.customer?.phone) : custSummaryOrPassbook.customerPhone;
@@ -534,191 +553,195 @@ const CustomerLedger = ({ settings = {} }) => {
     selectedVehicleReg !== 'ALL',
     categoryFilter !== 'ALL',
     typeFilter !== 'ALL',
+    dueStatusPill !== 'ALL',
     fromDate !== '',
     toDate !== ''
   ].filter(Boolean).length;
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1440px', margin: '0 auto', color: 'var(--text-primary)' }}>
-      {/* Toast Notification */}
+    <div className="space-y-5">
       {toast && (
         <div
-          style={{
-            position: 'fixed',
-            top: '20px',
-            right: '24px',
-            zIndex: 9999,
-            padding: '12px 18px',
-            borderRadius: '12px',
-            background: toast.type === 'error' ? '#fef2f2' : '#ecfdf5',
-            border: `1px solid ${toast.type === 'error' ? '#fecaca' : '#a7f3d0'}`,
-            color: toast.type === 'error' ? '#991b1b' : '#065f46',
-            boxShadow: '0 10px 25px rgba(0,0,0,0.12)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontWeight: 600,
-            fontSize: '13px'
-          }}
+          className={`fixed top-5 right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl border shadow-lg text-xs font-bold ${
+            toast.type === 'error'
+              ? 'bg-red-50 border-red-200 text-red-900'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+          }`}
         >
-          <CheckCircle2 size={16} />
+          <CheckCircle2 size={15} />
           <span>{toast.msg}</span>
         </div>
       )}
 
       {/* Header */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'linear-gradient(135deg, #0f172a, #334155)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <BookOpen size={20} />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e6e5e1] pb-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+            <BookOpen size={20} />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] tracking-tight">Customer Ledger &amp; Passbooks</h1>
+              <span className="px-2 py-0.5 text-[0.72rem] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded">
+                Module 4
+              </span>
             </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 800 }}>Customer Ledger & Running Accounts</h1>
-                <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#eef2ff', color: '#4338ca' }}>Module 4</span>
-              </div>
-              <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
-                A-to-Z customer Khata summary, vehicle-wise passbook & chronological debit/credit balance.
-              </p>
-            </div>
+            <p className="text-[0.85rem] font-medium text-[#4b5563] mt-0.5">
+              Customer-wise account passbook: total billed (+), paid (-), and running balance due.
+            </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+        <div className="flex flex-wrap items-center gap-2">
+          {onNavigate && (
+            <button
+              onClick={() => onNavigate('collections')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors cursor-pointer"
+              title="View Showroom Cash, Bank & UPI Cashbook"
+            >
+              <Wallet size={14} />
+              <span>Open Cashbook</span>
+              <ArrowRight size={13} />
+            </button>
+          )}
           <button
             onClick={handleSyncRecords}
             disabled={syncing}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 14px',
-              borderRadius: '10px', border: '1px solid var(--glass-border)',
-              background: '#fff', color: '#0f172a', fontWeight: 600, fontSize: '13px', cursor: 'pointer'
-            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#e6e5e1] bg-white hover:bg-[#f0efe9] text-[#141413] text-xs font-semibold cursor-pointer"
           >
-            <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
-            <span>{syncing ? 'Syncing...' : 'Sync All Records'}</span>
+            <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
+            <span>{syncing ? 'Syncing...' : 'Sync All'}</span>
           </button>
-
           <button
             onClick={handleExportCSV}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 14px',
-              borderRadius: '10px', border: '1px solid var(--glass-border)',
-              background: '#fff', color: '#0f172a', fontWeight: 600, fontSize: '13px', cursor: 'pointer'
-            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#e6e5e1] bg-white hover:bg-[#f0efe9] text-[#141413] text-xs font-semibold cursor-pointer"
           >
-            <Download size={15} />
-            <span>Export CSV</span>
+            <Download size={14} /> Export CSV
           </button>
-
           <button
             onClick={handlePrintPassbook}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 14px',
-              borderRadius: '10px', border: '1px solid var(--glass-border)',
-              background: '#fff', color: '#0f172a', fontWeight: 600, fontSize: '13px', cursor: 'pointer'
-            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#e6e5e1] bg-white hover:bg-[#f0efe9] text-[#141413] text-xs font-semibold cursor-pointer"
           >
-            <Printer size={15} />
-            <span>Print Statement</span>
+            <Printer size={14} /> Print Passbook
           </button>
-
           <button
             onClick={() => handleOpenManualModal()}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 16px',
-              borderRadius: '10px', border: 'none',
-              background: '#0f172a', color: '#fff', fontWeight: 700, fontSize: '13px', cursor: 'pointer'
-            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#141413] hover:bg-black text-white text-xs font-bold cursor-pointer"
           >
-            <Plus size={16} />
-            <span>Post Manual Entry</span>
+            <Plus size={14} /> + Manual Entry
           </button>
         </div>
       </div>
 
       {/* Top 4 KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px', marginBottom: '18px' }}>
-        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Total Billed (All Debits)</span>
-            <ArrowUpRight size={16} color="#dc2626" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[0.72rem] font-bold text-[#64748b] uppercase tracking-wider">Total Billed (Debits +)</span>
+            <ArrowUpRight size={16} className="text-red-600" />
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f172a' }}>{formatINR(globalSummary.totalDebits)}</div>
-          <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>Sales, Finance Charges, Late Fees, Loans & Repairs</div>
+          <div className="text-2xl sm:text-3xl font-black text-[#141413] mt-2 num-tabular">{formatINR(globalSummary.totalDebits)}</div>
+          <div className="text-xs text-[#64748b] mt-1">Sales, Finance Interest, Late Fees &amp; Loans</div>
         </div>
 
-        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Total Collected (All Credits)</span>
-            <ArrowDownLeft size={16} color="#059669" />
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[0.72rem] font-bold text-[#64748b] uppercase tracking-wider">Total Collected (Credits -)</span>
+            <ArrowDownLeft size={16} className="text-emerald-600" />
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#059669' }}>{formatINR(globalSummary.totalCredits)}</div>
-          <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>Down Payments, EMIs, Rebates & Receipts</div>
+          <div className="text-2xl sm:text-3xl font-black text-emerald-700 mt-2 num-tabular">{formatINR(globalSummary.totalCredits)}</div>
+          <div className="text-xs text-[#64748b] mt-1">Down Payments, EMIs, Rebates &amp; Receipts</div>
         </div>
 
-        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Net Receivable (Market Due)</span>
-            <Wallet size={16} color="#b91c1c" />
+        <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[0.72rem] font-bold text-[#64748b] uppercase tracking-wider">Net Receivable (Market Due)</span>
+            <Wallet size={16} className="text-red-700" />
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: globalSummary.netReceivable > 0 ? '#dc2626' : '#059669' }}>
+          <div className={`text-2xl sm:text-3xl font-black mt-2 num-tabular ${globalSummary.netReceivable > 0 ? 'text-red-700' : 'text-emerald-700'}`}>
             {formatINR(globalSummary.netReceivable)}
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+          <div className="text-xs text-[#64748b] mt-1">
             {globalSummary.customersWithBalance || 0} of {globalSummary.totalCustomers || 0} customers with pending dues
           </div>
         </div>
 
-        <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '14px', padding: '16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Current Filter View</span>
-            <Filter size={16} color="#475569" />
+        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[0.72rem] font-bold text-slate-600 uppercase tracking-wider">Filtered Snapshot</span>
+            <Filter size={16} className="text-slate-600" />
           </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f172a' }}>{filteredSummary.count} Txns</div>
-          <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
-            Dr: {formatINR(filteredSummary.totalDebits)} · Cr: {formatINR(filteredSummary.totalCredits)}
+          <div className="text-2xl sm:text-3xl font-black text-[#141413] mt-2 num-tabular">{filteredSummary.count} Entries</div>
+          <div className="text-xs text-slate-600 mt-1 num-tabular">
+            Billed: {formatINR(filteredSummary.totalDebits)} · Paid: {formatINR(filteredSummary.totalCredits)}
           </div>
         </div>
       </div>
 
-      {/* Multi-Filter Toolbar: Customer, Vehicle, Calendar Dates, Category, Type */}
-      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '16px', marginBottom: '18px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '10px', marginBottom: '12px' }}>
-          {/* Search */}
-          <div style={{ position: 'relative' }}>
-            <Search size={15} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+      {/* Quick Pills & Filters Bar */}
+      <div className="bg-white p-4 rounded-xl border border-[#e6e5e1] shadow-xs space-y-3">
+        {/* Status Quick Pills + View Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: 'ALL', label: `All Customers (${customerSummaries.length})`, cls: 'bg-[#141413] text-white' },
+              { id: 'DUE', label: `Pending Due (${customerSummaries.filter(c => c.netBalance > 0).length})`, cls: 'bg-red-600 text-white' },
+              { id: 'SETTLED', label: `Settled / Zero Due (${customerSummaries.filter(c => c.netBalance <= 0).length})`, cls: 'bg-emerald-600 text-white' },
+              { id: 'LATE', label: `With Late Fee (${customerSummaries.filter(c => (c.lateFeesTotal || 0) > 0).length})`, cls: 'bg-amber-600 text-white' }
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                onClick={() => { setDueStatusPill(pill.id); setActiveTab('summary'); }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                  dueStatusPill === pill.id && activeTab === 'summary'
+                    ? `${pill.cls} border-transparent shadow-2xs`
+                    : 'bg-[#fbfbfa] text-[#4b5563] border-[#e6e5e1] hover:bg-[#f0efe9]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+
+            <button
+              onClick={() => { setSelectedCustomerId('ALL'); setActiveTab('transactions'); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'transactions' && selectedCustomerId === 'ALL'
+                  ? 'bg-indigo-700 text-white border-transparent'
+                  : 'bg-[#fbfbfa] text-[#4b5563] border-[#e6e5e1] hover:bg-[#f0efe9]'
+              }`}
+            >
+              <FileText size={13} />
+              <span>All Transactions ({entries.length})</span>
+            </button>
+          </div>
+
+          {activeFiltersCount > 0 && (
+            <button
+              onClick={clearAllFilters}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold cursor-pointer"
+            >
+              <X size={13} /> Clear Filters ({activeFiltersCount})
+            </button>
+          )}
+        </div>
+
+        {/* Search, Vehicle, Category & Calendar Filters */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8882]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, phone, reg #, invoice..."
-              style={{
-                width: '100%', padding: '9px 10px 9px 34px', borderRadius: '9px',
-                border: '1px solid #cbd5e1', fontSize: '13px', outline: 'none', boxSizing: 'border-box'
-              }}
+              placeholder="Search name, mobile, reg #, ref..."
+              className="w-full pl-8 pr-3 py-2 text-xs bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg focus:outline-none focus:border-[#141413]"
             />
           </div>
 
-          {/* Customer Selector */}
-          <select
-            value={selectedCustomerId}
-            onChange={(e) => setSelectedCustomerId(e.target.value)}
-            style={{ padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }}
-          >
-            <option value="ALL">All Customers (Khata Summary)</option>
-            {customerDropdownOptions.map((c) => (
-              <option key={c.customerId} value={c.customerId}>
-                {c.name} {c.phone ? `(${c.phone})` : ''} {c.netBalance > 0 ? `— Due ₹${Math.round(c.netBalance).toLocaleString('en-IN')}` : ''}
-              </option>
-            ))}
-          </select>
-
-          {/* Vehicle Reg No Filter */}
           <select
             value={selectedVehicleReg}
             onChange={(e) => setSelectedVehicleReg(e.target.value)}
-            style={{ padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }}
+            className="px-2.5 py-2 text-xs bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg"
           >
             <option value="ALL">All Vehicles</option>
             {vehiclesList.map((v) => (
@@ -728,710 +751,568 @@ const CustomerLedger = ({ settings = {} }) => {
             ))}
           </select>
 
-          {/* Category Filter */}
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            style={{ padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }}
+            className="px-2.5 py-2 text-xs bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg"
           >
             <option value="ALL">All Categories</option>
             <option value="VEHICLE_SALE">Vehicle Sale</option>
             <option value="DOWN_PAYMENT">Down Payment</option>
             <option value="FINANCE_CHARGES">Finance Charges (Proc Fee + Int)</option>
-            <option value="FINANCE_DISBURSEMENT">Finance Plan</option>
             <option value="EMI_PAYMENT">EMI / Loan Repayment</option>
             <option value="LATE_FEE">Late / Overdue Fee</option>
             <option value="REPAIR_BILL">Workshop Repair Bill</option>
             <option value="LOAN_ADVANCE">Cash / Refinance Loan</option>
             <option value="REFUND">Rebate / Refund</option>
-            <option value="OPENING_BALANCE">Opening Balance</option>
-            <option value="OTHER">Manual Adjustment</option>
           </select>
 
-          {/* Transaction Type */}
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            style={{ padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }}
+            className="px-2.5 py-2 text-xs bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg"
           >
-            <option value="ALL">All Types (Dr & Cr)</option>
-            <option value="DEBIT">Debit Only (Billed +)</option>
-            <option value="CREDIT">Credit Only (Paid -)</option>
+            <option value="ALL">Billed &amp; Paid (Dr + Cr)</option>
+            <option value="DEBIT">Only Billed (Debits +)</option>
+            <option value="CREDIT">Only Paid (Credits -)</option>
           </select>
-        </div>
 
-        {/* Calendar Date Range & Presets */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px', paddingTop: '10px', borderTop: '1px solid #f1f5f9' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 700, color: '#475569' }}>
-              <Calendar size={14} />
-              <span>Date Range:</span>
-            </div>
+          <div className="flex items-center gap-1.5">
             <input
               type="date"
               value={fromDate}
               onChange={(e) => { setFromDate(e.target.value); setDatePreset('CUSTOM'); }}
-              style={{ padding: '6px 9px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+              className="flex-1 min-w-0 px-2 py-2 text-xs bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg"
               title="From Date"
             />
-            <span style={{ fontSize: '12px', color: '#64748b' }}>to</span>
+            <span className="text-xs text-[#64748b]">to</span>
             <input
               type="date"
               value={toDate}
               onChange={(e) => { setToDate(e.target.value); setDatePreset('CUSTOM'); }}
-              style={{ padding: '6px 9px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+              className="flex-1 min-w-0 px-2 py-2 text-xs bg-[#fbfbfa] border border-[#e6e5e1] rounded-lg"
               title="To Date"
             />
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginLeft: '6px' }}>
-              {[
-                { id: 'ALL', label: 'All Time' },
-                { id: 'TODAY', label: 'Today' },
-                { id: 'THIS_MONTH', label: 'This Month' },
-                { id: 'LAST_30', label: 'Last 30 Days' },
-                { id: 'LAST_90', label: 'Last 90 Days' }
-              ].map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => applyDatePreset(p.id)}
-                  style={{
-                    padding: '5px 10px',
-                    borderRadius: '7px',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    border: datePreset === p.id ? '1px solid #0f172a' : '1px solid #e2e8f0',
-                    background: datePreset === p.id ? '#0f172a' : '#f8fafc',
-                    color: datePreset === p.id ? '#fff' : '#475569'
-                  }}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
           </div>
+        </div>
 
-          {activeFiltersCount > 0 && (
+        {/* Date Presets */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#f0efe9] text-xs">
+          <span className="inline-flex items-center gap-1 text-[#64748b] font-semibold mr-1"><Calendar size={13} /> Quick Dates:</span>
+          {[
+            { id: 'ALL', label: 'All Time' },
+            { id: 'TODAY', label: 'Today' },
+            { id: 'THIS_MONTH', label: 'This Month' },
+            { id: 'LAST_30', label: 'Last 30 Days' },
+            { id: 'LAST_90', label: 'Last 90 Days' }
+          ].map((p) => (
             <button
-              onClick={clearAllFilters}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '5px',
-                padding: '6px 11px', borderRadius: '8px',
-                border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c',
-                fontSize: '12px', fontWeight: 600, cursor: 'pointer'
-              }}
+              key={p.id}
+              onClick={() => applyDatePreset(p.id)}
+              className={`px-2.5 py-1 rounded-md text-[0.7rem] font-semibold border cursor-pointer ${
+                datePreset === p.id ? 'bg-[#141413] text-white border-[#141413]' : 'bg-[#fbfbfa] text-[#4b5563] border-[#e6e5e1]'
+              }`}
             >
-              <X size={13} />
-              <span>Clear Filters ({activeFiltersCount})</span>
+              {p.label}
             </button>
-          )}
+          ))}
         </div>
       </div>
 
-      {/* CUSTOMER 360 PASSBOOK VIEW (When a customer is selected) */}
-      {selectedCustomerId !== 'ALL' ? (
-        <div>
-          {/* Back Breadcrumb */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <button
-              onClick={() => setSelectedCustomerId('ALL')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '6px',
-                padding: '7px 12px', borderRadius: '9px', border: '1px solid #cbd5e1',
-                background: '#fff', color: '#0f172a', fontWeight: 600, fontSize: '13px', cursor: 'pointer'
-              }}
-            >
-              <ArrowLeft size={15} />
-              <span>Back to All Customers (Khata Summary)</span>
-            </button>
-
-            {customerPassbook && (
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  onClick={() => handleShareWhatsApp(customerPassbook)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: '6px',
-                    padding: '7px 13px', borderRadius: '9px', border: '1px solid #bbf7d0',
-                    background: '#f0fdf4', color: '#15803d', fontWeight: 600, fontSize: '13px', cursor: 'pointer'
-                  }}
-                >
-                  <MessageCircle size={15} />
-                  <span>WhatsApp Balance</span>
-                </button>
-                <button
-                  onClick={() => handleOpenManualModal(selectedCustomerId)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: '6px',
-                    padding: '7px 13px', borderRadius: '9px', border: 'none',
-                    background: '#0f172a', color: '#fff', fontWeight: 600, fontSize: '13px', cursor: 'pointer'
-                  }}
-                >
-                  <Plus size={15} />
-                  <span>Add Entry for {customerPassbook.customer?.name}</span>
-                </button>
+      {/* MAIN WORKSPACE: Khatabook Split View OR All Transactions */}
+      {activeTab === 'transactions' && selectedCustomerId === 'ALL' ? (
+        <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
+          <div className="px-4 py-3 bg-[#fbfbfa] border-b border-[#e6e5e1] flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-[#141413]">All Customers Transactions Register</h3>
+              <p className="text-xs text-[#64748b]">Click any customer name to jump to their personal 360° Passbook</p>
+            </div>
+            <span className="text-xs font-bold text-slate-600">{entries.length} Entries</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 border-b border-[#e6e5e1] text-[#64748b] uppercase text-[0.68rem] font-bold">
+                  <th className="py-3 px-3.5">Date</th>
+                  <th className="py-3 px-3.5">Ref #</th>
+                  <th className="py-3 px-3.5">Customer</th>
+                  <th className="py-3 px-3.5">Vehicle</th>
+                  <th className="py-3 px-3.5">Category &amp; Details</th>
+                  <th className="py-3 px-3.5 text-right">Billed (Dr +)</th>
+                  <th className="py-3 px-3.5 text-right">Paid (Cr -)</th>
+                  <th className="py-3 px-3.5 text-right">Running Balance</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f0efe9]">
+                {loading ? (
+                  <tr><td colSpan={8} className="py-10 text-center text-[#8a8882]">Loading transactions...</td></tr>
+                ) : entries.length === 0 ? (
+                  <tr><td colSpan={8} className="py-10 text-center text-[#8a8882]">No transactions match selected filters.</td></tr>
+                ) : (
+                  entries.map((entry, idx) => {
+                    const cat = getCatMeta(entry.category);
+                    const CatIcon = getCatIcon(entry.category);
+                    const bal = Number(entry.runningBalance || 0);
+                    return (
+                      <tr key={entry._id || entry.ledgerId || idx} className="hover:bg-[#fbfbfa]">
+                        <td className="py-3 px-3.5 whitespace-nowrap">{formatDate(entry.date)}</td>
+                        <td className="py-3 px-3.5 font-mono text-[0.72rem] whitespace-nowrap">{entry.referenceNo}</td>
+                        <td className="py-3 px-3.5">
+                          <button
+                            onClick={() => { setSelectedCustomerId(entry.customerId); setActiveTab('summary'); }}
+                            className="font-bold text-blue-600 hover:underline text-left cursor-pointer"
+                          >
+                            {entry.customerName}
+                          </button>
+                          <div className="text-[0.68rem] text-[#64748b]">{entry.customerPhone || entry.customerId}</div>
+                        </td>
+                        <td className="py-3 px-3.5 whitespace-nowrap">
+                          {entry.vehicleRegNo ? (
+                            <span className="vehicle-plate-badge text-[0.65rem] px-1.5 py-0.5">{entry.vehicleRegNo}</span>
+                          ) : '—'}
+                        </td>
+                        <td className="py-3 px-3.5 max-w-sm">
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.68rem] font-bold ${cat.pill}`}>
+                            <CatIcon size={11} />
+                            {cat.label}
+                          </span>
+                          <div className="text-[0.72rem] text-[#4b5563] mt-0.5 truncate">{entry.notes || '—'}</div>
+                        </td>
+                        <td className="py-3 px-3.5 text-right font-bold text-red-700 whitespace-nowrap num-tabular">
+                          {entry.debitAmount > 0 ? `+${formatINR(entry.debitAmount)}` : '—'}
+                        </td>
+                        <td className="py-3 px-3.5 text-right font-bold text-emerald-700 whitespace-nowrap num-tabular">
+                          {entry.creditAmount > 0 ? `-${formatINR(entry.creditAmount)}` : '—'}
+                        </td>
+                        <td className={`py-3 px-3.5 text-right font-extrabold whitespace-nowrap num-tabular ${bal > 0 ? 'text-red-700' : 'text-emerald-700'}`}>
+                          {formatINR(Math.abs(bal))} {bal > 0 ? 'Due' : (bal < 0 ? 'Adv' : 'Nil')}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        /* KHATABOOK-STYLE MASTER-DETAIL SPLIT LAYOUT */
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 items-start">
+          {/* LEFT PANEL: Instant Customer Khata List */}
+          <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
+            <div className="px-4 py-3 bg-[#fbfbfa] border-b border-[#e6e5e1] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Users size={15} className="text-[#141413]" />
+                <span className="text-xs font-bold text-[#141413] uppercase tracking-wider">Customer Accounts ({filteredSummaries.length})</span>
               </div>
-            )}
+              {selectedCustomerId !== 'ALL' && (
+                <button
+                  onClick={() => setSelectedCustomerId('ALL')}
+                  className="text-[0.7rem] font-bold text-blue-600 hover:underline cursor-pointer"
+                >
+                  Show Summary Table
+                </button>
+              )}
+            </div>
+
+            <div className="divide-y divide-[#f0efe9] max-h-[640px] overflow-y-auto">
+              {loading ? (
+                <div className="p-6 text-center text-xs text-[#8a8882]">Loading customers...</div>
+              ) : filteredSummaries.length === 0 ? (
+                <div className="p-6 text-center text-xs text-[#8a8882]">No customer accounts match filters.</div>
+              ) : (
+                filteredSummaries.map((c) => {
+                  const isSelected = selectedCustomerId === c.customerId;
+                  return (
+                    <div
+                      key={c.customerId}
+                      onClick={() => setSelectedCustomerId(c.customerId)}
+                      className={`p-3.5 cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-slate-900 dark:bg-[#0f172a] text-white border-l-4 border-l-[#c81e1e]'
+                          : 'hover:bg-[#faf9f6] text-[#141413]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm truncate">{c.customerName}</div>
+                          <div className={`text-[0.7rem] mt-0.5 ${isSelected ? 'text-slate-300' : 'text-[#64748b]'}`}>
+                            📱 {c.customerPhone && c.customerPhone !== '0000000000' ? c.customerPhone : 'No phone'}
+                            {c.vehicles?.length > 0 ? ` · ${c.vehicles.map(v => v.regNo).join(', ')}` : ''}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          {c.netBalance > 0 ? (
+                            <span className={`font-extrabold text-xs px-2 py-0.5 rounded-md num-tabular ${
+                              isSelected ? 'bg-red-500 text-white' : 'bg-red-50 text-red-700 border border-red-200'
+                            }`}>
+                              {formatINR(c.netBalance)} Due
+                            </span>
+                          ) : (
+                            <span className={`font-bold text-[0.68rem] px-2 py-0.5 rounded-md ${
+                              isSelected ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            }`}>
+                              Settled
+                            </span>
+                          )}
+                          <div className={`text-[0.65rem] mt-1 ${isSelected ? 'text-slate-300' : 'text-[#8a8882]'}`}>
+                            {c.emiProgress || `${c.transactionCount} entries`}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
 
-          {passbookLoading || !customerPassbook ? (
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '48px', textAlign: 'center', color: '#64748b' }}>
-              Loading Customer 360° Passbook...
-            </div>
-          ) : (
-            <>
-              {/* Customer 360 Header Card */}
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', marginBottom: '16px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: '14px', marginBottom: '16px' }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                      <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>
-                        {customerPassbook.customer?.name || 'Customer'}
-                      </h2>
-                      <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 9px', borderRadius: '999px', background: '#f1f5f9', color: '#334155', fontFamily: 'monospace' }}>
-                        {customerPassbook.customer?.customerId}
-                      </span>
-                      <span style={{
-                        fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '999px',
-                        background: customerPassbook.summary?.netClosingBalance > 0 ? '#fef2f2' : '#ecfdf5',
-                        color: customerPassbook.summary?.netClosingBalance > 0 ? '#b91c1c' : '#047857'
-                      }}>
-                        {customerPassbook.summary?.status}
-                      </span>
+          {/* RIGHT PANEL: Either Selected Customer 360° Passbook OR All Customers Summary Table */}
+          <div className="min-w-0">
+            {selectedCustomerId !== 'ALL' ? (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    onClick={() => setSelectedCustomerId('ALL')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#e6e5e1] bg-white hover:bg-[#f0efe9] text-xs font-bold cursor-pointer"
+                  >
+                    <ArrowLeft size={14} /> Back to All Customers
+                  </button>
+
+                  {customerPassbook && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={(e) => handleShareWhatsApp(customerPassbook, e)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer"
+                      >
+                        <MessageCircle size={14} /> WhatsApp Reminder
+                      </button>
+                      <button
+                        onClick={() => handleOpenManualModal(selectedCustomerId, 'CREDIT', `Payment received from ${customerPassbook.customer?.name}`)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#137333] hover:bg-[#0f5c29] text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Plus size={14} /> Receive / Add Entry
+                      </button>
                     </div>
-                    <div style={{ fontSize: '13px', color: '#475569', marginTop: '5px', display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                      <span>Mobile: <strong>{customerPassbook.customer?.mobile || customerPassbook.customer?.phone || 'N/A'}</strong></span>
-                      {customerPassbook.vehicles?.length > 0 && (
-                        <span>
-                          Vehicles: {customerPassbook.vehicles.map((v) => `${v.vehicleName ? `${v.vehicleName} ` : ''}(${v.registrationNumber})`).join(', ')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                  )}
                 </div>
 
-                {/* 5 Summary Figures */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
-                  <div style={{ padding: '12px', borderRadius: '11px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>OPENING BALANCE</div>
-                    <div style={{ fontSize: '18px', fontWeight: 800, marginTop: '4px' }}>
-                      {formatINR(customerPassbook.summary?.openingBalance || 0)}
-                    </div>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>{fromDate ? `Before ${formatDate(fromDate)}` : 'Account Start'}</div>
+                {passbookLoading || !customerPassbook ? (
+                  <div className="bg-white rounded-xl border border-[#e6e5e1] p-12 text-center text-xs text-[#64748b]">
+                    Loading Customer 360° Passbook...
                   </div>
+                ) : (
+                  <>
+                    {/* Passbook Header Card */}
+                    <div className="bg-white rounded-xl border border-[#e6e5e1] p-5 shadow-xs space-y-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="text-xl font-extrabold text-[#141413]">{customerPassbook.customer?.name}</h2>
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[0.7rem] font-bold">
+                              {customerPassbook.customer?.customerId}
+                            </span>
+                            <span className={`px-2.5 py-0.5 rounded-full text-[0.7rem] font-bold ${
+                              customerPassbook.summary?.netClosingBalance > 0
+                                ? 'bg-red-50 text-red-700 border border-red-200'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            }`}>
+                              {customerPassbook.summary?.status}
+                            </span>
+                          </div>
+                          <div className="text-xs text-[#4b5563] mt-1">
+                            📱 <strong>{customerPassbook.customer?.mobile || customerPassbook.customer?.phone || 'N/A'}</strong>
+                            {customerPassbook.vehicles?.length > 0 && (
+                              <span> · Vehicles: {customerPassbook.vehicles.map(v => `${v.vehicleName ? `${v.vehicleName} ` : ''}(${v.registrationNumber})`).join(', ')}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
 
-                  <div style={{ padding: '12px', borderRadius: '11px', background: '#fef2f2', border: '1px solid #fecaca' }}>
-                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#991b1b' }}>TOTAL BILLED (DEBITS)</div>
-                    <div style={{ fontSize: '18px', fontWeight: 800, color: '#b91c1c', marginTop: '4px' }}>
-                      {formatINR(customerPassbook.summary?.totalDebits || 0)}
+                      {/* 4 Summary Boxes */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                          <div className="text-[0.65rem] font-bold text-slate-500 uppercase">Opening Balance</div>
+                          <div className="text-lg font-black text-[#141413] mt-1 num-tabular">{formatINR(customerPassbook.summary?.openingBalance || 0)}</div>
+                        </div>
+                        <div className="p-3 rounded-xl bg-red-50 border border-red-200">
+                          <div className="text-[0.65rem] font-bold text-red-800 uppercase">Total Billed (Debits +)</div>
+                          <div className="text-lg font-black text-red-700 mt-1 num-tabular">{formatINR(customerPassbook.summary?.totalDebits || 0)}</div>
+                        </div>
+                        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                          <div className="text-[0.65rem] font-bold text-emerald-800 uppercase">Total Paid (Credits -)</div>
+                          <div className="text-lg font-black text-emerald-700 mt-1 num-tabular">{formatINR(customerPassbook.summary?.totalCredits || 0)}</div>
+                        </div>
+                        <div className={`p-3 rounded-xl text-white ${customerPassbook.summary?.netClosingBalance > 0 ? 'bg-[#141413]' : 'bg-emerald-800'}`}>
+                          <div className="text-[0.65rem] font-bold uppercase opacity-80">Net Balance Due</div>
+                          <div className="text-lg font-black mt-1 num-tabular">
+                            {formatINR(Math.abs(customerPassbook.summary?.netClosingBalance || 0))}{' '}
+                            <span className="text-xs font-semibold">
+                              {customerPassbook.summary?.netClosingBalance > 0 ? 'Due' : (customerPassbook.summary?.netClosingBalance < 0 ? 'Adv' : 'Nil')}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#991b1b' }}>Vehicle + Charges + Late Fees</div>
-                  </div>
 
-                  <div style={{ padding: '12px', borderRadius: '11px', background: '#ecfdf5', border: '1px solid #a7f3d0' }}>
-                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#065f46' }}>TOTAL PAID (CREDITS)</div>
-                    <div style={{ fontSize: '18px', fontWeight: 800, color: '#047857', marginTop: '4px' }}>
-                      {formatINR(customerPassbook.summary?.totalCredits || 0)}
-                    </div>
-                    <div style={{ fontSize: '11px', color: '#065f46' }}>Down Payment + EMIs + Receipts</div>
-                  </div>
-
-                  <div style={{
-                    padding: '12px', borderRadius: '11px',
-                    background: customerPassbook.summary?.netClosingBalance > 0 ? '#0f172a' : '#064e3b',
-                    color: '#fff'
-                  }}>
-                    <div style={{ fontSize: '11px', fontWeight: 700, opacity: 0.8 }}>CLOSING NET DUE</div>
-                    <div style={{ fontSize: '20px', fontWeight: 800, marginTop: '4px' }}>
-                      {formatINR(Math.abs(customerPassbook.summary?.netClosingBalance || 0))}
-                      <span style={{ fontSize: '12px', marginLeft: '5px', fontWeight: 600 }}>
-                        {customerPassbook.summary?.netClosingBalance > 0 ? 'Dr' : (customerPassbook.summary?.netClosingBalance < 0 ? 'Cr' : '')}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '11px', opacity: 0.8 }}>
-                      All-Time Due: {formatINR(customerPassbook.summary?.allTimeBalance || 0)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Category Breakdown Chips */}
-                {customerPassbook.summary?.categoryTotals && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #f1f5f9', fontSize: '12px' }}>
-                    <span style={{ padding: '4px 10px', borderRadius: '8px', background: '#eef2ff', color: '#3730a3', fontWeight: 600 }}>
-                      Vehicle Sales: {formatINR(customerPassbook.summary.categoryTotals.vehicleSales)}
-                    </span>
-                    <span style={{ padding: '4px 10px', borderRadius: '8px', background: '#ecfdf5', color: '#065f46', fontWeight: 600 }}>
-                      Down Payments: {formatINR(customerPassbook.summary.categoryTotals.downPayments)}
-                    </span>
-                    <span style={{ padding: '4px 10px', borderRadius: '8px', background: '#f5f3ff', color: '#5b21b6', fontWeight: 600 }}>
-                      Finance Charges: {formatINR(customerPassbook.summary.categoryTotals.financeCharges)}
-                    </span>
-                    <span style={{ padding: '4px 10px', borderRadius: '8px', background: '#ecfdf5', color: '#047857', fontWeight: 600 }}>
-                      EMIs Collected: {formatINR(customerPassbook.summary.categoryTotals.emiPaid)}
-                    </span>
-                    {customerPassbook.summary.categoryTotals.lateFees > 0 && (
-                      <span style={{ padding: '4px 10px', borderRadius: '8px', background: '#fffbeb', color: '#b45309', fontWeight: 600 }}>
-                        Late / Overdue Fees: {formatINR(customerPassbook.summary.categoryTotals.lateFees)}
-                      </span>
+                    {/* Linked Deals Mini-Cards */}
+                    {(customerPassbook.deals?.sales?.length > 0 ||
+                      customerPassbook.deals?.financeAccounts?.length > 0 ||
+                      customerPassbook.deals?.loans?.length > 0 ||
+                      customerPassbook.deals?.repairs?.length > 0) && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {(customerPassbook.deals?.sales || []).map((s) => (
+                          <div key={s.saleId} className="bg-white border border-indigo-200 rounded-xl p-3.5 text-xs">
+                            <div className="flex justify-between font-bold text-indigo-700">
+                              <span className="flex items-center gap-1.5"><Car size={14} /> SALE · {s.invoiceNo || s.saleId}</span>
+                              <span className="text-slate-500">{formatDate(s.saleDate)}</span>
+                            </div>
+                            <div className="font-bold text-sm text-[#141413] mt-1">{s.vehicleName} ({s.registrationNo})</div>
+                            <div className="flex justify-between mt-2 text-slate-600">
+                              <span>Price: <strong>{formatINR(s.sellingPrice)}</strong></span>
+                              <span>Paid: <strong className="text-emerald-700">{formatINR(s.paidAmount)}</strong></span>
+                              <span>Due: <strong>{formatINR(s.balanceDue)}</strong></span>
+                            </div>
+                          </div>
+                        ))}
+                        {(customerPassbook.deals?.financeAccounts || []).map((f) => {
+                          const paidEmis = (f.emiSchedule || []).filter((i) => i.status === 'Paid').length;
+                          const nextDue = (f.emiSchedule || []).find((i) => i.status !== 'Paid');
+                          return (
+                            <div key={f.financeId} className="bg-white border border-purple-200 rounded-xl p-3.5 text-xs">
+                              <div className="flex justify-between font-bold text-purple-700">
+                                <span className="flex items-center gap-1.5"><Receipt size={14} /> FINANCE · {f.financeId}</span>
+                                <span>{paidEmis}/{f.totalEMI} EMIs · {f.accountClosedStatus}</span>
+                              </div>
+                              <div className="font-bold text-sm text-[#141413] mt-1">{f.vehicleName} ({f.registrationNumber})</div>
+                              <div className="flex justify-between mt-2 text-slate-600">
+                                <span>Payable: <strong>{formatINR(f.totalPayable)}</strong></span>
+                                <span>Paid: <strong className="text-emerald-700">{formatINR(f.totalPaid)}</strong></span>
+                                <span>Due: <strong className="text-red-700">{formatINR(f.outstandingAmount)}</strong></span>
+                              </div>
+                              <div className="text-[0.68rem] text-slate-500 mt-1">
+                                Proc: {formatINR(f.processingFee)} · Int: {formatINR(f.totalInterestAmount)} · Late: {formatINR(f.overdueCharges)}
+                                {nextDue ? ` · Next Due: ${formatDate(nextDue.dueDate)}` : ''}
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {(customerPassbook.deals?.loans || []).map((l) => (
+                          <div key={l.loanId} className="bg-white border border-purple-200 rounded-xl p-3.5 text-xs">
+                            <div className="flex justify-between font-bold text-purple-700">
+                              <span className="flex items-center gap-1.5"><Banknote size={14} /> {l.loanType?.toUpperCase()} · {l.loanId}</span>
+                              <span>{l.accountClosedStatus}</span>
+                            </div>
+                            <div className="font-bold text-sm text-[#141413] mt-1">{l.vehicleName || 'Cash Loan'} ({l.registrationNumber})</div>
+                            <div className="flex justify-between mt-2 text-slate-600">
+                              <span>Payable: <strong>{formatINR(l.totalPayable)}</strong></span>
+                              <span>Paid: <strong className="text-emerald-700">{formatINR(l.totalPaid)}</strong></span>
+                              <span>Due: <strong className="text-red-700">{formatINR(l.outstandingAmount)}</strong></span>
+                            </div>
+                          </div>
+                        ))}
+                        {(customerPassbook.deals?.repairs || []).map((r) => (
+                          <div key={r.repairId} className="bg-white border border-orange-200 rounded-xl p-3.5 text-xs">
+                            <div className="flex justify-between font-bold text-orange-700">
+                              <span className="flex items-center gap-1.5"><Wrench size={14} /> WORKSHOP · {r.jobCardNumber || r.repairId}</span>
+                              <span>{formatDate(r.repairDate)}</span>
+                            </div>
+                            <div className="font-bold text-sm text-[#141413] mt-1">{r.registrationNumber} — {r.repairDescription}</div>
+                            <div className="text-slate-600 mt-1">Total Bill: <strong>{formatINR(r.totalRepairCost)}</strong></div>
+                          </div>
+                        ))}
+                      </div>
                     )}
-                    {customerPassbook.summary.categoryTotals.repairs > 0 && (
-                      <span style={{ padding: '4px 10px', borderRadius: '8px', background: '#fff7ed', color: '#c2410c', fontWeight: 600 }}>
-                        Workshop Bills: {formatINR(customerPassbook.summary.categoryTotals.repairs)}
-                      </span>
-                    )}
-                    {customerPassbook.summary.categoryTotals.loans > 0 && (
-                      <span style={{ padding: '4px 10px', borderRadius: '8px', background: '#faf5ff', color: '#7e22ce', fontWeight: 600 }}>
-                        Cash / Refinance Loans: {formatINR(customerPassbook.summary.categoryTotals.loans)}
-                      </span>
-                    )}
-                  </div>
+
+                    {/* Chronological Passbook Table */}
+                    <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
+                      <div className="px-4 py-3 bg-[#fbfbfa] border-b border-[#e6e5e1] flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm font-bold text-[#141413]">Passbook Statement (Date-Wise)</h3>
+                          <p className="text-[0.7rem] text-[#64748b]">Chronological statement with step-by-step running balance</p>
+                        </div>
+                        <span className="text-xs font-bold text-slate-600">{customerPassbook.entries?.length || 0} Entries</span>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="bg-slate-50 border-b border-[#e6e5e1] text-[#64748b] uppercase text-[0.68rem] font-bold">
+                              <th className="py-3 px-3.5">Date &amp; Ref</th>
+                              <th className="py-3 px-3.5">Particulars</th>
+                              <th className="py-3 px-3.5 text-right">Billed (Debit +)</th>
+                              <th className="py-3 px-3.5 text-right">Paid (Credit -)</th>
+                              <th className="py-3 px-3.5 text-right">Running Balance</th>
+                              <th className="py-3 px-3.5">Mode</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#f0efe9]">
+                            {(customerPassbook.summary?.openingBalance || 0) !== 0 && (
+                              <tr className="bg-slate-50 font-bold">
+                                <td className="py-3 px-3.5">{fromDate ? formatDate(fromDate) : '—'} · OPENING</td>
+                                <td className="py-3 px-3.5 text-slate-600">Opening Balance Brought Forward</td>
+                                <td className="py-3 px-3.5 text-right">—</td>
+                                <td className="py-3 px-3.5 text-right">—</td>
+                                <td className="py-3 px-3.5 text-right">{formatINR(Math.abs(customerPassbook.summary.openingBalance))}</td>
+                                <td className="py-3 px-3.5">—</td>
+                              </tr>
+                            )}
+                            {(!customerPassbook.entries || customerPassbook.entries.length === 0) ? (
+                              <tr><td colSpan={6} className="py-10 text-center text-[#8a8882]">No transactions in selected date/filter range.</td></tr>
+                            ) : (
+                              customerPassbook.entries.map((entry, idx) => {
+                                const cat = getCatMeta(entry.category);
+                                const CatIcon = getCatIcon(entry.category);
+                                const bal = entry.periodRunningBalance ?? entry.runningBalance ?? 0;
+                                return (
+                                  <tr key={entry._id || entry.ledgerId || idx} className="hover:bg-[#fbfbfa]">
+                                    <td className="py-3 px-3.5 whitespace-nowrap">
+                                      <div className="font-semibold text-[#141413]">{formatDate(entry.date)}</div>
+                                      <div className="text-[0.68rem] font-mono text-[#64748b]">{entry.referenceNo}</div>
+                                    </td>
+                                    <td className="py-3 px-3.5 max-w-md">
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.66rem] font-bold ${cat.pill}`}>
+                                          <CatIcon size={10} />
+                                          {cat.label}
+                                        </span>
+                                        {entry.vehicleRegNo && (
+                                          <span className="vehicle-plate-badge text-[0.62rem] px-1.5 py-0.5">{entry.vehicleRegNo}</span>
+                                        )}
+                                      </div>
+                                      <div className="text-[0.72rem] text-[#4b5563] mt-1">{entry.notes || '—'}</div>
+                                    </td>
+                                    <td className="py-3 px-3.5 text-right font-bold text-red-700 whitespace-nowrap num-tabular">
+                                      {entry.debitAmount > 0 ? `+${formatINR(entry.debitAmount)}` : '—'}
+                                    </td>
+                                    <td className="py-3 px-3.5 text-right font-bold text-emerald-700 whitespace-nowrap num-tabular">
+                                      {entry.creditAmount > 0 ? `-${formatINR(entry.creditAmount)}` : '—'}
+                                    </td>
+                                    <td className={`py-3 px-3.5 text-right font-extrabold whitespace-nowrap num-tabular ${bal > 0 ? 'text-red-700' : 'text-emerald-700'}`}>
+                                      {formatINR(Math.abs(bal))} {bal > 0 ? 'Due' : (bal < 0 ? 'Adv' : 'Nil')}
+                                    </td>
+                                    <td className="py-3 px-3.5 text-[0.72rem] text-[#64748b] whitespace-nowrap">{entry.paymentMode || 'Cash'}</td>
+                                  </tr>
+                                );
+                              })
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </>
                 )}
               </div>
-
-              {/* Linked Operational Deals Breakdown Cards (Sales, Finance Plans, Loans, Repairs) */}
-              {(customerPassbook.deals?.sales?.length > 0 ||
-                customerPassbook.deals?.financeAccounts?.length > 0 ||
-                customerPassbook.deals?.loans?.length > 0 ||
-                customerPassbook.deals?.repairs?.length > 0) && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '14px', marginBottom: '16px' }}>
-                  {/* Sales Cards */}
-                  {(customerPassbook.deals?.sales || []).map((s) => (
-                    <div key={s.saleId} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '13px', padding: '14px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: '#4338ca' }}>
-                          <Car size={15} /> VEHICLE PURCHASE · {s.invoiceNo || s.saleId}
-                        </span>
-                        <span style={{ fontSize: '11px', color: '#64748b' }}>{formatDate(s.saleDate)}</span>
-                      </div>
-                      <div style={{ fontWeight: 700, fontSize: '14px' }}>{s.vehicleName} ({s.registrationNo})</div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginTop: '8px', color: '#475569' }}>
-                        <span>Sale Price: <strong>{formatINR(s.sellingPrice)}</strong></span>
-                        <span>Down Payment: <strong style={{ color: '#059669' }}>{formatINR(s.paidAmount)}</strong></span>
-                        <span>Financed/Bal: <strong>{formatINR(s.balanceDue)}</strong></span>
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Finance Accounts Cards */}
-                  {(customerPassbook.deals?.financeAccounts || []).map((f) => {
-                    const paidEmis = (f.emiSchedule || []).filter((i) => i.status === 'Paid').length;
-                    const nextDue = (f.emiSchedule || []).find((i) => i.status !== 'Paid');
-                    return (
-                      <div key={f.financeId} style={{ background: '#fff', border: '1px solid #ddd6fe', borderRadius: '13px', padding: '14px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: '#6d28d9' }}>
-                            <Receipt size={15} /> FINANCE PLAN · {f.financeId}
-                          </span>
-                          <span style={{
-                            fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
-                            background: f.accountClosedStatus === 'Active' ? '#eef2ff' : '#ecfdf5',
-                            color: f.accountClosedStatus === 'Active' ? '#4338ca' : '#047857'
-                          }}>
-                            {f.accountClosedStatus} · {paidEmis}/{f.totalEMI} EMIs
-                          </span>
-                        </div>
-                        <div style={{ fontWeight: 700, fontSize: '14px' }}>{f.vehicleName} ({f.registrationNumber})</div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '12px', marginTop: '8px', color: '#475569' }}>
-                          <span>Net Principal: <strong>{formatINR(f.financeAmount)}</strong></span>
-                          <span>Total Payable: <strong>{formatINR(f.totalPayable)}</strong></span>
-                          <span>Total Paid: <strong style={{ color: '#059669' }}>{formatINR(f.totalPaid)}</strong></span>
-                          <span>Plan Outstanding: <strong style={{ color: '#b91c1c' }}>{formatINR(f.outstandingAmount)}</strong></span>
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
-                          Proc Fee: {formatINR(f.processingFee)} · Plan Interest: {formatINR(f.totalInterestAmount)} · Late/Overdue: {formatINR(f.overdueCharges)}
-                          {nextDue ? ` · Next EMI Due: ${formatDate(nextDue.dueDate)}` : ''}
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {/* Standalone Loans */}
-                  {(customerPassbook.deals?.loans || []).map((l) => (
-                    <div key={l.loanId} style={{ background: '#fff', border: '1px solid #e9d5ff', borderRadius: '13px', padding: '14px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: '#7e22ce' }}>
-                          <Banknote size={15} /> {l.loanType?.toUpperCase()} · {l.loanId}
-                        </span>
-                        <span style={{ fontSize: '11px', color: '#64748b' }}>{l.accountClosedStatus}</span>
-                      </div>
-                      <div style={{ fontWeight: 700, fontSize: '14px' }}>{l.vehicleName || 'Cash Loan'} ({l.registrationNumber})</div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginTop: '8px', color: '#475569' }}>
-                        <span>Payable: <strong>{formatINR(l.totalPayable)}</strong></span>
-                        <span>Paid: <strong style={{ color: '#059669' }}>{formatINR(l.totalPaid)}</strong></span>
-                        <span>Due: <strong style={{ color: '#b91c1c' }}>{formatINR(l.outstandingAmount)}</strong></span>
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Customer Workshop Repairs */}
-                  {(customerPassbook.deals?.repairs || []).map((r) => (
-                    <div key={r.repairId} style={{ background: '#fff', border: '1px solid #fed7aa', borderRadius: '13px', padding: '14px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: '#c2410c' }}>
-                          <Wrench size={15} /> WORKSHOP BILL · {r.jobCardNumber || r.repairId}
-                        </span>
-                        <span style={{ fontSize: '11px', color: '#64748b' }}>{formatDate(r.repairDate)}</span>
-                      </div>
-                      <div style={{ fontWeight: 700, fontSize: '14px' }}>{r.registrationNumber} — {r.repairDescription}</div>
-                      <div style={{ fontSize: '12px', marginTop: '6px', color: '#475569' }}>
-                        Total Workshop Cost: <strong>{formatINR(r.totalRepairCost)}</strong>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Chronological Customer Passbook Table */}
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '16px', overflow: 'hidden' }}>
-                <div style={{ padding: '14px 18px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            ) : (
+              /* RIGHT PANEL DEFAULT: Full Customer Khata Summary Table with Quick Collect & WhatsApp */
+              <div className="bg-white rounded-xl border border-[#e6e5e1] shadow-xs overflow-hidden">
+                <div className="px-4 py-3 bg-[#fbfbfa] border-b border-[#e6e5e1] flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>Chronological Account Passbook</h3>
-                    <span style={{ fontSize: '12px', color: '#64748b' }}>Oldest to newest with exact step-by-step running balance</span>
+                    <h3 className="text-sm font-bold text-[#141413]">Customer-Wise Account Summary</h3>
+                    <p className="text-[0.72rem] text-[#64748b]">Click any customer on the left or any row below to open their 360° Passbook</p>
                   </div>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>
-                    {customerPassbook.entries?.length || 0} Transactions
-                  </span>
                 </div>
 
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>
-                        <th style={{ padding: '11px 14px' }}>Date</th>
-                        <th style={{ padding: '11px 14px' }}>Ref #</th>
-                        <th style={{ padding: '11px 14px' }}>Vehicle</th>
-                        <th style={{ padding: '11px 14px' }}>Category</th>
-                        <th style={{ padding: '11px 14px' }}>Details / Particulars</th>
-                        <th style={{ padding: '11px 14px', textAlign: 'right' }}>Debit (+ Owed)</th>
-                        <th style={{ padding: '11px 14px', textAlign: 'right' }}>Credit (- Paid)</th>
-                        <th style={{ padding: '11px 14px', textAlign: 'right' }}>Running Balance</th>
-                        <th style={{ padding: '11px 14px' }}>Mode</th>
+                      <tr className="bg-slate-50 border-b border-[#e6e5e1] text-[#64748b] uppercase text-[0.68rem] font-bold">
+                        <th className="py-3 px-3.5">Customer &amp; Vehicle</th>
+                        <th className="py-3 px-3.5 text-right">Billed (+)</th>
+                        <th className="py-3 px-3.5 text-right">Paid (-)</th>
+                        <th className="py-3 px-3.5 text-right">Balance Due</th>
+                        <th className="py-3 px-3.5 text-right">Quick Actions</th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {(customerPassbook.summary?.openingBalance || 0) !== 0 && (
-                        <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', fontWeight: 700 }}>
-                          <td style={{ padding: '11px 14px' }}>{fromDate ? formatDate(fromDate) : '—'}</td>
-                          <td style={{ padding: '11px 14px', fontFamily: 'monospace' }}>OPENING</td>
-                          <td style={{ padding: '11px 14px' }}>—</td>
-                          <td style={{ padding: '11px 14px' }}>Opening Balance</td>
-                          <td style={{ padding: '11px 14px', color: '#475569' }}>Balance brought forward prior to selected start date</td>
-                          <td style={{ padding: '11px 14px', textAlign: 'right' }}>—</td>
-                          <td style={{ padding: '11px 14px', textAlign: 'right' }}>—</td>
-                          <td style={{ padding: '11px 14px', textAlign: 'right', color: customerPassbook.summary.openingBalance > 0 ? '#b91c1c' : '#047857' }}>
-                            {formatINR(Math.abs(customerPassbook.summary.openingBalance))} {customerPassbook.summary.openingBalance > 0 ? 'Dr' : 'Cr'}
-                          </td>
-                          <td style={{ padding: '11px 14px' }}>—</td>
-                        </tr>
-                      )}
-
-                      {(!customerPassbook.entries || customerPassbook.entries.length === 0) ? (
-                        <tr>
-                          <td colSpan={9} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
-                            No transactions match the selected filters for this customer.
-                          </td>
-                        </tr>
+                    <tbody className="divide-y divide-[#f0efe9]">
+                      {loading ? (
+                        <tr><td colSpan={5} className="py-10 text-center text-[#8a8882]">Loading customer ledger summary...</td></tr>
+                      ) : filteredSummaries.length === 0 ? (
+                        <tr><td colSpan={5} className="py-10 text-center text-[#8a8882]">No customer accounts match current filters.</td></tr>
                       ) : (
-                        customerPassbook.entries.map((entry, idx) => {
-                          const cat = getCatMeta(entry.category);
-                          const bal = entry.periodRunningBalance ?? entry.runningBalance ?? 0;
-                          return (
-                            <tr key={entry._id || entry.ledgerId || idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                              <td style={{ padding: '11px 14px', whiteSpace: 'nowrap', color: '#334155' }}>{formatDate(entry.date)}</td>
-                              <td style={{ padding: '11px 14px', fontFamily: 'monospace', fontSize: '12px', color: '#0f172a', whiteSpace: 'nowrap' }}>{entry.referenceNo}</td>
-                              <td style={{ padding: '11px 14px', whiteSpace: 'nowrap' }}>
-                                {entry.vehicleRegNo ? (
-                                  <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 7px', borderRadius: '6px', background: '#f1f5f9', color: '#334155', fontFamily: 'monospace' }}>
-                                    {entry.vehicleRegNo}
+                        filteredSummaries.map((c) => (
+                          <tr
+                            key={c.customerId}
+                            onClick={() => setSelectedCustomerId(c.customerId)}
+                            className="hover:bg-[#faf9f6] cursor-pointer transition-colors"
+                          >
+                            <td className="py-3 px-3.5">
+                              <div className="font-bold text-sm text-[#141413]">{c.customerName}</div>
+                              <div className="text-[0.7rem] text-[#64748b] mt-0.5">
+                                {c.customerPhone && c.customerPhone !== '0000000000' ? c.customerPhone : 'No phone'}
+                                {c.vehicles?.length > 0 && (
+                                  <span className="ml-1.5">
+                                    {c.vehicles.map(v => (
+                                      <span key={v.regNo} className="vehicle-plate-badge text-[0.62rem] px-1.5 py-0.5 ml-1">{v.regNo}</span>
+                                    ))}
                                   </span>
-                                ) : '—'}
-                              </td>
-                              <td style={{ padding: '11px 14px', whiteSpace: 'nowrap' }}>
-                                <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 8px', borderRadius: '999px', background: cat.bg, color: cat.color }}>
-                                  {cat.label}
-                                </span>
-                              </td>
-                              <td style={{ padding: '11px 14px', color: '#334155', maxWidth: '380px' }}>{entry.notes || '—'}</td>
-                              <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 700, color: '#b91c1c', whiteSpace: 'nowrap' }}>
-                                {entry.debitAmount > 0 ? formatINR(entry.debitAmount) : '—'}
-                              </td>
-                              <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 700, color: '#047857', whiteSpace: 'nowrap' }}>
-                                {entry.creditAmount > 0 ? formatINR(entry.creditAmount) : '—'}
-                              </td>
-                              <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 800, whiteSpace: 'nowrap', color: bal > 0 ? '#b91c1c' : (bal < 0 ? '#0284c7' : '#059669') }}>
-                                {formatINR(Math.abs(bal))} {bal > 0 ? 'Dr' : (bal < 0 ? 'Cr' : 'Nil')}
-                              </td>
-                              <td style={{ padding: '11px 14px', color: '#64748b', fontSize: '12px', whiteSpace: 'nowrap' }}>{entry.paymentMode || 'Cash'}</td>
-                            </tr>
-                          );
-                        })
+                                )}
+                              </div>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {c.emiProgress && <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[0.65rem]">{c.emiProgress}</span>}
+                                {c.lateFeesTotal > 0 && <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold text-[0.65rem]">Late Fee: {formatINR(c.lateFeesTotal)}</span>}
+                              </div>
+                            </td>
+                            <td className="py-3 px-3.5 text-right font-bold text-red-700 whitespace-nowrap num-tabular">{formatINR(c.totalDebits)}</td>
+                            <td className="py-3 px-3.5 text-right font-bold text-emerald-700 whitespace-nowrap num-tabular">{formatINR(c.totalCredits)}</td>
+                            <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                              {c.netBalance > 0 ? (
+                                <span className="font-extrabold text-sm text-red-700 num-tabular">{formatINR(c.netBalance)} Due</span>
+                              ) : (
+                                <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[0.7rem]">Settled</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  onClick={() => handleOpenManualModal(c.customerId, 'CREDIT', `Payment received from ${c.customerName}`)}
+                                  title="Receive Payment / Post Entry"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#137333] hover:bg-[#0f5c29] text-white font-bold text-[0.68rem] cursor-pointer"
+                                >
+                                  + Receive
+                                </button>
+                                <button
+                                  onClick={(e) => handleShareWhatsApp(c, e)}
+                                  title="WhatsApp Balance Reminder"
+                                  className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer"
+                                >
+                                  <MessageCircle size={13} />
+                                </button>
+                                <button
+                                  onClick={() => setSelectedCustomerId(c.customerId)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#141413] text-white font-bold text-[0.68rem] cursor-pointer"
+                                >
+                                  <span>Passbook</span>
+                                  <ChevronRight size={12} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
                       )}
                     </tbody>
-                    {customerPassbook.entries && customerPassbook.entries.length > 0 && (
-                      <tfoot>
-                        <tr style={{ background: '#f8fafc', borderTop: '2px solid #cbd5e1', fontWeight: 800 }}>
-                          <td colSpan={5} style={{ padding: '12px 14px', textAlign: 'right' }}>Period Totals & Closing Balance:</td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right', color: '#b91c1c' }}>{formatINR(customerPassbook.summary?.totalDebits || 0)}</td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right', color: '#047857' }}>{formatINR(customerPassbook.summary?.totalCredits || 0)}</td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right', color: '#0f172a' }}>
-                            {formatINR(Math.abs(customerPassbook.summary?.netClosingBalance || 0))}{' '}
-                            {customerPassbook.summary?.netClosingBalance > 0 ? 'Dr' : (customerPassbook.summary?.netClosingBalance < 0 ? 'Cr' : 'Nil')}
-                          </td>
-                          <td />
-                        </tr>
-                      </tfoot>
-                    )}
                   </table>
                 </div>
               </div>
-            </>
-          )}
-        </div>
-      ) : (
-        /* OVERVIEW MODE: Tab 1 (Customer Khata Summary) & Tab 2 (All Transactions) */
-        <div>
-          {/* View Tabs */}
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
-            <button
-              onClick={() => setActiveTab('summary')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '7px',
-                padding: '9px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer',
-                border: activeTab === 'summary' ? '1px solid #0f172a' : '1px solid #cbd5e1',
-                background: activeTab === 'summary' ? '#0f172a' : '#fff',
-                color: activeTab === 'summary' ? '#fff' : '#334155'
-              }}
-            >
-              <Users size={15} />
-              <span>Customer Khata Summary ({customerSummaries.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('transactions')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '7px',
-                padding: '9px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer',
-                border: activeTab === 'transactions' ? '1px solid #0f172a' : '1px solid #cbd5e1',
-                background: activeTab === 'transactions' ? '#0f172a' : '#fff',
-                color: activeTab === 'transactions' ? '#fff' : '#334155'
-              }}
-            >
-              <FileText size={15} />
-              <span>All Transactions Passbook ({entries.length})</span>
-            </button>
+            )}
           </div>
-
-          {activeTab === 'summary' ? (
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '16px', overflow: 'hidden' }}>
-              <div style={{ padding: '14px 18px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>Customer-Wise Account Khata</h3>
-                  <span style={{ fontSize: '12px', color: '#64748b' }}>Click any customer row or "View 360° Passbook" to see full A-to-Z vehicle, finance, EMI & payment history</span>
-                </div>
-              </div>
-
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                  <thead>
-                    <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>
-                      <th style={{ padding: '12px 14px' }}>Customer & Contact</th>
-                      <th style={{ padding: '12px 14px' }}>Vehicle(s)</th>
-                      <th style={{ padding: '12px 14px' }}>A-to-Z Summary</th>
-                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>Total Billed (Dr)</th>
-                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>Total Paid (Cr)</th>
-                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>Net Balance</th>
-                      <th style={{ padding: '12px 14px' }}>Last Activity</th>
-                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loading ? (
-                      <tr><td colSpan={8} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>Loading Khata summary...</td></tr>
-                    ) : customerSummaries.length === 0 ? (
-                      <tr><td colSpan={8} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>No customer accounts found matching filters. Click "Sync All Records" above to rebuild from Sales & Finance.</td></tr>
-                    ) : (
-                      customerSummaries.map((c) => (
-                        <tr
-                          key={c.customerId}
-                          onClick={() => setSelectedCustomerId(c.customerId)}
-                          style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer' }}
-                        >
-                          <td style={{ padding: '12px 14px' }}>
-                            <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '14px' }}>{c.customerName}</div>
-                            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                              {c.customerPhone && c.customerPhone !== '0000000000' ? c.customerPhone : 'No phone'} · <span style={{ fontFamily: 'monospace' }}>{c.customerId}</span>
-                            </div>
-                          </td>
-                          <td style={{ padding: '12px 14px' }}>
-                            {c.vehicles?.length > 0 ? (
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                {c.vehicles.map((v) => (
-                                  <div key={v.regNo}>
-                                    <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 7px', borderRadius: '6px', background: '#f1f5f9', color: '#0f172a', fontFamily: 'monospace' }}>
-                                      {v.regNo}
-                                    </span>
-                                    {v.name && <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>{v.name}</div>}
-                                  </div>
-                                ))}
-                              </div>
-                            ) : '—'}
-                          </td>
-                          <td style={{ padding: '12px 14px', fontSize: '12px', color: '#475569' }}>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                              {c.vehicleSalesTotal > 0 && <span style={{ padding: '2px 7px', borderRadius: '6px', background: '#eef2ff', color: '#3730a3' }}>Sale: {formatINR(c.vehicleSalesTotal)}</span>}
-                              {c.financeChargesTotal > 0 && <span style={{ padding: '2px 7px', borderRadius: '6px', background: '#f5f3ff', color: '#5b21b6' }}>Fin. Chg: {formatINR(c.financeChargesTotal)}</span>}
-                              {c.lateFeesTotal > 0 && <span style={{ padding: '2px 7px', borderRadius: '6px', background: '#fffbeb', color: '#b45309' }}>Late: {formatINR(c.lateFeesTotal)}</span>}
-                              {c.emiProgress && <span style={{ padding: '2px 7px', borderRadius: '6px', background: '#ecfdf5', color: '#065f46', fontWeight: 600 }}>{c.emiProgress}</span>}
-                            </div>
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: '#b91c1c', whiteSpace: 'nowrap' }}>
-                            {formatINR(c.totalDebits)}
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: '#047857', whiteSpace: 'nowrap' }}>
-                            {formatINR(c.totalCredits)}
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            {c.netBalance > 0 ? (
-                              <span style={{ fontWeight: 800, fontSize: '14px', color: '#b91c1c' }}>{formatINR(c.netBalance)} Dr</span>
-                            ) : c.netBalance < 0 ? (
-                              <span style={{ fontWeight: 800, fontSize: '14px', color: '#0284c7' }}>{formatINR(Math.abs(c.netBalance))} Cr</span>
-                            ) : (
-                              <span style={{ fontSize: '12px', fontWeight: 700, padding: '3px 9px', borderRadius: '999px', background: '#ecfdf5', color: '#047857' }}>Settled</span>
-                            )}
-                          </td>
-                          <td style={{ padding: '12px 14px', fontSize: '12px', color: '#475569' }}>
-                            <div>{formatDate(c.lastTransactionDate)}</div>
-                            <div style={{ fontSize: '11px', color: '#64748b' }}>{c.transactionCount} txns</div>
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
-                            <div style={{ display: 'inline-flex', gap: '6px' }}>
-                              <button
-                                onClick={() => setSelectedCustomerId(c.customerId)}
-                                style={{
-                                  display: 'inline-flex', alignItems: 'center', gap: '4px',
-                                  padding: '6px 10px', borderRadius: '8px', border: 'none',
-                                  background: '#0f172a', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer'
-                                }}
-                              >
-                                <span>Passbook</span>
-                                <ChevronRight size={13} />
-                              </button>
-                              <button
-                                onClick={() => handleShareWhatsApp(c)}
-                                title="Send WhatsApp Balance Summary"
-                                style={{
-                                  padding: '6px 8px', borderRadius: '8px', border: '1px solid #bbf7d0',
-                                  background: '#f0fdf4', color: '#15803d', cursor: 'pointer'
-                                }}
-                              >
-                                <MessageCircle size={14} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : (
-            /* ALL TRANSACTIONS REGISTER */
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '16px', overflow: 'hidden' }}>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                  <thead>
-                    <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>
-                      <th style={{ padding: '11px 14px' }}>Date</th>
-                      <th style={{ padding: '11px 14px' }}>Ref #</th>
-                      <th style={{ padding: '11px 14px' }}>Customer</th>
-                      <th style={{ padding: '11px 14px' }}>Vehicle</th>
-                      <th style={{ padding: '11px 14px' }}>Category</th>
-                      <th style={{ padding: '11px 14px' }}>Details / Notes</th>
-                      <th style={{ padding: '11px 14px', textAlign: 'right' }}>Debit (Dr)</th>
-                      <th style={{ padding: '11px 14px', textAlign: 'right' }}>Credit (Cr)</th>
-                      <th style={{ padding: '11px 14px', textAlign: 'right' }}>Running Bal</th>
-                      <th style={{ padding: '11px 14px' }}>Mode</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loading ? (
-                      <tr><td colSpan={10} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>Loading transactions...</td></tr>
-                    ) : entries.length === 0 ? (
-                      <tr><td colSpan={10} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>No transactions match the selected filters.</td></tr>
-                    ) : (
-                      entries.map((entry, idx) => {
-                        const cat = getCatMeta(entry.category);
-                        const bal = Number(entry.runningBalance || 0);
-                        return (
-                          <tr key={entry._id || entry.ledgerId || idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                            <td style={{ padding: '11px 14px', whiteSpace: 'nowrap' }}>{formatDate(entry.date)}</td>
-                            <td style={{ padding: '11px 14px', fontFamily: 'monospace', fontSize: '12px', whiteSpace: 'nowrap' }}>{entry.referenceNo}</td>
-                            <td style={{ padding: '11px 14px' }}>
-                              <button
-                                onClick={() => setSelectedCustomerId(entry.customerId)}
-                                style={{
-                                  background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                                  fontWeight: 700, color: '#2563eb', textAlign: 'left', fontSize: '13px'
-                                }}
-                              >
-                                {entry.customerName}
-                              </button>
-                              <div style={{ fontSize: '11px', color: '#64748b' }}>{entry.customerPhone || entry.customerId}</div>
-                            </td>
-                            <td style={{ padding: '11px 14px', whiteSpace: 'nowrap' }}>
-                              {entry.vehicleRegNo ? (
-                                <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 7px', borderRadius: '6px', background: '#f1f5f9', fontFamily: 'monospace' }}>
-                                  {entry.vehicleRegNo}
-                                </span>
-                              ) : '—'}
-                            </td>
-                            <td style={{ padding: '11px 14px', whiteSpace: 'nowrap' }}>
-                              <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 8px', borderRadius: '999px', background: cat.bg, color: cat.color }}>
-                                {cat.label}
-                              </span>
-                            </td>
-                            <td style={{ padding: '11px 14px', color: '#334155', maxWidth: '340px' }}>{entry.notes || '—'}</td>
-                            <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 700, color: '#b91c1c', whiteSpace: 'nowrap' }}>
-                              {entry.debitAmount > 0 ? formatINR(entry.debitAmount) : '—'}
-                            </td>
-                            <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 700, color: '#047857', whiteSpace: 'nowrap' }}>
-                              {entry.creditAmount > 0 ? formatINR(entry.creditAmount) : '—'}
-                            </td>
-                            <td style={{ padding: '11px 14px', textAlign: 'right', fontWeight: 800, whiteSpace: 'nowrap', color: bal > 0 ? '#b91c1c' : '#047857' }}>
-                              {formatINR(Math.abs(bal))} {bal > 0 ? 'Dr' : (bal < 0 ? 'Cr' : 'Nil')}
-                            </td>
-                            <td style={{ padding: '11px 14px', color: '#64748b', fontSize: '12px', whiteSpace: 'nowrap' }}>{entry.paymentMode || 'Cash'}</td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
       {/* Post Manual Ledger Entry Modal */}
       {showEntryModal && (
-        <div
-          style={{
-            position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px'
-          }}
-        >
-          <div style={{ background: '#fff', borderRadius: '16px', width: '100%', maxWidth: '520px', padding: '22px', boxShadow: '0 20px 50px rgba(0,0,0,0.2)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>Post Manual Ledger Entry</h3>
-              <button onClick={() => setShowEntryModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
-                <X size={20} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg p-5 shadow-2xl border border-[#e6e5e1]">
+            <div className="flex justify-between items-center pb-3 border-b border-[#f0efe9] mb-4">
+              <h3 className="text-base font-extrabold text-[#141413]">Post Manual Ledger Entry</h3>
+              <button onClick={() => setShowEntryModal(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleCreateEntry} style={{ display: 'grid', gap: '12px' }}>
+            <form onSubmit={handleCreateEntry} className="space-y-3 text-xs">
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Customer *</label>
+                <label className="block font-bold mb-1">Customer *</label>
                 <select
                   required
                   value={entryForm.customerId}
@@ -1445,7 +1326,7 @@ const CustomerLedger = ({ settings = {} }) => {
                       customerPhone: found?.phone || ''
                     }));
                   }}
-                  style={{ width: '100%', padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-[#fbfbfa]"
                 >
                   <option value="">Select Customer...</option>
                   {customerDropdownOptions.map((c) => (
@@ -1456,37 +1337,37 @@ const CustomerLedger = ({ settings = {} }) => {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Transaction Date *</label>
+                  <label className="block font-bold mb-1">Date *</label>
                   <input
                     type="date"
                     required
                     value={entryForm.date}
                     onChange={(e) => setEntryForm((prev) => ({ ...prev, date: e.target.value }))}
-                    style={{ width: '100%', padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300"
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Entry Type *</label>
+                  <label className="block font-bold mb-1">Entry Type *</label>
                   <select
                     value={entryForm.transactionType}
                     onChange={(e) => setEntryForm((prev) => ({ ...prev, transactionType: e.target.value }))}
-                    style={{ width: '100%', padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 font-semibold"
                   >
-                    <option value="CREDIT">Credit (- Reduces Due / Payment)</option>
-                    <option value="DEBIT">Debit (+ Increases Due / Charge)</option>
+                    <option value="CREDIT">Credit / Payment (- Reduces Balance Due)</option>
+                    <option value="DEBIT">Debit / Charge (+ Increases Balance Due)</option>
                   </select>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Category</label>
+                  <label className="block font-bold mb-1">Category</label>
                   <select
                     value={entryForm.category}
                     onChange={(e) => setEntryForm((prev) => ({ ...prev, category: e.target.value }))}
-                    style={{ width: '100%', padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300"
                   >
                     <option value="EMI_PAYMENT">EMI / Loan Payment</option>
                     <option value="DOWN_PAYMENT">Down Payment</option>
@@ -1500,7 +1381,7 @@ const CustomerLedger = ({ settings = {} }) => {
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Amount (₹) *</label>
+                  <label className="block font-bold mb-1">Amount (₹) *</label>
                   <input
                     type="number"
                     min="1"
@@ -1508,28 +1389,28 @@ const CustomerLedger = ({ settings = {} }) => {
                     value={entryForm.amount}
                     onChange={(e) => setEntryForm((prev) => ({ ...prev, amount: e.target.value }))}
                     placeholder="e.g. 5000"
-                    style={{ width: '100%', padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold"
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Vehicle Reg No (Optional)</label>
+                  <label className="block font-bold mb-1">Vehicle Reg No (Optional)</label>
                   <input
                     type="text"
                     value={entryForm.vehicleRegNo}
                     onChange={(e) => setEntryForm((prev) => ({ ...prev, vehicleRegNo: e.target.value.toUpperCase() }))}
-                    placeholder="e.g. CG-04-..."
-                    style={{ width: '100%', padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                    placeholder="e.g. CG04..."
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Payment Mode</label>
+                  <label className="block font-bold mb-1">Payment Mode</label>
                   <select
                     value={entryForm.paymentMode}
                     onChange={(e) => setEntryForm((prev) => ({ ...prev, paymentMode: e.target.value }))}
-                    style={{ width: '100%', padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300"
                   >
                     <option value="Cash">Cash</option>
                     <option value="UPI">UPI</option>
@@ -1541,41 +1422,33 @@ const CustomerLedger = ({ settings = {} }) => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Reference / Receipt # (Optional)</label>
+                <label className="block font-bold mb-1">Reference / Receipt # (Optional)</label>
                 <input
                   type="text"
                   value={entryForm.referenceNo}
                   onChange={(e) => setEntryForm((prev) => ({ ...prev, referenceNo: e.target.value }))}
                   placeholder="Auto-generated if left blank"
-                  style={{ width: '100%', padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Notes / Particulars *</label>
+                <label className="block font-bold mb-1">Notes / Particulars *</label>
                 <textarea
                   rows={2}
                   required
                   value={entryForm.notes}
                   onChange={(e) => setEntryForm((prev) => ({ ...prev, notes: e.target.value }))}
                   placeholder="Describe this payment or charge..."
-                  style={{ width: '100%', padding: '9px 10px', borderRadius: '9px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300"
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowEntryModal(false)}
-                  style={{ padding: '9px 16px', borderRadius: '9px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 600, cursor: 'pointer' }}
-                >
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#f0efe9]">
+                <button type="button" onClick={() => setShowEntryModal(false)} className="px-4 py-2 rounded-lg border border-slate-300 font-semibold">
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={savingEntry}
-                  style={{ padding: '9px 18px', borderRadius: '9px', border: 'none', background: '#0f172a', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
-                >
+                <button type="submit" disabled={savingEntry} className="px-5 py-2 rounded-lg bg-[#141413] text-white font-bold cursor-pointer">
                   {savingEntry ? 'Saving...' : 'Save Ledger Entry'}
                 </button>
               </div>

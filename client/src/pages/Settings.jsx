@@ -457,7 +457,7 @@ export default function Settings({ settings = {}, onSaveSettings, currentUser })
                 </div>
                 <div>
                   <label className="settings-label">Authorized Signatory Title &amp; Name</label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input type="text" className="settings-input w-full px-3 py-2.5 rounded-xl font-semibold text-xs" value={formData.authorizedSignatory} onChange={(e) => setFormData({ ...formData, authorizedSignatory: e.target.value })} placeholder="Proprietor / Partner" />
                     <input type="text" className="settings-input w-full px-3 py-2.5 rounded-xl font-semibold text-xs" value={formData.signatoryName} onChange={(e) => setFormData({ ...formData, signatoryName: e.target.value })} placeholder="Signatory Name" />
                   </div>

@@ -1025,7 +1025,7 @@ export default function LoanManagement({ settings = {} }) {
                 {/* Payment Collection History */}
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#4b5563] mb-2">Payment Collection History ({payHistory.length})</h4>
-                  <div className="border border-[#e6e5e1] rounded-xl overflow-hidden text-xs">
+                  <div className="border border-[#e6e5e1] rounded-xl overflow-x-auto text-xs">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[0.68rem] uppercase text-[#7a7872]">
@@ -1220,6 +1220,7 @@ export default function LoanManagement({ settings = {} }) {
 
               {/* Installments Table */}
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-[#fbfbfa] border-b border-[#e6e5e1] text-[#7a7872] font-semibold text-[0.68rem] uppercase">
@@ -1338,6 +1339,7 @@ export default function LoanManagement({ settings = {} }) {
                     })}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Manual Overdue Log if any */}
                 {sb.manualOverdueLog.length > 0 && (
@@ -1477,13 +1479,13 @@ export default function LoanManagement({ settings = {} }) {
             <form onSubmit={handleCollectSubmit} className="space-y-4 mt-4 text-xs">
               {errorMsg && <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-lg">{errorMsg}</div>}
 
-              <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-slate-50 border text-center">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-xl bg-slate-50 border text-center">
                 <div><span className="text-[0.65rem] text-slate-500 block">Next EMI Due</span><strong className="text-sm">₹{collectPreview.fullEmiDue.toLocaleString('en-IN')}</strong></div>
                 <div><span className="text-[0.65rem] text-amber-700 block">Late Fee ({collectPreview.lateMonths} mo)</span><strong className="text-sm text-amber-800">+₹{collectPreview.thisEmiLateCharge.toLocaleString('en-IN')}</strong></div>
                 <div><span className="text-[0.65rem] text-slate-500 block">Prev Unpaid Late</span><strong className="text-sm">+₹{collectPreview.prevUnpaidOverdue.toLocaleString('en-IN')}</strong></div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold mb-1">Payment Date *</label>
                   <input
@@ -1507,7 +1509,7 @@ export default function LoanManagement({ settings = {} }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold mb-1">Payment Mode</label>
                   <select
@@ -1579,7 +1581,7 @@ export default function LoanManagement({ settings = {} }) {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold mb-1">Interest Rebate Waiver (₹)</label>
                   <input
