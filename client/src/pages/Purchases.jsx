@@ -403,7 +403,7 @@ export default function Purchases({ onSelectVehicleForSale, onOpenInvoice, curre
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
         >
           <Plus size={15} />
-          <span>+ Inward Vehicle Purchase</span>
+          <span>Inward Vehicle Purchase</span>
         </button>
       </div>
 

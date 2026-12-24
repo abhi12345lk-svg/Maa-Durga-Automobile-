@@ -618,7 +618,7 @@ export default function RTOManagement({ currentUser }) {
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
             >
               <Plus size={15} />
-              <span>+ New RTO Service Request</span>
+              <span>New RTO Service Request</span>
             </button>
           ) : (
             <button
@@ -634,7 +634,7 @@ export default function RTOManagement({ currentUser }) {
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#141413] hover:bg-[#2b2a27] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
             >
               <Plus size={15} />
-              <span>+ Record Agent Batch Payout</span>
+              <span>Record Agent Batch Payout</span>
             </button>
           )}
         </div>
@@ -884,7 +884,7 @@ export default function RTOManagement({ currentUser }) {
           </div>
 
           {/* SECTION BANNER: Legal & Compliance Services Register */}
-          <div className="flex items-center justify-between px-4 py-3 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900/40 rounded-xl shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900/40 rounded-xl shadow-2xs">
             <div className="flex items-center gap-2.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#4f46e5]"></span>
               <h2 className="text-[0.82rem] font-bold text-indigo-950 dark:text-indigo-200 uppercase tracking-wider">

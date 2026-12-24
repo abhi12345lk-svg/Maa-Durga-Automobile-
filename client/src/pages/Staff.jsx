@@ -35,32 +35,24 @@ export default function Staff({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Control Bar */}
-      <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px' }}>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
-            <div style={{ position: 'relative', flex: '1 1 200px', minWidth: '150px' }}>
-              <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+      <div className="settings-card panel-card p-3.5 sm:p-4 rounded-2xl shadow-xs border w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1 min-w-0">
+            <div className="relative min-w-0">
+              <Search size={15} className="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search staff by name, role..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="form-input"
-                style={{ paddingLeft: '32px', height: '36px', fontSize: '0.85rem' }}
+                className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#fbfbfa] border border-[#e6e5e1] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#141413]"
               />
             </div>
 
             <select
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
-              className="form-select"
-              style={{ flex: '1 1 150px', minWidth: '130px', height: '36px', fontSize: '0.85rem' }}
+              className="w-full h-9 px-2.5 rounded-lg bg-[#fbfbfa] border border-[#e6e5e1] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#141413]"
             >
               {departments.map(d => (
                 <option key={d} value={d}>{d === 'All' ? 'All Departments' : d}</option>
@@ -69,7 +61,7 @@ export default function Staff({
           </div>
 
           {canManageStaff(currentUser?.role) && (
-            <button onClick={onAddStaff} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all cursor-pointer" style={{ height: '36px', fontSize: '0.85rem', flexShrink: 0 }}>
+            <button onClick={onAddStaff} className="inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs whitespace-nowrap transition-all cursor-pointer shrink-0">
               <Plus size={15} />
               <span>Add Staff Member</span>
             </button>
@@ -78,7 +70,7 @@ export default function Staff({
       </div>
 
       {/* SECTION BANNER: Staff & Operations Team */}
-      <div className="flex items-center justify-between px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
         <div className="flex items-center gap-2.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
           <h2 className="text-[0.82rem] font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">

@@ -206,26 +206,19 @@ export default function Inventory({
       </div>
 
       {/* Filter and Control Bar */}
-      <div className="bg-white p-4 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-slate-200 w-full overflow-hidden" style={{ padding: '16px 20px' }}>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}>
+      <div className="settings-card panel-card p-3.5 sm:p-4 rounded-2xl shadow-xs border w-full">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           {/* Left search & filters */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: 1 }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 flex-1 min-w-0">
             {/* Search */}
-            <div style={{ position: 'relative', flex: '1 1 180px', minWidth: '160px' }}>
-              <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+            <div className="relative min-w-0">
+              <Search size={15} className="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search car, Reg No, VIN, variant..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="form-input"
-                style={{ paddingLeft: '32px', height: '36px', fontSize: '0.85rem' }}
+                className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#fbfbfa] border border-[#e6e5e1] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#141413]"
               />
             </div>
 
@@ -233,8 +226,7 @@ export default function Inventory({
             <select 
               value={selectedBrand} 
               onChange={(e) => setSelectedBrand(e.target.value)}
-              className="form-select"
-              style={{ flex: '1 1 120px', minWidth: '110px', height: '36px', fontSize: '0.85rem' }}
+              className="w-full h-9 px-2.5 rounded-lg bg-[#fbfbfa] border border-[#e6e5e1] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#141413]"
             >
               {brands.map(b => (
                 <option key={b} value={b}>{b === 'All' ? 'All Brands' : b}</option>
@@ -245,8 +237,7 @@ export default function Inventory({
             <select 
               value={selectedLifecycle} 
               onChange={(e) => setSelectedLifecycle(e.target.value)}
-              className="form-select"
-              style={{ flex: '1 1 140px', minWidth: '130px', height: '36px', fontSize: '0.85rem' }}
+              className="w-full h-9 px-2.5 rounded-lg bg-[#fbfbfa] border border-[#e6e5e1] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#141413]"
             >
               <option value="All">All Lifecycles</option>
               <option value="PURCHASED">Purchased (In-Transit)</option>
@@ -261,8 +252,7 @@ export default function Inventory({
             <select 
               value={sortBy} 
               onChange={(e) => setSortBy(e.target.value)}
-              className="form-select"
-              style={{ flex: '1 1 140px', minWidth: '120px', height: '36px', fontSize: '0.85rem' }}
+              className="w-full h-9 px-2.5 rounded-lg bg-[#fbfbfa] border border-[#e6e5e1] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#141413]"
             >
               <option value="price-desc">Price: High to Low</option>
               <option value="price-asc">Price: Low to High</option>
@@ -272,11 +262,11 @@ export default function Inventory({
           </div>
 
           {/* Right Buttons: Grid/Table/Costing toggle & Add Vehicle */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: '1 1 auto', justifyContent: 'flex-start' }}>
-            <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">
+            <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700 shrink-0">
               <button
                 onClick={() => setViewMode('grid')}
-                className={`p-1.5 rounded-md transition-all ${
+                className={`p-1.5 rounded-md transition-all cursor-pointer ${
                   viewMode === 'grid'
                     ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -287,7 +277,7 @@ export default function Inventory({
               </button>
               <button
                 onClick={() => setViewMode('table')}
-                className={`p-1.5 rounded-md transition-all ${
+                className={`p-1.5 rounded-md transition-all cursor-pointer ${
                   viewMode === 'table'
                     ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -298,7 +288,7 @@ export default function Inventory({
               </button>
               <button
                 onClick={() => setViewMode('costing')}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
                   viewMode === 'costing'
                     ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -310,7 +300,7 @@ export default function Inventory({
               </button>
             </div>
 
-            <button onClick={onAddVehicle} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md hover:bg-blue-700 w-full sm:w-auto transition-all" style={{ height: '36px', fontSize: '0.85rem' }}>
+            <button onClick={onAddVehicle} className="inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs whitespace-nowrap transition-all cursor-pointer shrink-0">
               <Plus size={15} />
               <span>Inward Vehicle</span>
             </button>
@@ -319,7 +309,7 @@ export default function Inventory({
       </div>
 
       {/* SECTION BANNER: Fleet Stock & Inventory Volume */}
-      <div className="flex items-center justify-between px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-900/40 rounded-xl shadow-2xs">
         <div className="flex items-center gap-2.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#1d4ed8]"></span>
           <h2 className="text-[0.82rem] font-bold text-blue-950 dark:text-blue-200 uppercase tracking-wider">

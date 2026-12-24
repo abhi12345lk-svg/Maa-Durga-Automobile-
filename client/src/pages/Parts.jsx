@@ -202,7 +202,7 @@ export default function Parts({ currentUser }) {
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
           >
             <ArrowDownLeft size={15} />
-            <span>+ Quick Stock Inward</span>
+            <span>Quick Stock Inward</span>
           </button>
 
           <button
@@ -227,7 +227,7 @@ export default function Parts({ currentUser }) {
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
           >
             <Plus size={15} />
-            <span>+ Add New Spare Part</span>
+            <span>Add New Spare Part</span>
           </button>
         </div>
       </div>

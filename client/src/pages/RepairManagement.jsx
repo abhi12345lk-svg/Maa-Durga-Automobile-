@@ -548,7 +548,7 @@ export default function RepairManagement({ currentUser }) {
           className="inline-flex items-center gap-2 px-4 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-semibold rounded-md shadow-sm transition-colors cursor-pointer"
         >
           <Plus size={15} />
-          <span>+ Create Vehicle Repair Job</span>
+          <span>Create Vehicle Repair Job</span>
         </button>
       </div>
 

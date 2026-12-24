@@ -203,7 +203,7 @@ export default function OwnershipTransfer({ currentUser }) {
           className="inline-flex items-center gap-2 px-4 py-2 bg-[#c81e1e] hover:bg-[#a61717] text-white text-xs font-semibold rounded-md shadow-sm transition-colors"
         >
           <Plus size={15} />
-          <span>+ New Ownership Transfer</span>
+          <span>New Ownership Transfer</span>
         </button>
       </div>
 

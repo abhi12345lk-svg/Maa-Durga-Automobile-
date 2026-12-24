@@ -270,7 +270,7 @@ export default function Sales({
       </div>
 
       {/* SECTION BANNER: Executed Vehicle Sales Orders & Profit/Loss Register */}
-      <div className="flex items-center justify-between px-4 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl shadow-2xs">
         <div className="flex items-center gap-2.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#15803d]"></span>
           <h2 className="text-[0.82rem] font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">
@@ -422,7 +422,7 @@ export default function Sales({
                             title="Log After-Sale Customer Complaint under 1-Month Warranty"
                           >
                             <Wrench size={11} />
-                            <span>+ Claim</span>
+                            <span>Log Claim</span>
                           </button>
                           {onViewInvoice && (
                             <button

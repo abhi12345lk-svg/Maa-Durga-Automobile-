@@ -119,7 +119,7 @@ export default function Dashboard({
             title="Inward Vehicle Purchase Agreement"
           >
             <ShoppingBag size={14} className="text-[#1d4ed8]" />
-            <span>+ Inward Vehicle</span>
+            <span>Inward Vehicle</span>
           </button>
           <button
             onClick={() => onNavigate && onNavigate('repairs')}
@@ -127,7 +127,7 @@ export default function Dashboard({
             title="Create Workshop Job Card"
           >
             <Wrench size={14} className="text-[#c2410c]" />
-            <span>+ Workshop Job</span>
+            <span>Workshop Job</span>
           </button>
           <button
             onClick={() => onNavigate && onNavigate('collections')}
@@ -135,7 +135,7 @@ export default function Dashboard({
             title="Record Cashbook Receipt / Payment"
           >
             <CreditCard size={14} className="text-[#15803d]" />
-            <span>+ Payment In/Out</span>
+            <span>Payment In / Out</span>
           </button>
           <button
             onClick={onOpenAddSale}
