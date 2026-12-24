@@ -11,6 +11,7 @@ const rtoRecordSchema = new mongoose.Schema({
     enum: [
       'PUC', 
       'Tax / Road Tax', 
+      'Horse Power Addition',
       'Horse Power',
       'HP Termination', 
       'Ownership Transfer',

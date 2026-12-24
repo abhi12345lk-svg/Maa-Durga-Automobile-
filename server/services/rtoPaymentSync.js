@@ -176,6 +176,7 @@ const removePayoutRecords = async (payoutId) => {
 
 const TRACKED_SERVICES = [
   'Tax / Road Tax',
+  'Horse Power Addition',
   'HP Termination',
   'PUC',
   'Address Correction',
@@ -193,6 +194,7 @@ const serviceLabel = (serviceType) => {
 
 const sameService = (recordType, tracked) => {
   if (recordType === tracked) return true;
+  if (tracked === 'Horse Power Addition' && (recordType === 'Horse Power' || recordType === 'Horse Power Addition')) return true;
   if (tracked === 'Aadhaar / Name Correction' && recordType === 'Name Correction') return true;
   if (tracked === 'DRC (Duplicate RC)' && (recordType === 'DRC' || recordType === 'DRC (Duplicate RC)')) return true;
   return false;

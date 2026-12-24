@@ -11,6 +11,7 @@ import { canDeleteRecord } from '../utils/permissions';
 const SERVICE_TYPES = [
   'PUC', 
   'Tax / Road Tax', 
+  'Horse Power Addition',
   'HP Termination', 
   'Ownership Transfer',
   'Aadhaar / Name Correction', 
@@ -25,6 +26,7 @@ const SERVICE_TYPES = [
 
 const PAYMENT_SERVICES = [
   'Tax / Road Tax',
+  'Horse Power Addition',
   'HP Termination',
   'PUC',
   'Address Correction',
@@ -942,7 +944,7 @@ export default function RTOManagement({ currentUser }) {
                         'bg-amber-50 text-amber-700 border-amber-200';
                       const slots = [
                         ['Tax', slotStatus(t => t === 'Tax / Road Tax' || t === 'Tax', true)],
-                        ['HP', slotStatus(t => t === 'Horse Power', false)],
+                        ['HP Add', slotStatus(t => t === 'Horse Power Addition' || t === 'Horse Power', false)],
                         ['HP Term', slotStatus(t => t === 'HP Termination', false)],
                         ['Corr.', slotStatus(t => (t || '').includes('Correction'), false)],
                         ['Transfer', slotStatus(t => t === 'Ownership Transfer' || t === 'Seller to Transfer', true)]
@@ -1939,7 +1941,7 @@ export default function RTOManagement({ currentUser }) {
                     <div className="divide-y divide-[#e5e4de] border border-[#e5e4de] rounded-lg">
                       {[
                         { label: 'Tax (Road Tax)', defaultService: 'Tax / Road Tax', compulsory: true, match: (t) => t === 'Tax / Road Tax' || t === 'Tax' },
-                        { label: 'Horse Power', defaultService: 'Horse Power', compulsory: false, match: (t) => t === 'Horse Power' },
+                        { label: 'Horse Power Addition', defaultService: 'Horse Power Addition', compulsory: false, match: (t) => t === 'Horse Power Addition' || t === 'Horse Power' },
                         { label: 'HP Termination', defaultService: 'HP Termination', compulsory: false, match: (t) => t === 'HP Termination' },
                         { label: 'Correction (Name / Address)', defaultService: 'Aadhaar / Name Correction', compulsory: false, match: (t) => (t || '').includes('Correction') },
                         { label: 'Ownership Transfer', defaultService: 'Ownership Transfer', compulsory: true, match: (t) => t === 'Ownership Transfer' || t === 'Seller to Transfer' }
